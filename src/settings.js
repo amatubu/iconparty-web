@@ -1,3 +1,4 @@
+import { FIGURE_KINDS, MAX_FIGURE_DOTS } from './figure.js';
 import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
 import { isValidSide } from './resize.js';
 
@@ -29,6 +30,11 @@ const alpha = (value, fallback) =>
 
 const imageSide = (value, fallback) => (isValidSide(value) ? value : fallback);
 const imageFill = oneOf(['white', 'transparent', 'back']);
+
+const patternSet = oneOf(['standard', 'hyperCard']);
+const figureKind = oneOf(FIGURE_KINDS);
+const figureDots = (value, fallback) =>
+  (Number.isInteger(value) && value >= 1 && value <= MAX_FIGURE_DOTS ? value : fallback);
 
 const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
 
@@ -72,6 +78,11 @@ export function loadSettings(storage) {
     masksToSelection: flag(saved?.masksToSelection, true),
     alpha: alpha(saved?.alpha, 255),
     blends: flag(saved?.blends, false),
+    patternSet: patternSet(saved?.patternSet, 'standard'),
+    figure: {
+      kind: figureKind(saved?.figure?.kind, 'edge'),
+      dots: figureDots(saved?.figure?.dots, 1),
+    },
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),

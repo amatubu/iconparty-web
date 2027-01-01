@@ -50,10 +50,14 @@
             <p id="layer-effects">今のレイヤー<small>選んでいれば、その中だけ</small></p>
             <button type="button" data-effect="flipHorizontal">左右反転<kbd>H</kbd></button>
             <button type="button" data-effect="flipVertical">上下反転<kbd>V</kbd></button>
+            <hr>
             <button type="button" data-effect="rotateRight">右に90°回転</button>
             <button type="button" data-effect="rotateLeft">左に90°回転</button>
             <button type="button" data-effect="rotateHalf">180°回転</button>
             <button type="button" data-effect="rotateFreely">角度を決めて回転…</button>
+            <hr>
+            <button type="button" data-effect="drawFigure">図形を描く…</button>
+            <hr>
             <button type="button" data-effect="lighten">明るく</button>
             <button type="button" data-effect="darken">暗く</button>
           </div>
@@ -62,6 +66,7 @@
             <p id="image-effects">画像全体<small>全部のレイヤー</small></p>
             <button type="button" data-effect="imageFlipHorizontal">画像を左右反転</button>
             <button type="button" data-effect="imageFlipVertical">画像を上下反転</button>
+            <hr>
             <button type="button" data-effect="imageRotateRight">画像を右に90°回転</button>
             <button type="button" data-effect="imageRotateLeft">画像を左に90°回転</button>
             <button type="button" data-effect="imageRotateHalf">画像を180°回転</button>
@@ -112,9 +117,16 @@
         </div>
         <label title="外すと、下の色に重ねて混ぜます"><input type="checkbox" id="replaces-color">色を置きかえる</label>
       </fieldset>
+      <fieldset id="pattern-options">
+        <legend>模様</legend>
+        <select id="pattern-set" title="模様の種類" aria-label="模様の種類">
+          <option value="standard">標準</option>
+          <option value="hyperCard">HyperCard風</option>
+        </select>
+        <div class="patterns" role="radiogroup" aria-label="模様"></div>
+      </fieldset>
       <fieldset id="bucket-options">
-        <legend>塗り方</legend>
-        <label title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">同じ色をすべて置き換え</label>
+        <label title="つながっていない同じ色の所も塗る。Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">離れた同じ色も</label>
       </fieldset>
       <fieldset id="mask-options">
         <legend>マスク</legend>
@@ -150,7 +162,7 @@
           <button type="button" id="delete" title="削除 (Delete)" aria-label="削除"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l1 11.5h8l1-11.5M8.5 8.5v5.5M11.5 8.5v5.5"/></svg></button>
         </div>
         <div class="paint-buttons">
-          <button type="button" id="fill" title="選んだ所を前景色で塗る (F)。F キーは、選んでいなければ絵の全体を塗る">塗る</button>
+          <button type="button" id="fill" title="選んだ所を、前景色かバケツの模様で塗る (F)。F キーは、選んでいなければ絵の全体を塗る">塗る</button>
           <button type="button" id="outline" title="選んだ絵のすぐ外側を、前景色でふちどる">ふちどる</button>
         </div>
         <details class="reshape">
@@ -259,6 +271,38 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">回転</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="figure-dialog" aria-labelledby="figure-title">
+      <form method="dialog">
+        <h2 id="figure-title">図形を描く</h2>
+        <p class="figure-target"></p>
+        <div class="figure-kinds" role="radiogroup" aria-label="図形">
+          <label><input type="radio" name="kind" value="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/></svg><span>枠線</span></label>
+          <label><input type="radio" name="kind" value="ellipse"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="8"/></svg><span>だ円</span></label>
+          <label><input type="radio" name="kind" value="triangle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21 20H3z"/></svg><span>三角形</span></label>
+          <label><input type="radio" name="kind" value="invertedTriangle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20L21 4H3z"/></svg><span>逆三角形</span></label>
+          <label><input type="radio" name="kind" value="diamond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5L21 12L12 20.5L3 12z"/></svg><span>ひし形</span></label>
+          <label><input type="radio" name="kind" value="fallingDiagonal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4L20 20"/></svg><span>対角線＼</span></label>
+          <label><input type="radio" name="kind" value="risingDiagonal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4L4 20"/></svg><span>対角線／</span></label>
+        </div>
+        <label class="figure-dots">太さ <input type="number" name="dots" min="1" step="1" inputmode="numeric" required> ドット</label>
+        <div class="figure-opacity">
+          <span>不透明度 <output></output></span>
+          <div class="opacity-buttons">
+            <label><input type="radio" name="opacity" value="25" aria-label="25%">25</label>
+            <label><input type="radio" name="opacity" value="50" aria-label="50%">50</label>
+            <label><input type="radio" name="opacity" value="75" aria-label="75%">75</label>
+            <label><input type="radio" name="opacity" value="100" aria-label="100%">100</label>
+          </div>
+          <label title="外すと、下の色に重ねて混ぜます"><input type="checkbox" name="replaces">色を置きかえる</label>
+        </div>
+        <p>「枠線」は、選んだ形に沿って内側に描きます。外側に描くには、選択ツールの「ふちどる」を使います。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">描く</button>
         </div>
       </form>
     </dialog>

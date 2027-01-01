@@ -4,10 +4,13 @@ import {
   canOverwrite, download, pickFile, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
 } from './file-access.js';
 import { fileNameFor } from './file-name.js';
+import { FigureDialog } from './figure-dialog.js';
 import { LayerPanel } from './layer-panel.js';
 import { OraError, decodeOra, encodeOra, isZip } from './ora/index.js';
 import { ColorPalette } from './palette/color-palette.js';
 import { WHITE } from './palette/colors.js';
+import { PatternPicker } from './pattern-picker.js';
+import { isSolid } from './patterns.js';
 import { PngError, decodePng, encodePng } from './png/index.js';
 import { Preview } from './preview.js';
 import { RotateDialog } from './rotate-dialog.js';
@@ -48,6 +51,7 @@ function selectTool(tool) {
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
   $('#opacity-options').hidden = tool !== 'pencil' && tool !== 'bucket';
+  $('#pattern-options').hidden = tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
   $('#select-options').hidden = tool !== 'select';
@@ -114,25 +118,39 @@ $('.pen-sizes').addEventListener('keydown', (event) => {
 // 不透明度。画素には 1〜255 で入れ、画面には % で見せる
 const opacityInputs = [...document.querySelectorAll('input[name="opacity"]')];
 
-function showOpacity() {
+/** 不透明度を % にする。ほとんど透明や、ほとんど不透明な色を、0% や 100% とは見せない。 */
+function opacityPercent() {
   const { alpha } = editor;
-  // ほとんど透明や、ほとんど不透明な色を、0% や 100% とは見せない
-  const percent = alpha === 255 ? 100 : Math.min(Math.max(Math.round(alpha / 2.55), 1), 99);
+  return alpha === 255 ? 100 : Math.min(Math.max(Math.round(alpha / 2.55), 1), 99);
+}
+
+function showOpacity() {
+  const percent = opacityPercent();
   $('#opacity-value').textContent = `${percent}%`;
   for (const input of opacityInputs) input.checked = Number(input.value) === percent;
 }
 
-for (const input of opacityInputs) {
-  input.addEventListener('change', () => {
-    editor.alpha = Math.round((Number(input.value) * 255) / 100);
-    remember({ alpha: editor.alpha });
-    showOpacity();
-  });
+function setOpacity(percent) {
+  editor.alpha = Math.round((percent * 255) / 100);
+  remember({ alpha: editor.alpha });
+  showOpacity();
 }
-$('#replaces-color').checked = !editor.blends;
-$('#replaces-color').addEventListener('change', (event) => {
-  editor.blends = !event.target.checked;
-  remember({ blends: editor.blends });
+
+function setBlends(blends) {
+  editor.blends = blends;
+  remember({ blends });
+  $('#replaces-color').checked = !blends;
+}
+
+for (const input of opacityInputs) input.addEventListener('change', () => setOpacity(Number(input.value)));
+$('#replaces-color').addEventListener('change', (event) => setBlends(!event.target.checked));
+setBlends(editor.blends);
+
+// 塗りの模様
+const patternPicker = new PatternPicker($('.patterns'), $('#pattern-set'), settings.patternSet, editor.colors);
+patternPicker.addEventListener('change', () => {
+  editor.pattern = patternPicker.pattern;
+  remember({ patternSet: patternPicker.set });
 });
 $('#replace').addEventListener('change', (event) => {
   editor.replaceMode = event.target.checked;
@@ -147,6 +165,7 @@ $('#mask').addEventListener('change', (event) => {
 palette.addEventListener('colorchange', ({ detail: { target, color } }) => {
   editor.colors[target] = color;
   remember({ [target]: color });
+  patternPicker.update(editor.colors);
 });
 // 幅が足りないときは、お気に入りと RGB とグレーを切り替えて見せる
 const paletteTabs = [...document.querySelectorAll('[data-palette]')];
@@ -159,6 +178,7 @@ for (const tab of paletteTabs) {
 editor.addEventListener('colorpick', ({ detail: { color, alpha, previous } }) => {
   palette.setColor('fore', color, { previous });
   remember({ fore: color, alpha });
+  patternPicker.update(editor.colors);
   showOpacity();
 });
 
@@ -495,14 +515,14 @@ function reshapeSelection(kind) {
   showMessage(changed ? '' : failure);
 }
 
-/** 選択ツールでは不透明度が見えないので、半透明で塗ったことを知らせる文 */
-const opacityNote = () =>
-  (editor.alpha === 255 ? '' : `不透明度 ${$('#opacity-value').textContent} で`);
+/** 選択ツールでは不透明度と模様が見えないので、半透明や模様で塗ったことを知らせる文 */
+const opacityNote = () => (editor.alpha === 255 ? '' : `不透明度 ${opacityPercent()}% で`);
+const patternNote = () => (isSolid(editor.pattern) ? '' : 'バケツの模様で');
 
 function fill() {
   if (view.busy) return;
   if (!editor.fill()) return;
-  showMessage(`${editor.selection ? '選んだ所' : '絵の全体'}を${opacityNote()}塗りました。`);
+  showMessage(`${editor.selection ? '選んだ所' : '絵の全体'}を${patternNote()}${opacityNote()}塗りました。`);
 }
 
 /** 隠れているレイヤーなら、変えられないことを知らせて false を返す。 */
@@ -596,6 +616,28 @@ function shade(direction) {
   showMessage(changed ? '' : `これ以上は${direction > 0 ? '明るく' : '暗く'}できません。`);
 }
 
+function drawFigure({ kind, name, dots, opacity, replaces }) {
+  if (opacity !== null) setOpacity(opacity);
+  setBlends(!replaces);
+  remember({ figure: { kind, dots } });
+  if (!editor.drawFigure(kind, { dots })) return;
+  showMessage(`${name}を${opacityNote()}${dots}ドットの太さで描きました。`);
+}
+
+const figureDialog = new FigureDialog($('#figure-dialog'), settings.figure, drawFigure);
+
+function openFigureDialog() {
+  if (view.busy || !canEdit()) return;
+  const { selection, bitmap, blends, colors } = editor;
+  const { width, height } = selection ?? bitmap;
+  figureDialog.open({
+    target: `${selection ? '選んだ範囲' : '絵の全体'} (${width}×${height}) いっぱいに、前景色で描きます。`,
+    opacity: opacityPercent(),
+    blends,
+    erases: colors.fore === null,
+  });
+}
+
 const rotateDialog = new RotateDialog($('#rotate-dialog'), rotate);
 const EFFECTS = {
   flipHorizontal: () => flip(false),
@@ -604,6 +646,7 @@ const EFFECTS = {
   rotateLeft: () => rotate(-90),
   rotateHalf: () => rotate(180),
   rotateFreely: () => { if (!view.busy && canEdit()) rotateDialog.open(); },
+  drawFigure: openFigureDialog,
   lighten: () => shade(1),
   darken: () => shade(-1),
   imageFlipHorizontal: () => transformImage(() => editor.flipImage()),
@@ -698,6 +741,26 @@ function showLayers(shown) {
 
 $('#show-layers').addEventListener('change', (event) => showLayers(event.target.checked));
 $('#hide-layers').addEventListener('click', () => showLayers(false));
+
+/** 開いたメニューを画面に収める。上のバーは幅によって折り返すので、開いた位置から測る。 */
+function fitMenu(menu) {
+  const MARGIN = 8;
+  const items = menu.querySelector('.menu-items');
+  // innerWidth は、はみ出した分だけタブレットで広がることがあるので使わない
+  const { clientWidth, clientHeight } = document.documentElement;
+  items.style.left = '';
+  const { top, right } = items.getBoundingClientRect();
+  items.style.left = `${Math.min(clientWidth - MARGIN - right, 0)}px`;
+  items.style.maxHeight = `${clientHeight - MARGIN - top}px`;
+}
+
+for (const menu of document.querySelectorAll('.menu')) {
+  menu.addEventListener('toggle', () => { if (menu.open) fitMenu(menu); });
+}
+window.addEventListener('resize', () => {
+  const menu = $('.menu[open]');
+  if (menu) fitMenu(menu);
+});
 
 // 開いたメニューは、外を押すか Esc で閉じる
 document.addEventListener('pointerdown', (event) => {
