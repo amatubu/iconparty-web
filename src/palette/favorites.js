@@ -1,6 +1,6 @@
 import { fromHex, sameColor, toHex } from './colors.js';
 
-export const FAVORITE_COLUMNS = 8;
+export const FAVORITE_COLUMNS = 16;
 export const MAX_FAVORITES = 96;
 const STORAGE_KEY = 'iconparty.favorites';
 

@@ -39,6 +39,14 @@ $('#replace').addEventListener('change', (event) => {
 palette.addEventListener('colorchange', ({ detail: { target, color } }) => {
   editor.colors[target] = color;
 });
+// 幅が足りないときは、お気に入りと RGB とグレーを切り替えて見せる
+const paletteTabs = [...document.querySelectorAll('[data-palette]')];
+for (const tab of paletteTabs) {
+  tab.addEventListener('click', () => {
+    $('.palette-panel').dataset.shown = tab.dataset.palette;
+    for (const other of paletteTabs) other.setAttribute('aria-pressed', String(other === tab));
+  });
+}
 editor.addEventListener('colorpick', ({ detail: color }) => palette.setColor('fore', color));
 
 // ファイル
@@ -145,6 +153,12 @@ function updateGrid() {
 $('#grid-dots').addEventListener('change', updateGrid);
 $('#grid-guide').addEventListener('change', updateGrid);
 
+// 開いたメニューは、外を押すか Esc で閉じる
+document.addEventListener('pointerdown', (event) => {
+  const menu = $('.menu[open]');
+  if (menu && !menu.contains(event.target)) menu.open = false;
+});
+
 // キーボード
 const KEYS = {
   // 元アプリと同じく、もう一度押すと鉛筆と消しゴムが入れ替わる
@@ -167,6 +181,10 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (!event.repeat || command === undo || command === redo) command();
     return;
+  }
+  if (key === 'escape') {
+    const menu = $('.menu[open]');
+    if (menu) menu.open = false;
   }
   if (event.repeat || event.altKey || event.target instanceof HTMLSelectElement) return;
   KEYS[key]?.();

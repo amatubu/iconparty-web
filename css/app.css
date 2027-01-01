@@ -16,10 +16,11 @@
 body {
   display: grid;
   grid-template:
-    "toolbar toolbar toolbar" auto
-    "tools canvas palette" minmax(0, 1fr)
-    "message message message" auto
-    / 176px minmax(0, 1fr) auto;
+    "toolbar toolbar" auto
+    "tools canvas" minmax(0, 1fr)
+    "palette palette" auto
+    "message message" auto
+    / 156px minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   margin: 0;
@@ -36,7 +37,7 @@ label {
   touch-action: manipulation;
 }
 
-:is(.toolbar, .sidebar) :is(button, select, label) {
+:is(.toolbar, .sidebar) :is(button, select, label, summary) {
   min-height: 36px;
   font: inherit;
 }
@@ -68,10 +69,6 @@ label {
   gap: 6px;
 }
 
-.group label + label {
-  margin-left: 10px;
-}
-
 .group button {
   min-width: 36px;
 }
@@ -83,23 +80,91 @@ label {
   border-right: 1px solid var(--line);
 }
 
+legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 fieldset {
   min-width: 0;
-  margin: 0 0 8px;
-  padding: 4px 8px 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid #767676;
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary::after {
+  border: 5px solid transparent;
+  border-top-color: currentcolor;
+  border-bottom: 0;
+  content: "";
+}
+
+.menu-items {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  white-space: nowrap;
+}
+
+.tool-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 60px);
+  gap: 6px;
 }
 
 .sidebar .tools label {
-  display: flex;
-  min-height: 40px;
-  padding: 0 8px;
-  border-radius: 4px;
+  display: block;
+  overflow: hidden;
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.tools label:has(:checked) {
+/* 元アプリの絵 (29×22) を 2 倍で表示する */
+.tools img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.sidebar .tools label:has(:checked) {
+  border-color: var(--accent);
   background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
   color: #fff;
 }
 
@@ -117,7 +182,9 @@ kbd {
 }
 
 .tools label kbd {
-  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  font-size: 10px;
 }
 
 .hint {
@@ -131,35 +198,50 @@ kbd {
   pointer-events: none;
 }
 
-/* カラーパレット 1 の 6 色 × 6 色のまとまりが、横に 3 つ並ぶ幅 */
 .palette-panel {
+  --gap: 14px;
   grid-area: palette;
-  box-sizing: content-box;
-  width: 294px;
+  position: static;
+  display: flex;
+  gap: 8px var(--gap);
+  max-height: 50vh;
   overflow-y: auto;
-  padding: 10px 12px;
-  border-left: 1px solid var(--line);
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
 }
 
-/* macOS はスクロールバーを隠すので、続きがあるとわかるように常に出す */
-.palette-panel::-webkit-scrollbar {
-  width: 12px;
+/* 部品の中の区画を、パネルに直接並べる */
+#palette {
+  display: contents;
 }
 
-.palette-panel::-webkit-scrollbar-thumb {
-  border: 2px solid var(--panel);
-  border-radius: 6px;
-  background: #8d939c;
+.palette-panel section {
+  flex: none;
 }
 
-/* 背の低い画面でも多くの色が見えるように、前景色と背景色を横に並べる */
-.palette-panel .ip-palette-current {
-  grid-template-columns: repeat(2, auto 32px);
+.palette-panel .ip-palette-title {
+  line-height: 22px;
+  white-space: nowrap;
 }
 
-/* 説明文を折り返して、カラーパレット 2 の横に並ぶ幅にする */
-.palette-panel .ip-palette-favorites {
-  width: 165px;
+.palette-panel .ip-palette-blend .ip-palette-title {
+  display: none;
+}
+
+.palette-panel .ip-palette-blocks {
+  flex-wrap: nowrap;
+}
+
+.palette-panel .ip-palette-button {
+  padding-block: 1px;
+}
+
+.palette-panel :is(.ip-palette-basic, .ip-palette-favorites) {
+  --ip-cell: 13px;
+}
+
+.palette-tabs {
+  display: none;
 }
 
 #message {
@@ -221,39 +303,199 @@ kbd {
   --guide-line: rgb(40 110 230 / 70%);
 }
 
-/* 指で操作するとパレットのマス目が大きくなるので、横に 2 つ並ぶ幅にする */
+/* 指で操作する端末 */
 @media (pointer: coarse) {
-  .palette-panel {
-    width: 316px;
+  .toolbar :is(button, select, summary) {
+    min-height: 40px;
   }
 
-  .palette-panel .ip-palette-favorites {
-    width: auto;
+  .palette-panel {
+    padding: 10px 16px;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .palette-panel section:not(.ip-palette-blend) {
+    --ip-cell: 20px;
+  }
+
+  .palette-panel .ip-palette-blend {
+    --ip-cell: 38px;
+  }
+
+  .palette-panel .ip-palette-button {
+    min-height: 40px;
+  }
+
+  .palette-panel .ip-palette-swatch {
+    height: 40px;
+  }
+
+  .palette-panel .ip-palette-actions {
+    flex-direction: row;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 6px;
   }
 }
 
-/* 縦に持ったタブレットなど、幅が狭いときはパレットを下に置く */
-@media (max-width: 1000px) {
-  body {
+@media (pointer: coarse) and (max-width: 1159px) {
+  .palette-panel section:not(.ip-palette-blend) {
+    --ip-cell: 18px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 804px) and (orientation: portrait) {
+  .palette-panel section:not(.ip-palette-blend) {
+    --ip-cell: 20px;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 1059px) and (orientation: landscape) {
+  .palette-panel section:not(.ip-palette-blend) {
+    --ip-cell: 17px;
+  }
+}
+
+/*
+ * 全部の色は横に並ばないが、高さも惜しいとき (横に持ったタブレット、狭いウィンドウ):
+ * お気に入りと RGB とグレーを同じ場所で切り替える
+ */
+@media (pointer: fine) and (min-width: 1040px) and (max-width: 1263px),
+  (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
+  .palette-panel {
+    --tab-height: 22px;
+    display: grid;
     grid-template:
-      "toolbar toolbar" auto
-      "tools canvas" minmax(0, 1fr)
-      "palette palette" auto
-      "message message" auto
-      / 176px minmax(0, 1fr);
+      "blend web tabs" var(--tab-height)
+      "blend web list" auto
+      / auto auto max-content;
+    justify-content: start;
+    gap: 4px var(--gap);
   }
 
-  .palette-panel {
-    width: auto;
-    max-height: 36vh;
-    border-top: 1px solid var(--line);
-    border-left: 0;
+  .palette-tabs {
+    display: flex;
+    grid-area: tabs;
+    gap: 4px;
+  }
+
+  .palette-tabs button {
+    height: var(--tab-height);
+    padding: 0 8px;
+    border: 1px solid #888;
+    border-radius: 4px;
+    background: #fff;
+    color: inherit;
+    font-size: 12px;
+  }
+
+  .palette-tabs button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .palette-panel .ip-palette-blend {
+    grid-area: blend;
+  }
+
+  .palette-panel .ip-palette-web {
+    grid-area: web;
+  }
+
+  .palette-panel .ip-palette-web .ip-palette-title {
+    line-height: var(--tab-height);
+  }
+
+  .palette-panel :is(.ip-palette-basic, .ip-palette-favorites) {
+    grid-area: list;
+  }
+
+  .palette-panel :is(.ip-palette-basic .ip-palette-title, .ip-palette-favorites > :is(.ip-palette-title, .ip-palette-hint)) {
+    display: none;
+  }
+
+  [data-shown="favorites"] .ip-palette-basic,
+  [data-shown="basic"] .ip-palette-favorites {
+    display: none;
+  }
+
+  /* 削除ボタンは、切り替えボタンの右に置く */
+  .palette-panel .ip-palette-favorites {
+    position: relative;
+  }
+
+  .palette-panel .ip-palette-favorites > .ip-palette-button {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 4px);
+    height: var(--tab-height);
   }
 }
 
-/* 下に置いたときは、ブレンドパレットの横にカラーパレット 1 を 3 列で並べる */
-@media (max-width: 1000px) and (pointer: coarse) {
-  .palette-panel .ip-palette-web {
-    width: 458px;
+/* 横に持ったタブレットでは、ブレンドパレットを画面の右に置く */
+@media (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
+  body {
+    position: relative;
+    grid-template:
+      "toolbar toolbar toolbar" auto
+      "tools canvas side" minmax(0, 1fr)
+      "palette palette palette" auto
+      "message message message" auto
+      / 156px minmax(0, 1fr) 236px;
   }
+
+  .palette-panel {
+    --tab-height: 40px;
+    grid-template:
+      "web tabs" var(--tab-height)
+      "web list" auto
+      / auto max-content;
+    overflow: visible;
+  }
+
+  .palette-panel .ip-palette-blend {
+    position: absolute;
+    grid-area: side;
+    inset: 0;
+    align-content: start;
+    overflow-y: auto;
+    padding: 10px;
+    border-left: 1px solid var(--line);
+  }
+}
+
+/* 縦に持ったタブレットや、さらに狭いウィンドウ: 216色の下に残りを並べる */
+@media (pointer: fine) and (max-width: 1039px),
+  (pointer: coarse) and (max-width: 999px),
+  (pointer: coarse) and (orientation: portrait) {
+  .palette-panel {
+    flex-wrap: wrap;
+  }
+
+  .palette-panel .ip-palette-web {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 999px),
+  (pointer: coarse) and (orientation: portrait) {
+  /* ブレンドパレットの右に、RGB とグレーとお気に入りを縦に重ねる */
+  .palette-panel {
+    display: grid;
+    grid-template:
+      "web web" auto
+      "blend basic" auto
+      "blend favorites" 1fr
+      / auto 1fr;
+  }
+
+  .palette-panel .ip-palette-web { grid-area: web; }
+  .palette-panel .ip-palette-blend { grid-area: blend; align-content: start; }
+  .palette-panel .ip-palette-basic { grid-area: basic; }
+  .palette-panel .ip-palette-favorites { grid-area: favorites; }
 }

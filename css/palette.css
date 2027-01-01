@@ -24,8 +24,8 @@
 }
 
 .ip-palette-web { --ip-columns: 6; }
-.ip-palette-basic { --ip-columns: 4; }
-.ip-palette-favorites { --ip-columns: 8; }
+.ip-palette-basic { --ip-columns: 16; }
+.ip-palette-favorites { --ip-columns: 16; }
 .ip-palette-blend { --ip-columns: 5; --ip-cell: 26px; }
 
 .ip-palette-blocks {
@@ -64,16 +64,45 @@
 
 .ip-palette-current {
   display: grid;
-  grid-template-columns: auto 32px;
+  grid-template-columns: repeat(2, auto 32px);
   gap: 6px;
   align-items: center;
   justify-content: start;
 }
 
+.ip-palette-blend {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  align-content: start;
+  gap: 6px;
+}
+
+.ip-palette-blend > :is(.ip-palette-title, .ip-palette-current) {
+  grid-column: 1 / -1;
+}
+
 .ip-palette-actions {
   display: flex;
-  gap: 6px;
-  margin: 8px 0;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* 見出し、説明、削除ボタンを 1 行に並べ、その下にマス目を置く */
+.ip-palette-favorites {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 8px;
+  align-content: start;
+  align-items: center;
+  width: max-content;
+}
+
+.ip-palette-favorites .ip-palette-title {
+  margin: 0;
+}
+
+.ip-palette-favorites .ip-palette-grid {
+  grid-column: 1 / -1;
 }
 
 .ip-palette-swatch {
@@ -112,8 +141,7 @@
 }
 
 .ip-palette-hint {
-  max-width: 250px;
-  margin: 4px 0;
+  margin: 0;
   color: #555;
 }
 

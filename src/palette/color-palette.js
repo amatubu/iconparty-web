@@ -4,6 +4,12 @@ import {
 import { ColorState } from './color-state.js';
 import { FAVORITE_COLUMNS, Favorites, MAX_FAVORITES } from './favorites.js';
 
+// カラーパレット 2 は、場所を取らないように色の系統ごとに 1 行ずつ、横長に並べる
+const BASIC_STEPS = BASIC_COLORS.length / BASIC_COLUMNS;
+const BASIC_ROWS = BASIC_COLORS.map((_, i) => (
+  BASIC_COLORS[(i % BASIC_STEPS) * BASIC_COLUMNS + Math.floor(i / BASIC_STEPS)]
+));
+
 const TARGET_NAMES = { fore: '前景色', back: '背景色' };
 
 function browserStorage() {
@@ -170,19 +176,20 @@ export class ColorPalette extends EventTarget {
       current.append(button, label);
       this.#swatches[target] = { label, input };
     }
-    const swap = this.#button('入れ替え', () => {
+    const swap = this.#button('入替', () => {
       if (!this.#state.swap()) return;
       this.#render();
       this.#emit('fore');
       this.#emit('back');
     });
+    swap.title = '前景色と背景色を入れ替える';
     this.#lock = this.#button('ロック', () => this.#state.setLocked(!this.#state.locked));
     const actions = element('div', 'ip-palette-actions');
     actions.append(swap, this.#lock);
 
     const grid = element('div', 'ip-palette-grid');
     this.#blendCells = this.#grid(grid, 10, 5, (i) => this.#blendColors()[i]);
-    section.append(current, actions, grid);
+    section.append(current, grid, actions);
     return section;
   }
 
@@ -191,7 +198,7 @@ export class ColorPalette extends EventTarget {
   }
 
   #buildWebColors() {
-    const section = this.#section('カラーパレット 1 (216色)', 'web');
+    const section = this.#section('216色', 'web');
     const container = element('div', 'ip-palette-blocks');
     const blocks = Array.from({ length: 6 }, () => element('div', 'ip-palette-grid'));
     container.append(...blocks);
@@ -202,9 +209,9 @@ export class ColorPalette extends EventTarget {
   }
 
   #buildBasicColors() {
-    const section = this.#section('カラーパレット 2', 'basic');
+    const section = this.#section('RGBとグレー', 'basic');
     const grid = element('div', 'ip-palette-grid');
-    this.#fixedGrid(grid, BASIC_COLORS, BASIC_COLUMNS);
+    this.#fixedGrid(grid, BASIC_ROWS, BASIC_STEPS);
     section.append(grid);
     return section;
   }
@@ -219,9 +226,9 @@ export class ColorPalette extends EventTarget {
       });
     this.#removeButton = this.#button('削除', () => { this.#removing = !this.#removing; });
     this.#removeButton.title = 'オンの間は、選んだお気に入りを削除する';
-    section.append(grid, element('p', 'ip-palette-hint', {
-      textContent: '空きを選ぶと前景色を登録します。',
-    }), this.#removeButton);
+    section.append(element('p', 'ip-palette-hint', {
+      textContent: '空きを選ぶと登録',
+    }), this.#removeButton, grid);
     return section;
   }
 
