@@ -1,4 +1,4 @@
-import { Bitmap, alphaOf, packColor } from './bitmap.js';
+import { Bitmap, alphaOf, copyRect, packColor } from './bitmap.js';
 import { drawLine, floodFill } from './drawing.js';
 
 /**
@@ -141,6 +141,22 @@ export function selectColor(bitmap, { x, y }, apart) {
 export function settleSelection(selection, image) {
   if (!selection.floating) return selection;
   return selectWhere(selection, image, (x, y) => isSelected(selection, { x, y }));
+}
+
+/**
+ * 画像から選んだ所を切り抜く。大きさは選択範囲を囲む矩形で、選んでいない所は透明にする。
+ * @returns {Bitmap | null} 画像の中に選んだ所がなければ null
+ */
+export function cropToSelection(image, selection) {
+  const area = settleSelection(selection, image);
+  if (!area) return null;
+  const { width, height, mask } = area;
+  const cropped = new Bitmap(width, height);
+  const pixels = copyRect(image.pixels, image.width, area);
+  for (let i = 0; i < pixels.length; i++) {
+    if (mask === null || mask[i] === 1) cropped.pixels[i] = pixels[i];
+  }
+  return cropped;
 }
 
 const WHITE = packColor({ r: 255, g: 255, b: 255 });
