@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IconParty</title>
+    <link rel="stylesheet" href="css/app.css">
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <header class="toolbar">
+      <h1>IconParty</h1>
+      <div class="group">
+        <button type="button" id="undo" title="取り消し (Ctrl / ⌘ + Z)">取り消し</button>
+        <button type="button" id="redo" title="やり直し (Shift + Ctrl / ⌘ + Z)">やり直し</button>
+      </div>
+      <div class="group">
+        <button type="button" id="zoom-out" title="縮小 (−)" aria-label="縮小">−</button>
+        <select id="zoom" aria-label="倍率">
+          <option value="1">100%</option>
+          <option value="2">200%</option>
+          <option value="4">400%</option>
+          <option value="8">800%</option>
+          <option value="16">1600%</option>
+        </select>
+        <button type="button" id="zoom-in" title="拡大 (+)" aria-label="拡大">＋</button>
+      </div>
+      <div class="group">
+        <label title="400% 以上で表示 (G)"><input type="checkbox" id="grid-dots">1ドットごとの線</label>
+        <label>区切り線
+          <select id="grid-guide">
+            <option value="0">なし</option>
+            <option value="16" selected>16ドット</option>
+            <option value="32">32ドット</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <fieldset class="tools">
+        <legend>ツール</legend>
+        <label title="鉛筆 (P)"><input type="radio" name="tool" value="pencil">鉛筆</label>
+        <label title="消しゴム (E)"><input type="radio" name="tool" value="eraser">消しゴム</label>
+        <label title="スポイト (I、または Alt / Option を押しながら)"><input type="radio" name="tool" value="eyedropper">スポイト</label>
+        <label title="バケツ (B)"><input type="radio" name="tool" value="bucket">バケツ</label>
+      </fieldset>
+      <fieldset id="pen-options">
+        <legend>太さ</legend>
+        <label>幅
+          <select id="pen-width"><option>1<option>2<option>3<option>4</select>
+        </label>
+        <label>高さ
+          <select id="pen-height"><option>1<option>2<option>3<option>4</select>
+        </label>
+      </fieldset>
+      <fieldset id="bucket-options">
+        <legend>塗り方</legend>
+        <label title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">同じ色をすべて置き換え</label>
+      </fieldset>
+      <fieldset id="colors">
+        <legend>色</legend>
+      </fieldset>
+    </aside>
+
+    <main id="viewport">
+      <div class="stage">
+        <canvas aria-label="キャンバス"></canvas>
+        <div class="grid"></div>
+      </div>
+    </main>
+  </body>
+</html>

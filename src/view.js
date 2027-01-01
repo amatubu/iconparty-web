@@ -1,0 +1,241 @@
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 16;
+
+/** 1 ドットごとのグリッドを出す最小の倍率 (元アプリと同じ) */
+const MIN_GRID_ZOOM = 4;
+const WHEEL_ZOOM_STEP = 40;
+const PINCH_ZOOM_STEP = 1.5;
+const PEN_ERASER_BUTTONS = 32;
+
+/**
+ * 画像の表示と、マウス、ペン、指の入力。
+ * 倍率が変わると zoomchange イベントを出す。
+ */
+export class CanvasView extends EventTarget {
+  #editor;
+  #viewport;
+  #stage;
+  #canvas;
+  #grid;
+  #zoom = 4;
+  #renderRequested = false;
+  #wheelDelta = 0;
+  /** 進行中の操作。{pointerId, move, end, cancel} */
+  #action = null;
+  #touches = new Map();
+  #pinch = null;
+  #penSeen = false;
+
+  constructor(viewport, editor) {
+    super();
+    this.#viewport = viewport;
+    this.#editor = editor;
+    this.#stage = viewport.querySelector('.stage');
+    this.#canvas = viewport.querySelector('canvas');
+    this.#grid = viewport.querySelector('.grid');
+    this.#canvas.width = editor.bitmap.width;
+    this.#canvas.height = editor.bitmap.height;
+
+    editor.addEventListener('change', () => this.#requestRender());
+    viewport.addEventListener('pointerdown', (event) => this.#pointerDown(event));
+    viewport.addEventListener('pointermove', (event) => this.#pointerMove(event));
+    viewport.addEventListener('pointerup', (event) => this.#pointerEnd(event, 'end'));
+    viewport.addEventListener('pointercancel', (event) => this.#pointerEnd(event, 'cancel'));
+    viewport.addEventListener('wheel', (event) => this.#wheel(event), { passive: false });
+    viewport.addEventListener('contextmenu', (event) => event.preventDefault());
+
+    this.#layout();
+    this.#requestRender();
+  }
+
+  get zoom() {
+    return this.#zoom;
+  }
+
+  /** 操作の途中かどうか。途中で取り消しなどをすると画像と履歴がずれる。 */
+  get busy() {
+    return this.#action !== null;
+  }
+
+  /** 倍率を変える。anchor (画面上の点、省略時は表示の中央) の下の画素は動かさない。 */
+  setZoom(zoom, anchor = this.#center()) {
+    zoom = Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM);
+    if (zoom === this.#zoom) return;
+    const before = this.#stage.getBoundingClientRect();
+    const x = (anchor.x - before.left) / this.#zoom;
+    const y = (anchor.y - before.top) / this.#zoom;
+    this.#zoom = zoom;
+    this.#layout();
+    const after = this.#stage.getBoundingClientRect();
+    this.#viewport.scrollLeft += after.left + x * zoom - anchor.x;
+    this.#viewport.scrollTop += after.top + y * zoom - anchor.y;
+    this.dispatchEvent(new Event('zoomchange'));
+  }
+
+  /** @param {{dots: boolean, guide: number}} grid guide は区切り線の間隔 (ドット数)。0 はなし */
+  setGrid({ dots, guide }) {
+    this.#grid.classList.toggle('show-dots', dots);
+    this.#grid.classList.toggle('show-guide', guide > 0);
+    this.#grid.style.setProperty('--guide', guide);
+  }
+
+  #center() {
+    const rect = this.#viewport.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  #layout() {
+    const { width, height } = this.#editor.bitmap;
+    this.#stage.style.width = `${width * this.#zoom}px`;
+    this.#stage.style.height = `${height * this.#zoom}px`;
+    this.#grid.style.setProperty('--zoom', `${this.#zoom}px`);
+    this.#grid.classList.toggle('too-small', this.#zoom < MIN_GRID_ZOOM);
+  }
+
+  #requestRender() {
+    if (this.#renderRequested) return;
+    this.#renderRequested = true;
+    requestAnimationFrame(() => {
+      this.#renderRequested = false;
+      const { data, width, height } = this.#editor.bitmap;
+      this.#canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+    });
+  }
+
+  #toImage(event) {
+    const rect = this.#stage.getBoundingClientRect();
+    return {
+      x: Math.floor((event.clientX - rect.left) / this.#zoom),
+      y: Math.floor((event.clientY - rect.top) / this.#zoom),
+    };
+  }
+
+  #pointerDown(event) {
+    if (this.#isOnScrollbar(event)) return;
+    if (event.pointerType === 'pen') this.#penSeen = true;
+    if (event.pointerType === 'touch') {
+      // ペンで描いている間に触れた手のひらは無視する
+      if (this.#action && !this.#touches.has(this.#action.pointerId)) return;
+      this.#touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (this.#touches.size === 2) {
+        this.#finish('cancel');
+        this.#pinch = this.#measurePinch();
+      }
+      if (this.#touches.size > 1) return;
+    }
+    if (this.#action) {
+      // 手のひらが先に触れていても、ペンを優先する
+      if (event.pointerType !== 'pen') return;
+      this.#finish('cancel');
+    }
+
+    const action = this.#createAction(event);
+    if (!action) return;
+    event.preventDefault();
+    this.#viewport.setPointerCapture(event.pointerId);
+    this.#action = { pointerId: event.pointerId, ...action };
+  }
+
+  #createAction(event) {
+    const command = event.metaKey || event.ctrlKey;
+    const onImage = this.#stage.contains(event.target);
+    const isPenEraser = event.pointerType === 'pen' && (event.buttons & PEN_ERASER_BUTTONS) !== 0;
+    const pans =
+      event.button === 1 ||
+      (event.button === 0 && event.altKey && command) ||
+      // ペンを使う人の指、または画像の外に触れた指は、表示を動かす
+      (event.pointerType === 'touch' && (this.#penSeen || !onImage));
+    if (pans) return this.#panAction(event);
+    if (!onImage || (event.button !== 0 && !isPenEraser)) return null;
+
+    let tool = this.#editor.tool;
+    if (isPenEraser) tool = 'eraser';
+    else if (event.altKey) tool = 'eyedropper';
+    const gesture = this.#editor.begin(this.#toImage(event), {
+      tool,
+      constrain: event.shiftKey,
+      replace: this.#editor.replaceMode || command,
+    });
+    return {
+      move: (moveEvent) => {
+        const events = moveEvent.getCoalescedEvents?.() ?? [];
+        for (const e of events.length > 0 ? events : [moveEvent]) gesture.move(this.#toImage(e));
+      },
+      end: gesture.end,
+      cancel: gesture.cancel,
+    };
+  }
+
+  #panAction(start) {
+    let { clientX, clientY } = start;
+    return {
+      move: (event) => {
+        this.#viewport.scrollLeft -= event.clientX - clientX;
+        this.#viewport.scrollTop -= event.clientY - clientY;
+        ({ clientX, clientY } = event);
+      },
+      end() {},
+      cancel() {},
+    };
+  }
+
+  #pointerMove(event) {
+    if (this.#touches.has(event.pointerId)) {
+      this.#touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (this.#pinch) this.#movePinch();
+    }
+    if (this.#action?.pointerId === event.pointerId) this.#action.move(event);
+  }
+
+  #pointerEnd(event, how) {
+    this.#touches.delete(event.pointerId);
+    if (this.#touches.size < 2) this.#pinch = null;
+    if (this.#action?.pointerId === event.pointerId) this.#finish(how);
+  }
+
+  #finish(how) {
+    const action = this.#action;
+    this.#action = null;
+    action?.[how]();
+  }
+
+  #measurePinch() {
+    const [a, b] = this.#touches.values();
+    return {
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+      distance: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1),
+    };
+  }
+
+  /** 2 本指: 動かすと表示を移動し、間隔を広げたり狭めたりすると倍率を変える。 */
+  #movePinch() {
+    const now = this.#measurePinch();
+    this.#viewport.scrollLeft -= now.x - this.#pinch.x;
+    this.#viewport.scrollTop -= now.y - this.#pinch.y;
+    const scale = now.distance / this.#pinch.distance;
+    if (scale >= PINCH_ZOOM_STEP) this.setZoom(this.#zoom * 2, now);
+    else if (scale <= 1 / PINCH_ZOOM_STEP) this.setZoom(this.#zoom / 2, now);
+    else now.distance = this.#pinch.distance;
+    this.#pinch = now;
+  }
+
+  /** トラックパッドのピンチと Ctrl + ホイール。ふつうのホイールはブラウザのスクロールに任せる。 */
+  #wheel(event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    this.#wheelDelta += event.deltaY;
+    if (Math.abs(this.#wheelDelta) < WHEEL_ZOOM_STEP) return;
+    const zoom = this.#wheelDelta < 0 ? this.#zoom * 2 : this.#zoom / 2;
+    this.#wheelDelta = 0;
+    this.setZoom(zoom, { x: event.clientX, y: event.clientY });
+  }
+
+  #isOnScrollbar(event) {
+    const rect = this.#viewport.getBoundingClientRect();
+    return (
+      event.clientX >= rect.left + this.#viewport.clientLeft + this.#viewport.clientWidth ||
+      event.clientY >= rect.top + this.#viewport.clientTop + this.#viewport.clientHeight
+    );
+  }
+}
