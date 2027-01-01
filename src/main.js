@@ -338,6 +338,14 @@ const saveFormat = () => (editor.layers.length > 1 || isOra(fileName) ? 'ora' : 
 const encodeAs = (format) =>
   (format === 'ora' ? encodeOra(editor.layers, editor.activeLayer) : encodePng(editor.image));
 
+/** ダウンロードしたあとに知らせる文。iPad でホーム画面から開くと、ダウンロードにならず、渡す先を選ぶ画面が出る。 */
+function downloadNote(name) {
+  if (!isHomeScreenApp() || navigator.maxTouchPoints === 0) return `${name} をダウンロードしました。`;
+  return /\.png$/i.test(name)
+    ? `${name} は、出てきた画面の共有ボタンから「画像を保存」を選ぶと、写真アプリに入ります。`
+    : `${name} は、出てきた画面の共有ボタンから「"ファイル"に保存」を選ぶと残ります。`;
+}
+
 async function saveByDownload(format) {
   const { revision } = editor;
   const name = fileNameFor(fileName, format);
@@ -345,10 +353,7 @@ async function saveByDownload(format) {
   fileName = name;
   savedRevision = revision;
   autosave?.schedule();
-  // iPad でホーム画面から開くと、ダウンロードにならず、ファイルを渡す先を選ぶ画面が出る
-  showMessage(isHomeScreenApp() && navigator.maxTouchPoints > 0
-    ? `出てきた画面の共有ボタンから「"ファイル"に保存」を選ぶと、${fileName} が残ります。`
-    : `${fileName} をダウンロードしました。`);
+  showMessage(downloadNote(fileName));
 }
 
 /** 開いたファイルか、一度保存したファイルに上書きする。まだないか、形式が違えば保存先を選ぶ。 */
@@ -377,7 +382,7 @@ async function saveToFile(format, chooseFile) {
 async function exportFile(encode, name, format) {
   if (!canOverwrite) {
     download(await encode(), name, format);
-    showMessage(`${name} をダウンロードしました。`);
+    showMessage(downloadNote(name));
     return;
   }
   const handle = await pickHandleToSave(name, format);
@@ -1098,7 +1103,7 @@ async function exportShapes() {
     const bytes = encodeShapes(settings.shapes);
     if (!canOverwrite) {
       download(bytes, name, 'shapes');
-      note = `${name} をダウンロードしました。`;
+      note = downloadNote(name);
       return;
     }
     const handle = await pickHandleToSave(name, 'shapes');
