@@ -79,9 +79,9 @@ for (const input of opacityInputs) {
     showOpacity();
   });
 }
-$('#blends').checked = editor.blends;
-$('#blends').addEventListener('change', (event) => {
-  editor.blends = event.target.checked;
+$('#replaces-color').checked = !editor.blends;
+$('#replaces-color').addEventListener('change', (event) => {
+  editor.blends = !event.target.checked;
   remember({ blends: editor.blends });
 });
 $('#replace').addEventListener('change', (event) => {
