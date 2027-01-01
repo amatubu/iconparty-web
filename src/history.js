@@ -22,9 +22,10 @@ function changedRect(before, after, width) {
 }
 
 /**
- * 多段の取り消しとやり直し。画像は変わった矩形だけを覚える。
- * 画像サイズを変えた段階は、変える前と後の Bitmap をそのまま持つ。戻したときは bitmap が別のものに替わる。
- * 選択範囲 (Editor の selection) も一緒に戻す。中身は変えないので、参照だけを持つ。
+ * レイヤーの並びと、多段の取り消しとやり直し。描いた段階は、変わった矩形だけを覚える。
+ * レイヤーの並び (layers) は中身を変えずに差し替えるので、並べ替えや画像サイズの変更は、前と後の並びへの参照で覚える。
+ * 選んでいるレイヤー (activeId) と選択範囲 (Editor の selection) も一緒に戻す。
+ * @typedef {import('./layers.js').Layer} Layer
  */
 export class History {
   #undoSteps = [];
@@ -33,8 +34,10 @@ export class History {
   /** 取り消せる最初の段階より前の状態を表す目印 */
   #base = {};
 
-  constructor(bitmap) {
-    this.bitmap = bitmap;
+  /** @param {Layer[]} layers */
+  constructor(layers, activeId) {
+    this.layers = layers;
+    this.activeId = activeId;
   }
 
   get canUndo() {
@@ -56,31 +59,40 @@ export class History {
   }
 
   /**
-   * 操作前から今への変化を 1 段階として記録する。
+   * 選んでいるレイヤーの、操作前から今への変化を 1 段階として記録する。
+   * @param {import('./bitmap.js').Bitmap} bitmap 選んでいるレイヤーの画像
    * @param {Uint32Array} before 操作前の全画素
    * @param {{before: object | null, after: object | null}} selection 操作前と今の選択範囲
    */
-  record(before, selection) {
-    const { pixels, width } = this.bitmap;
+  record(bitmap, before, selection) {
+    const { pixels, width } = bitmap;
     const rect = changedRect(before, pixels, width);
     if (!rect && selection.before === selection.after) return;
     this.#push({
+      bitmap,
       rect,
       before: rect && copyRect(before, width, rect),
       after: rect && copyRect(pixels, width, rect),
+      activeId: { before: this.activeId, after: this.activeId },
       selection,
       revision: rect ? {} : this.revision,
     });
   }
 
   /**
-   * 大きさの違う画像への差し替えを 1 段階として記録する。今の画像は、戻すときのためにそのまま残す。
-   * @param {Bitmap} bitmap 新しい画像
+   * レイヤーの並びか、選んでいるレイヤーを替える。選ぶレイヤーだけを替えるときは、段階を作らない。
+   * @param {{layers?: Layer[], activeId?: number}} next
    */
-  replaceBitmap(bitmap, selection) {
-    const bitmaps = { before: this.bitmap, after: bitmap };
-    this.bitmap = bitmap;
-    this.#push({ rect: null, bitmaps, selection, revision: {} });
+  change({ layers = this.layers, activeId = this.activeId }, selection) {
+    const step = {
+      layers: { before: this.layers, after: layers },
+      activeId: { before: this.activeId, after: activeId },
+      selection,
+      revision: layers === this.layers ? this.revision : {},
+    };
+    if (layers !== this.layers || selection.before !== selection.after) this.#push(step);
+    this.layers = layers;
+    this.activeId = activeId;
   }
 
   #push(step) {
@@ -102,8 +114,7 @@ export class History {
   undo() {
     const step = this.#undoSteps.pop();
     if (!step) return undefined;
-    if (step.bitmaps) this.bitmap = step.bitmaps.before;
-    if (step.rect) pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.before);
+    this.#restore(step, 'before');
     this.#redoSteps.push(step);
     return step;
   }
@@ -112,16 +123,27 @@ export class History {
   redo() {
     const step = this.#redoSteps.pop();
     if (!step) return undefined;
-    if (step.bitmaps) this.bitmap = step.bitmaps.after;
-    if (step.rect) pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.after);
+    this.#restore(step, 'after');
     this.#undoSteps.push(step);
     return step;
   }
+
+  #restore(step, side) {
+    if (step.layers) this.layers = step.layers[side];
+    if (step.rect) pasteRect(step.bitmap.pixels, step.bitmap.width, step.rect, step[side]);
+    this.activeId = step.activeId[side];
+  }
 }
 
-function sizeOf({ rect, before, after, bitmaps, selection }) {
+function sizeOf({ rect, before, after, layers, selection }) {
   let bytes = rect ? before.byteLength + after.byteLength : 0;
-  if (bitmaps) bytes += bitmaps.before.data.byteLength + bitmaps.after.data.byteLength;
+  if (layers) {
+    // 前と後の両方にある画像は、この段階のために持つものではない
+    const bitmaps = [layers.before, layers.after].map((side) => new Set(side.map(({ bitmap }) => bitmap)));
+    for (const bitmap of new Set([...bitmaps[0], ...bitmaps[1]])) {
+      if (bitmaps[0].has(bitmap) !== bitmaps[1].has(bitmap)) bytes += bitmap.data.byteLength;
+    }
+  }
   // 浮いた絵とその下の絵は、マスクは、同じものを持つ段階が続くので、現れた段階だけで数える
   const mask = selection.after?.mask;
   if (mask && mask !== selection.before?.mask) bytes += mask.byteLength;

@@ -666,6 +666,226 @@ kbd {
   image-rendering: pixelated;
 }
 
+/* レイヤーの一覧。位置は src/floating-window.js が決める */
+.layers {
+  --bar-height: 26px;
+  position: fixed;
+  z-index: 5;
+  width: 212px;
+  border: 1px solid #50555d;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 35%);
+}
+
+.layers.collapsed {
+  width: 132px;
+}
+
+.layers.collapsed .layers-body {
+  display: none;
+}
+
+.layers-bar {
+  display: flex;
+  align-items: center;
+  height: var(--bar-height);
+  padding-left: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: move;
+  touch-action: none;
+}
+
+.layers-bar span {
+  flex: 1;
+}
+
+.layers-bar button {
+  width: var(--bar-height);
+  height: var(--bar-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.collapse::before {
+  content: "−";
+}
+
+.collapsed .collapse::before {
+  content: "＋";
+}
+
+.layer-list {
+  max-height: min(296px, 36vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+  background: #fff;
+  list-style: none;
+}
+
+.layer-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding-right: 8px;
+  cursor: pointer;
+}
+
+.layer-list li + li {
+  border-top: 1px solid #dde0e5;
+}
+
+.layer-list li[aria-selected="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.layer-list li:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.layer-list li.dragged {
+  opacity: 0.5;
+}
+
+.layer-list li.drop-above {
+  box-shadow: inset 0 3px #e07000;
+}
+
+.layer-list li.drop-below {
+  box-shadow: inset 0 -3px #e07000;
+}
+
+.eye {
+  flex: none;
+  width: 32px;
+  height: 100%;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.eye svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.eye circle {
+  fill: currentcolor;
+}
+
+.hidden-layer .open,
+li:not(.hidden-layer) .closed {
+  display: none;
+}
+
+.hidden-layer > :is(canvas, .layer-name, small) {
+  opacity: 0.5;
+}
+
+.layer-list canvas {
+  flex: none;
+  width: 48px;
+  height: 32px;
+  border: 1px solid #8a9099;
+  background: repeating-conic-gradient(#c3c8cf 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 16px 未満だと、iPad が入力のときに画面を拡大する */
+.layer-name input {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  font: 16px/1.3 system-ui, sans-serif;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.layer-list small {
+  font-size: 11px;
+}
+
+/* 指で並べ替えるときにつかむ所。マウスとペンでは、行のどこでもつかめる */
+.handle {
+  display: none;
+  flex: none;
+  width: 32px;
+  height: 100%;
+  background: linear-gradient(currentcolor 0 0) center / 16px 2px no-repeat,
+    linear-gradient(currentcolor 0 0) center calc(50% - 6px) / 16px 2px no-repeat,
+    linear-gradient(currentcolor 0 0) center calc(50% + 6px) / 16px 2px no-repeat;
+  opacity: 0.7;
+  touch-action: none;
+}
+
+.layer-opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 0;
+  font-size: 12px;
+}
+
+.layer-opacity input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.layer-opacity output {
+  width: 34px;
+  text-align: right;
+}
+
+.layer-buttons {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 6px 8px 8px;
+}
+
+.layer-buttons button {
+  grid-column: span 2;
+  min-height: 30px;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.layer-buttons button:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
 /* 新規作成と画像サイズの画面 */
 dialog {
   width: min(400px, calc(100vw - 32px));
@@ -824,6 +1044,24 @@ dialog input[type="number"] {
 
   .preview {
     --bar-height: 36px;
+  }
+
+  .layers {
+    --bar-height: 36px;
+    width: 236px;
+  }
+
+  .layers.collapsed {
+    width: 156px;
+  }
+
+  .handle {
+    display: block;
+    margin-right: -8px;
+  }
+
+  .layer-buttons button {
+    min-height: 40px;
   }
 
   .toolbar :is(button, select, summary),
@@ -996,6 +1234,45 @@ dialog input[type="number"] {
     overflow-y: auto;
     padding: 10px;
     border-left: 1px solid var(--line);
+  }
+
+  /* レイヤーの一覧は、ブレンドパレットの下の空いた所に組み込む */
+  .layers,
+  .layers.collapsed {
+    grid-area: side;
+    position: relative;
+    z-index: 1;
+    inset: auto !important;
+    display: flex;
+    flex-direction: column;
+    align-self: end;
+    width: auto;
+    height: calc(100% - 190px);
+    border-width: 1px 0 0 1px;
+    border-color: var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .layers .layers-body,
+  .layers.collapsed .layers-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .layer-list {
+    flex: 1;
+    max-height: none;
+  }
+
+  .layers-bar {
+    cursor: auto;
+  }
+
+  .layers-bar button {
+    display: none;
   }
 }
 

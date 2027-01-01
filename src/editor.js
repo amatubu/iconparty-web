@@ -3,14 +3,16 @@ import {
 } from './bitmap.js';
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
+import { Composite, createLayer, flatten } from './layers.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
-  selectColor, selectEllipse, selectLasso, selectRect, shrinkSelection,
+  selectColor, selectEllipse, selectLasso, selectRect, settleSelection, shrinkSelection,
   trimBlank,
 } from './selection.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
+/** @typedef {import('./layers.js').Layer} Layer */
 
 const BLACK = { r: 0, g: 0, b: 0 };
 const WHITE = { r: 255, g: 255, b: 255 };
@@ -19,6 +21,12 @@ const WHITE = { r: 255, g: 255, b: 255 };
 const PASTE_OFFSET = 3;
 
 const TRANSPARENT = packColor(null);
+
+/** 何もしない操作 */
+const NO_ACTION = { move() {}, end() {}, cancel() {} };
+
+/** 初めからあるレイヤーの名前 */
+const BACKGROUND_NAME = '背景';
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -42,12 +50,14 @@ function axisLock(start) {
 }
 
 /**
- * 画面に依存しない編集の中心。ツールの動きは元アプリ (amatubu/iconparty) の source/Paint.c の仕様に合わせる。
+ * 画面に依存しない編集の中心。描く、選ぶ、動かすは、選んでいるレイヤー (activeLayer) だけが対象になる。
+ * ツールの動きは元アプリ (amatubu/iconparty) の source/Paint.c の仕様に合わせる。
  *
  * イベント:
  * - change: 画像、選択範囲、または取り消しの状態が変わった
  * - load: 別の画像に替わった (続けて change も出る)
  * - resize: サイズの変更か、その取り消しとやり直しで、画像の大きさが変わった (続けて change も出る)
+ * - blocked: 選んでいるレイヤーが隠れているので、描くなどの操作をしなかった
  * - colorpick: スポイトが色を拾った。detail は {color, alpha, previous}。previous は拾い始める前の色
  */
 export class Editor extends EventTarget {
@@ -57,11 +67,20 @@ export class Editor extends EventTarget {
   #clipboard = null;
   /** 矢印キーで動かした最後の段階 */
   #nudgeStep = null;
+  /** レイヤーの不透明度などを変えた最後の段階 */
+  #layerStep = null;
+  /** 重ねた画像。変わったあとは、次に使うときに作り直す */
+  #image = null;
+  #composite = new Composite();
+  /** 最後に変わったときに選んでいたレイヤー */
+  #composedId = null;
+  #imageIsStale = true;
+  /** 最後に知らせた画像の大きさ */
+  #size;
 
   constructor(width = 96, height = 64) {
     super();
-    this.bitmap = new Bitmap(width, height, WHITE);
-    this.#history = new History(this.bitmap);
+    this.#setLayers([createLayer(BACKGROUND_NAME, new Bitmap(width, height, WHITE))]);
     this.tool = 'pencil';
     this.colors = { fore: BLACK, back: WHITE };
     this.penSizes = {
@@ -89,6 +108,38 @@ export class Editor extends EventTarget {
     this.lassoPoints = null;
   }
 
+  /** 下から順に並べたレイヤー @returns {readonly Layer[]} */
+  get layers() {
+    return this.#history.layers;
+  }
+
+  get activeLayer() {
+    return this.layers[this.#activeIndex];
+  }
+
+  /** 選んでいるレイヤーの画像 */
+  get bitmap() {
+    return this.activeLayer.bitmap;
+  }
+
+  /** 見えているレイヤーを重ねた画像。描かないこと。 */
+  get image() {
+    if (this.#imageIsStale) {
+      this.#image = this.#composite.update(this.layers, this.bitmap);
+      this.#imageIsStale = false;
+    }
+    return this.#image;
+  }
+
+  get #activeIndex() {
+    return this.layers.findIndex(({ id }) => id === this.#history.activeId);
+  }
+
+  /** 消した所の画素。いちばん下のレイヤーでは背景色、その上のレイヤーでは下の絵が見えるように透明にする。 */
+  get #erasedPixel() {
+    return this.#activeIndex === 0 ? packColor(this.colors.back) : TRANSPARENT;
+  }
+
   get canPaste() {
     return this.#clipboard !== null;
   }
@@ -111,20 +162,35 @@ export class Editor extends EventTarget {
    * @param {{width: number, height: number, data: Uint8ClampedArray}} image
    */
   load({ width, height, data }) {
-    this.bitmap = new Bitmap(width, height);
-    this.bitmap.data.set(data);
-    this.#history = new History(this.bitmap);
+    const bitmap = new Bitmap(width, height);
+    bitmap.data.set(data);
+    this.loadLayers([createLayer(BACKGROUND_NAME, bitmap)]);
+  }
+
+  /**
+   * レイヤーのある画像に差し替える。前の画像には戻せない。
+   * @param {Layer[]} layers 下から順に並べた、1 枚以上のレイヤー
+   */
+  loadLayers(layers, active = layers.at(-1)) {
+    this.#setLayers(layers, active);
     this.#lastPoint = null;
     this.selection = null;
+    this.#imageIsStale = true;
     this.dispatchEvent(new Event('load'));
     this.#changed();
+  }
+
+  #setLayers(layers, active = layers[0]) {
+    this.#history = new History(layers, active.id);
+    const { width, height } = active.bitmap;
+    this.#size = { width, height };
   }
 
   undo() {
     const step = this.#history.undo();
     if (step) this.selection = step.selection.before;
     this.#lastPoint = null;
-    this.#syncBitmap();
+    this.#notifyResize();
     this.#changed();
   }
 
@@ -132,7 +198,7 @@ export class Editor extends EventTarget {
     const step = this.#history.redo();
     if (step) this.selection = step.selection.after;
     this.#lastPoint = null;
-    this.#syncBitmap();
+    this.#notifyResize();
     this.#changed();
   }
 
@@ -145,19 +211,125 @@ export class Editor extends EventTarget {
   resize({ scale = false, ...options }) {
     const { width, height } = this.bitmap;
     if (options.width === width && options.height === height) return;
-    const resized = (scale ? scaleImage : resizeCanvas)(this.bitmap, options);
-    this.#history.replaceBitmap(resized, { before: this.selection, after: null });
-    this.selection = null;
+    const { fill = null, ...rest } = options;
+    const convert = scale ? scaleImage : resizeCanvas;
+    // 上のレイヤーの余白は、下の絵が見えるように透明にする
+    const layers = this.layers.map((layer, i) => (
+      { ...layer, bitmap: convert(layer.bitmap, { ...rest, fill: i === 0 ? fill : null }) }
+    ));
+    this.#changeLayers({ layers }, null);
+  }
+
+  /** 画像の大きさが変わっていたら知らせる。 */
+  #notifyResize() {
+    const { width, height } = this.bitmap;
+    if (width === this.#size.width && height === this.#size.height) return;
+    this.#size = { width, height };
+    this.#imageIsStale = true;
+    this.dispatchEvent(new Event('resize'));
+  }
+
+  /** レイヤーの並びか、選んでいるレイヤーを替える。 */
+  #changeLayers(next, selection = this.selection) {
+    this.#history.change(next, { before: this.selection, after: selection });
+    this.selection = selection;
     this.#lastPoint = null;
-    this.#syncBitmap();
+    this.#notifyResize();
     this.#changed();
   }
 
-  /** 履歴の画像が別の大きさのものに替わっていたら、それに合わせる。 */
-  #syncBitmap() {
-    if (this.bitmap === this.#history.bitmap) return;
-    this.bitmap = this.#history.bitmap;
-    this.dispatchEvent(new Event('resize'));
+  /** 浮いている絵をその場所に固定した選択範囲。範囲の形は、別のレイヤーでも使えるように残す。 */
+  get #settled() {
+    return this.selection && settleSelection(this.selection, this.bitmap);
+  }
+
+  /** @param {number} id */
+  selectLayer(id) {
+    if (id !== this.#history.activeId) this.#changeLayers({ activeId: id }, this.#settled);
+  }
+
+  /** 選んでいるレイヤーの上に、透明なレイヤーを加えて選ぶ。 */
+  addLayer() {
+    const { width, height } = this.bitmap;
+    let number = 1;
+    while (this.layers.some(({ name }) => name === `レイヤー${number}`)) number += 1;
+    this.#insertLayer(createLayer(`レイヤー${number}`, new Bitmap(width, height)));
+  }
+
+  /** 選んでいるレイヤーの写しを、その上に加えて選ぶ。 */
+  duplicateLayer() {
+    const { name, bitmap, visible, opacity } = this.activeLayer;
+    const copy = new Bitmap(bitmap.width, bitmap.height);
+    copy.pixels.set(bitmap.pixels);
+    this.#insertLayer(createLayer(`${name}のコピー`, copy, { visible, opacity }));
+  }
+
+  #insertLayer(layer) {
+    const layers = this.layers.toSpliced(this.#activeIndex + 1, 0, layer);
+    this.#changeLayers({ layers, activeId: layer.id }, this.#settled);
+  }
+
+  /** 選んでいるレイヤーを消して、すぐ下のレイヤーを選ぶ。最後の 1 枚は消さない。 */
+  deleteLayer() {
+    if (this.layers.length === 1) return;
+    const index = this.#activeIndex;
+    const layers = this.layers.toSpliced(index, 1);
+    this.#changeLayers({ layers, activeId: layers[Math.max(index - 1, 0)].id }, this.#settled);
+  }
+
+  /** @param {number} index 動かしたあとの番号。いちばん下が 0 */
+  moveLayer(id, index) {
+    const from = this.layers.findIndex((layer) => layer.id === id);
+    const to = clamp(index, 0, this.layers.length - 1);
+    if (from === to) return;
+    this.#changeLayers({ layers: this.layers.toSpliced(from, 1).toSpliced(to, 0, this.layers[from]) });
+  }
+
+  /**
+   * レイヤーの名前、表示、不透明度を変える。
+   * @param {{name?: string, visible?: boolean, opacity?: number}} changes
+   * @param {{merge?: boolean}} options merge は、直前もこの操作なら取り消しの 1 段階にまとめる
+   */
+  updateLayer(id, changes, { merge = false } = {}) {
+    if (merge && this.#layerStep && this.#layerStep === this.#history.lastStep) this.#history.undo();
+    const layer = this.layers.find((each) => each.id === id);
+    if (Object.entries(changes).every(([key, value]) => layer[key] === value)) {
+      this.#changed();
+      return;
+    }
+    const layers = this.layers.map((each) => (each === layer ? { ...layer, ...changes } : each));
+    this.#changeLayers({ layers });
+    this.#layerStep = this.#history.lastStep;
+  }
+
+  /** すぐ下のレイヤーとまとめられるか。隠れたレイヤーは、まとめると見た目が変わるので含めない。 */
+  get canMergeDown() {
+    const index = this.#activeIndex;
+    return index > 0 && this.layers[index].visible && this.layers[index - 1].visible;
+  }
+
+  get canMergeVisible() {
+    return this.layers.filter(({ visible }) => visible).length > 1;
+  }
+
+  /** 選んでいるレイヤーを、すぐ下のレイヤーとまとめる。 */
+  mergeDown() {
+    const index = this.#activeIndex;
+    if (this.canMergeDown) this.#merge(this.layers.slice(index - 1, index + 1));
+  }
+
+  /** 見えているレイヤーを、そのいちばん下の 1 枚にまとめる。隠れているレイヤーは残す。 */
+  mergeVisible() {
+    if (this.canMergeVisible) this.#merge(this.layers.filter(({ visible }) => visible));
+  }
+
+  /** まとめる前と同じに見えるように、不透明度は画素に移して 100% にする。 */
+  #merge(parts) {
+    const merged = { ...parts[0], opacity: 100, bitmap: flatten(parts) };
+    const layers = this.layers
+      .filter((layer) => layer === parts[0] || !parts.includes(layer))
+      .map((layer) => (layer === parts[0] ? merged : layer));
+    this.#changeLayers({ layers, activeId: merged.id }, this.#settled);
   }
 
   selectAll() {
@@ -189,14 +361,17 @@ export class Editor extends EventTarget {
   /**
    * 選んだ所を、不透明度の設定に合わせて描画色で塗る。選んでいなければ画像の全体を塗る (元アプリの「塗りつぶし」)。
    * 浮いた絵は浮いたまま塗る。
+   * @returns {boolean} 塗ったかどうか
    */
   fill() {
+    if (!this.#canEdit()) return false;
     const transaction = this.#transaction();
     const { bitmap, mask, show, finish } = this.#paintTarget(true);
     this.#paintWhere(bitmap, (i) => mask === null || mask[i] === 1);
     show();
     finish();
     transaction.commit();
+    return true;
   }
 
   /**
@@ -206,7 +381,7 @@ export class Editor extends EventTarget {
    * @returns {boolean} 塗ったかどうか。画像の中に外側がなければ、何もせずに false を返す
    */
   outlineSelection({ dots = 1, corners = false } = {}) {
-    if (!this.selection) return false;
+    if (!this.selection || !this.#canEdit()) return false;
     const border = selectBorder(this.selection, this.bitmap, { dots, corners });
     if (!border) return false;
     const expanded = expandSelection(this.selection, this.bitmap, { dots, corners });
@@ -233,7 +408,7 @@ export class Editor extends EventTarget {
 
   /** 選んだ絵を消す。浮いていれば下の絵に戻し、浮いていなければ背景色で塗る。 */
   deleteSelection() {
-    if (!this.selection) return;
+    if (!this.selection || !this.#canEdit()) return;
     const transaction = this.#transaction();
     const { floating } = this.selection;
     if (floating) this.bitmap.pixels.set(floating.base);
@@ -248,7 +423,7 @@ export class Editor extends EventTarget {
    *   画像の中の見えている範囲。コピーした位置がここから外れていれば、この中央に貼る
    */
   paste(visible) {
-    if (!this.#clipboard) return;
+    if (!this.#clipboard || !this.#canEdit()) return;
     const { width, height, mask, pixels } = this.#clipboard;
     let { left, top } = this.#clipboard;
     const current = this.selection;
@@ -273,7 +448,7 @@ export class Editor extends EventTarget {
    * @param {{merge?: boolean}} options merge は、直前もこの操作なら取り消しの 1 段階にまとめる
    */
   nudge(dx, dy, { merge = false } = {}) {
-    if (!this.selection) return;
+    if (!this.selection || !this.#canEdit()) return;
     const { left, top } = this.selection;
     if (merge && this.#nudgeStep && this.#nudgeStep === this.#history.lastStep) {
       this.selection = this.#history.undo().selection.before;
@@ -311,6 +486,7 @@ export class Editor extends EventTarget {
     switch (tool) {
       case 'select':
         if (combine === 'new' && this.selection && isSelected(this.selection, point)) {
+          if (!this.#canEdit()) return NO_ACTION;
           return this.#beginMove(point, duplicate, replace);
         }
         if (this.selectShape === 'color') return this.#beginColorSelect(point, combine, replace);
@@ -320,27 +496,40 @@ export class Editor extends EventTarget {
       case 'eyedropper':
         return this.#beginPick(point);
       case 'bucket':
+        if (!this.#canEdit()) return NO_ACTION;
         return this.#beginFill(point, replace);
       default:
+        if (!this.#canEdit()) return NO_ACTION;
         return this.#beginStroke(point, tool, constrain);
     }
   }
 
   #changed() {
+    this.#imageIsStale = true;
+    if (this.#composedId !== this.#history.activeId) this.#composite.reset();
+    this.#composedId = this.#history.activeId;
     this.dispatchEvent(new Event('change'));
+  }
+
+  /** 選んでいるレイヤーの絵を変えてよいか。隠れていて見えないときは、変えずに知らせる。 */
+  #canEdit() {
+    if (this.activeLayer.visible) return true;
+    this.dispatchEvent(new Event('blocked'));
+    return false;
   }
 
   /** 取り消しの 1 段階になる操作。確定するまでは元に戻せる。 */
   #transaction() {
-    const before = this.bitmap.pixels.slice();
+    const { bitmap } = this;
+    const before = bitmap.pixels.slice();
     const selectionBefore = this.selection;
     return {
       commit: () => {
-        this.#history.record(before, { before: selectionBefore, after: this.selection });
+        this.#history.record(bitmap, before, { before: selectionBefore, after: this.selection });
         this.#changed();
       },
       rollback: () => {
-        this.bitmap.pixels.set(before);
+        bitmap.pixels.set(before);
         this.selection = selectionBefore;
         this.#changed();
       },
@@ -361,10 +550,10 @@ export class Editor extends EventTarget {
     return mask ? pixels.map((pixel, i) => (mask[i] ? pixel : TRANSPARENT)) : pixels;
   }
 
-  /** 選んだ所を背景色で塗る。浮いていないときに使う。 */
+  /** 選んだ所を消す。浮いていないときに使う。 */
   #clearSelected() {
     const { mask } = this.selection;
-    const back = packColor(this.colors.back);
+    const back = this.#erasedPixel;
     const pixels = copyRect(this.bitmap.pixels, this.bitmap.width, this.selection);
     const cleared = pixels.map((pixel, i) => (mask === null || mask[i] ? back : pixel));
     pasteRect(this.bitmap.pixels, this.bitmap.width, this.selection, cleared);
@@ -572,7 +761,7 @@ export class Editor extends EventTarget {
   #strokeFill(bitmap, start, tool) {
     const { pixels } = bitmap;
     if (tool === 'eraser' || this.#startsErasing(start)) {
-      const back = packColor(this.colors.back);
+      const back = this.#erasedPixel;
       return (from, to) => pixels.fill(back, from, to);
     }
     // 描き始める前の絵と混ぜるので、1 回のドラッグの中では重なっても濃くならない
@@ -653,7 +842,7 @@ export class Editor extends EventTarget {
     };
     const move = ({ x, y }) => {
       if (!this.bitmap.contains(x, y)) return;
-      const pixel = this.bitmap.get(x, y);
+      const pixel = this.image.get(x, y);
       // 透明には不透明度がないので、拾い始める前のままにする
       pick(unpackColor(pixel), alphaOf(pixel) || originalAlpha);
     };

@@ -2,6 +2,7 @@
 
 import { decodePng } from './decode.js';
 import { encodePng } from './encode.js';
+import { fileNameFor } from '../file-name.js';
 
 /**
  * ファイル選択の画面を出す。ボタンのクリックなど、利用者の操作の中から呼ぶこと。
@@ -46,7 +47,6 @@ export async function downloadPng(image, name) {
 }
 
 /** 保存に使えるファイル名に整える */
-export function pngFileName(name = '') {
-  const base = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().replace(/\.png$/i, '');
-  return `${base || '名称未設定'}.png`;
+export function pngFileName(name) {
+  return fileNameFor(name, 'png');
 }

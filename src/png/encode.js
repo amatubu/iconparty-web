@@ -13,13 +13,13 @@ import { CHANNELS, INDEXED, MAX_SIDE, PngError, RGB, RGBA, SIGNATURE, crc32, pae
  *   ImageData と同じ並びの RGBA(アルファ乗算なし)
  * @returns {Promise<Uint8Array>}
  */
-export async function encodePng({ width, height, data }) {
+export async function encodePng({ width, height, data }, { indexed: allowsIndexed = true } = {}) {
   const validSide = (n) => Number.isInteger(n) && n > 0 && n <= MAX_SIDE;
   if (!validSide(width) || !validSide(height) || data.length !== width * height * 4) {
     throw new PngError('bad-image', '画像の大きさが正しくないため、PNG にできません。');
   }
 
-  const indexed = toIndexed(width, height, data);
+  const indexed = allowsIndexed ? toIndexed(width, height, data) : null;
   const { type, depth, rows } = indexed ?? toTrueColor(width, height, data);
 
   const header = new Uint8Array(13);

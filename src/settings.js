@@ -65,6 +65,10 @@ export function loadSettings(storage) {
     previewPosition: position(saved?.previewPosition),
     previewZoom: previewZoom(saved?.previewZoom, 1),
     previewBackground: previewBackground(saved?.previewBackground, 'checker'),
+    layers: flag(saved?.layers, true),
+    layersPosition: position(saved?.layersPosition),
+    // まだたたむか広げるかを選んでいなければ null
+    layersCollapsed: flag(saved?.layersCollapsed, null),
     masksToSelection: flag(saved?.masksToSelection, true),
     alpha: alpha(saved?.alpha, 255),
     blends: flag(saved?.blends, false),

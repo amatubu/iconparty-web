@@ -1,7 +1,15 @@
-// 手元のファイルへの上書き保存 (File System Access API)。Chrome と Edge などで使える。
-// 使えないブラウザでは、src/png/ のファイル選択とダウンロードを使う。
+// 手元のファイルの読み書き。Chrome と Edge などでは、選んだファイルに上書きできる (File System Access API)。
+// 使えないブラウザでは、ファイル選択の画面とダウンロードを使う。
 
-const PNG_TYPES = [{ description: 'PNG 画像', accept: { 'image/png': ['.png'] } }];
+const MIME_TYPES = { png: 'image/png', ora: 'image/openraster' };
+const PICKER_TYPES = {
+  png: { description: 'PNG 画像', accept: { [MIME_TYPES.png]: ['.png'] } },
+  ora: { description: 'OpenRaster (レイヤー付き)', accept: { [MIME_TYPES.ora]: ['.ora'] } },
+};
+const OPEN_TYPES = [{
+  description: 'PNG と OpenRaster',
+  accept: { [MIME_TYPES.png]: ['.png'], [MIME_TYPES.ora]: ['.ora'] },
+}];
 
 export const canOverwrite = 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
 
@@ -17,13 +25,16 @@ async function orNullIfCancelled(promise) {
 
 /** @returns {Promise<FileSystemFileHandle | null>} */
 export async function pickHandleToOpen() {
-  const handles = await orNullIfCancelled(window.showOpenFilePicker({ types: PNG_TYPES }));
+  const handles = await orNullIfCancelled(window.showOpenFilePicker({ types: OPEN_TYPES }));
   return handles?.[0] ?? null;
 }
 
-/** @returns {Promise<FileSystemFileHandle | null>} */
-export function pickHandleToSave(suggestedName) {
-  return orNullIfCancelled(window.showSaveFilePicker({ suggestedName, types: PNG_TYPES }));
+/**
+ * @param {'png' | 'ora'} format
+ * @returns {Promise<FileSystemFileHandle | null>}
+ */
+export function pickHandleToSave(suggestedName, format) {
+  return orNullIfCancelled(window.showSaveFilePicker({ suggestedName, types: [PICKER_TYPES[format]] }));
 }
 
 /** 開いただけのファイルには、最初の上書きのときにブラウザが許可を求める。 */
@@ -41,4 +52,30 @@ export async function writeFile(handle, bytes) {
     throw error;
   }
   await stream.close();
+}
+
+/**
+ * 上書きできないブラウザで、開くファイルを選ぶ。
+ * iPad は知らない拡張子を選べないようにすることがあるので、種類を絞らず、開くときに中身で確かめる。
+ * @returns {Promise<File | null>} 取りやめたときは null
+ */
+export function pickFile() {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.addEventListener('change', () => resolve(input.files[0] ?? null));
+    input.addEventListener('cancel', () => resolve(null));
+    input.click();
+  });
+}
+
+/** @param {'png' | 'ora'} format */
+export function download(bytes, name, format) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: MIME_TYPES[format] }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  // すぐに解放すると、保存が始まる前に消えるブラウザがある
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
