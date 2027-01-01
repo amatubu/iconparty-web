@@ -1,4 +1,5 @@
 import { penRect } from './drawing.js';
+import { DEFAULT_SIZE } from './resize.js';
 import { isSelected, outlinePath } from './selection.js';
 import { isMouseWheel } from './wheel.js';
 
@@ -82,8 +83,9 @@ export class CanvasView extends EventTarget {
     viewport.addEventListener('wheel', (event) => this.#wheel(event), { passive: false });
     viewport.addEventListener('contextmenu', (event) => event.preventDefault());
 
-    if (zoom) {
-      // 前回の続きとして、収まらなくてもそのままの倍率で始める
+    const { width, height } = editor.bitmap;
+    if (zoom && width <= DEFAULT_SIZE.width && height <= DEFAULT_SIZE.height) {
+      // 小さい絵なら、前回の続きとして、収まらなくてもそのままの倍率で始める
       this.#zoom = zoom;
       this.#layout();
     } else {
