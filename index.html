@@ -55,6 +55,7 @@
             <label><input type="checkbox" id="blends"><span>ブレンド<small>下の絵と半分ずつ混ぜる</small></span><kbd>Shift+B</kbd></label>
           </div>
           <hr>
+          <button type="button" id="edit-paste-to-layer" title="今のレイヤーの上に新しいレイヤーを加えて、コピーした絵を貼る (Shift + Ctrl / ⌘ + V)">新しいレイヤーに貼り付け</button>
           <button type="button" id="resize-selected" title="選んだ絵だけを、拡大か縮小する">選んだ絵の大きさ…</button>
           <button type="button" id="exchange" title="選んだ絵の下に隠れた絵を浮かせて、選んだ絵をその下に置く">下の絵と入れ替え<kbd>X</kbd></button>
           <hr>
@@ -265,6 +266,7 @@
           <button type="button" data-layer-action="addLayer" title="今のレイヤーの上に、透明なレイヤーを加える">追加</button>
           <button type="button" data-layer-action="duplicateLayer" title="今のレイヤーの写しを、上に加える">複製</button>
           <button type="button" data-layer-action="deleteLayer" title="今のレイヤーを消す">削除</button>
+          <button type="button" id="paste-to-layer" class="wide" title="今のレイヤーの上に新しいレイヤーを加えて、コピーした絵を貼る (Shift + Ctrl / ⌘ + V)">新しいレイヤーに貼り付け</button>
           <button type="button" data-layer-action="mergeDown" title="今のレイヤーを、すぐ下のレイヤーと 1 枚にまとめる">下と統合</button>
           <button type="button" data-layer-action="mergeVisible" title="表示しているレイヤーを、全部 1 枚にまとめる">表示中を統合</button>
         </div>

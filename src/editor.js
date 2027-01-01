@@ -267,10 +267,15 @@ export class Editor extends EventTarget {
 
   /** 選んでいるレイヤーの上に、透明なレイヤーを加えて選ぶ。 */
   addLayer() {
+    this.#insertLayer(this.#createEmptyLayer());
+  }
+
+  /** まだ使っていない番号の名前の、透明なレイヤー */
+  #createEmptyLayer() {
     const { width, height } = this.bitmap;
     let number = 1;
     while (this.layers.some(({ name }) => name === `レイヤー${number}`)) number += 1;
-    this.#insertLayer(createLayer(`レイヤー${number}`, new Bitmap(width, height)));
+    return createLayer(`レイヤー${number}`, new Bitmap(width, height));
   }
 
   /** 選んでいるレイヤーの写しを、その上に加えて選ぶ。 */
@@ -279,6 +284,14 @@ export class Editor extends EventTarget {
     const copy = new Bitmap(bitmap.width, bitmap.height);
     copy.pixels.set(bitmap.pixels);
     this.#insertLayer(createLayer(`${name}のコピー`, copy, { visible, opacity }));
+  }
+
+  /** 透明なレイヤー layer に絵を浮かせて、今のレイヤーの上に加えて選ぶ。取り消しの 1 段階になる。 */
+  #insertFloating(layer, { pixels, ...area }) {
+    const floating = { pixels, base: layer.bitmap.pixels.slice() };
+    const selection = { ...this.#keepInside(area), floating };
+    stamp(layer.bitmap, selection, pixels);
+    this.#insertLayer(layer, selection);
   }
 
   #insertLayer(layer, selection = this.#settled) {
@@ -709,11 +722,13 @@ export class Editor extends EventTarget {
    *   画像の中の見えている範囲。コピーした位置がここから外れていれば、この中央に貼る。
    *   中央に収まらない絵は、左上をそろえる
    * @param {Bitmap | null} picture ほかのアプリでコピーした絵。あれば、コピーした絵の代わりに中央に貼る
+   * @param {{newLayer?: boolean}} options newLayer なら、今のレイヤーの上に新しいレイヤーを加えて、そこに貼る。
+   *   下の絵は変わらないので、重なってもずらさない
    */
-  paste(visible, picture = null) {
-    if ((!this.#clipboard && !picture) || !this.#canEdit()) return;
+  paste(visible, picture = null, { newLayer = false } = {}) {
+    if ((!this.#clipboard && !picture) || (!newLayer && !this.#canEdit())) return;
     const { width, height, pixels, mask = null } = picture ?? this.#clipboard;
-    const current = this.selection;
+    const current = newLayer ? null : this.selection;
     const isSameSize = current?.width === width && current.height === height;
     // ほかのアプリの絵には位置がない。続けて貼ったときは、前に貼った絵からずらし、そうでなければ中央に置く
     const unplaced = isSameSize && current.floating ? current : { left: -width, top: -height };
@@ -725,6 +740,10 @@ export class Editor extends EventTarget {
     if (!rectsOverlap({ left, top, width, height }, visible)) {
       left = visible.left + Math.max(Math.floor((visible.width - width) / 2), 0);
       top = visible.top + Math.max(Math.floor((visible.height - height) / 2), 0);
+    }
+    if (newLayer) {
+      this.#insertFloating(this.#createEmptyLayer(), { left, top, width, height, mask, pixels });
+      return;
     }
     const transaction = this.#transaction();
     this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height, mask });
@@ -783,10 +802,7 @@ export class Editor extends EventTarget {
     const top = Math.floor(area.top + (area.height - height) / 2);
     if (layerName !== undefined) {
       const layer = createLayer(layerName, new Bitmap(this.bitmap.width, this.bitmap.height));
-      const floating = { pixels, base: layer.bitmap.pixels.slice() };
-      const selection = { ...this.#keepInside({ left, top, width, height, mask: null }), floating };
-      stamp(layer.bitmap, selection, pixels);
-      this.#insertLayer(layer, selection);
+      this.#insertFloating(layer, { left, top, width, height, mask: null, pixels });
       return true;
     }
     const transaction = this.#transaction();
