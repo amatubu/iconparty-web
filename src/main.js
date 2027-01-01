@@ -45,7 +45,12 @@ function remember(changes) {
   saveSettings(storage, settings);
 }
 
-const editor = new Editor();
+/** 新しい絵の背景の選び方を、色にする。 */
+const fillColor = (fill) => ({ white: WHITE, transparent: null, back: settings.back })[fill];
+
+// 前回の「新規」と同じ大きさと背景で始める
+const { width: startWidth, height: startHeight, fill: startFill } = settings.newImage;
+const editor = new Editor(startWidth, startHeight, fillColor(startFill));
 editor.colors = { fore: settings.fore, back: settings.back };
 editor.masksToSelection = settings.masksToSelection;
 editor.alpha = settings.alpha;
@@ -419,8 +424,6 @@ for (const [id, action] of [['export', exportPng], ['export-selection', exportSe
 }
 
 // 新規作成と画像サイズ
-const fillColor = (fill) => ({ white: WHITE, transparent: null, back: editor.colors.back })[fill];
-
 function createImage({ width, height, fill }) {
   if (!confirmDiscard('破棄して新しく作りますか?')) return false;
   fileName = '';

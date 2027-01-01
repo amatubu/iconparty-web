@@ -6,6 +6,9 @@ import { Bitmap } from './bitmap.js';
  */
 export const MAX_IMAGE_SIDE = 2048;
 
+/** まだ「新規」を使っていないときの、絵の大きさ */
+export const DEFAULT_SIZE = { width: 96, height: 64 };
+
 /** 幅か高さとして使えるか。上限より大きい絵を開いているときは、今の大きさ (current) までは使える。 */
 export function isValidSide(side, current = 0) {
   return Number.isInteger(side) && side >= 1 && side <= Math.max(MAX_IMAGE_SIDE, current);

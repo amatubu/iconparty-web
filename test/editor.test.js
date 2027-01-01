@@ -33,6 +33,12 @@ test('初期状態は 96×64 の白', () => {
   assert.ok(bitmap.pixels.every((pixel) => pixel === packColor(WHITE)));
 });
 
+test('大きさと背景を決めて始められ、取り消せるものはない', () => {
+  const editor = new Editor(3, 2, null);
+  assert.deepEqual(dump(editor), ['___', '___']);
+  assert.ok(!editor.canUndo);
+});
+
 test('鉛筆は離れた点の間をつなぎ、画像の外は切り捨てる', () => {
   const editor = new Editor(4, 3);
   run(editor, [[0, 0], [2, 2], [9, 2]]);
