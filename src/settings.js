@@ -1,5 +1,6 @@
 import { FIGURE_KINDS, MAX_FIGURE_DOTS } from './figure.js';
 import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
+import { REDUCTIONS } from './reduce.js';
 import { isValidSide } from './resize.js';
 
 const STORAGE_KEY = 'iconparty.settings';
@@ -35,6 +36,8 @@ const patternSet = oneOf(['standard', 'hyperCard']);
 const figureKind = oneOf(FIGURE_KINDS);
 const figureDots = (value, fallback) =>
   (Number.isInteger(value) && value >= 1 && value <= MAX_FIGURE_DOTS ? value : fallback);
+
+const reduceKind = oneOf(Object.keys(REDUCTIONS));
 
 const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
 
@@ -82,6 +85,10 @@ export function loadSettings(storage) {
     figure: {
       kind: figureKind(saved?.figure?.kind, 'edge'),
       dots: figureDots(saved?.figure?.dots, 1),
+    },
+    reduce: {
+      kind: reduceKind(saved?.reduce?.kind, 'web216'),
+      dither: flag(saved?.reduce?.dither, false),
     },
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),

@@ -46,6 +46,8 @@
       <details class="menu" id="effects" name="menu">
         <summary>効果</summary>
         <div class="menu-items">
+          <button type="button" id="repeat-effect" data-effect="repeat" disabled><span>効果の繰り返し<small id="last-effect"></small></span><kbd>R</kbd></button>
+          <hr>
           <div role="group" aria-labelledby="layer-effects">
             <p id="layer-effects">今のレイヤー<small>選んでいれば、その中だけ</small></p>
             <button type="button" data-effect="flipHorizontal">左右反転<kbd>H</kbd></button>
@@ -60,6 +62,8 @@
             <hr>
             <button type="button" data-effect="lighten">明るく</button>
             <button type="button" data-effect="darken">暗く</button>
+            <button type="button" data-effect="blur">ぼかし<kbd>A</kbd></button>
+            <button type="button" data-effect="reduceColors">減色…</button>
           </div>
           <hr>
           <div role="group" aria-labelledby="image-effects">
@@ -271,6 +275,26 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">回転</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="reduce-dialog" aria-labelledby="reduce-title">
+      <form method="dialog">
+        <h2 id="reduce-title">減色</h2>
+        <p class="reduce-target"></p>
+        <div class="reduce-kinds" role="radiogroup" aria-label="減らしたあとの色">
+          <label><input type="radio" name="kind" value="web216"><span>216色カラー</span><kbd>6</kbd></label>
+          <label><input type="radio" name="kind" value="appleIcon"><span>Apple Icon Colors (34色)</span><kbd>3</kbd></label>
+          <label><input type="radio" name="kind" value="color16"><span>16色カラー</span><kbd>4</kbd></label>
+          <label><input type="radio" name="kind" value="gray16"><span>16色グレー</span><kbd>Option / Alt + 4</kbd></label>
+          <label><input type="radio" name="kind" value="mono"><span>白黒</span><kbd>1</kbd></label>
+        </div>
+        <label><input type="checkbox" name="dither">ディザ (足りない色を細かい点で表す)</label>
+        <p>右のキーなら、この画面を開かずに減らせます。<kbd>Shift</kbd> も押すとディザになります。透明な所と不透明度は変わりません。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">減らす</button>
         </div>
       </form>
     </dialog>
