@@ -137,6 +137,33 @@
   cursor: pointer;
 }
 
+/* 半透明で描くときの前景色。市松模様に透かし、下に不透明度を書く */
+.ip-palette-swatch.is-translucent {
+  position: relative;
+  background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+}
+
+.ip-palette-swatch.is-translucent::before {
+  position: absolute;
+  inset: 0;
+  background: var(--ip-color);
+  opacity: var(--ip-opacity);
+  content: "";
+  pointer-events: none;
+}
+
+.ip-palette-swatch.is-translucent::after {
+  position: absolute;
+  inset: auto 0 0;
+  background: #fff;
+  color: #222;
+  font-size: 10px;
+  line-height: 11px;
+  text-align: center;
+  content: attr(data-opacity);
+  pointer-events: none;
+}
+
 .ip-palette-button {
   padding: 2px 8px;
   border: 1px solid #888;

@@ -24,6 +24,7 @@ function paint(el, color) {
 
 // カラーパレット、ブレンドパレット、お気に入りをまとめた部品。
 //   const palette = new ColorPalette(要素, { fore, back });
+//   foreOptions に要素を渡すと、前景色とブレンドパレットの間に置く
 //   palette.addEventListener('colorchange', (e) => e.detail); // { target, color }
 //   palette.setColor('fore', { r, g, b });                    // イベントは出ない
 export class ColorPalette extends EventTarget {
@@ -39,14 +40,15 @@ export class ColorPalette extends EventTarget {
   #removing = false; // お気に入りの削除モード
   #removeButton;
   #marks = null;
+  #opacity = 100;
 
-  constructor(root, { fore, back, storage = browserStorage() } = {}) {
+  constructor(root, { fore, back, foreOptions = '', storage = browserStorage() } = {}) {
     super();
     this.#state = new ColorState({ fore, back });
     this.#favorites = new Favorites(storage);
     root.classList.add('ip-palette');
     root.append(
-      this.#buildBlend(),
+      this.#buildBlend(foreOptions),
       this.#buildWebColors(),
       this.#buildBasicColors(),
       this.#buildFavorites(),
@@ -95,6 +97,12 @@ export class ColorPalette extends EventTarget {
   setMarks(marks) {
     this.#marks = marks;
     this.#render();
+  }
+
+  // 前景色で描くときの不透明度 (%)。100 でなければ、前景色の見本を透かして数字を添える。
+  setOpacity(percent) {
+    this.#opacity = percent;
+    this.#renderOpacity();
   }
 
   #copy(target) {
@@ -189,7 +197,7 @@ export class ColorPalette extends EventTarget {
     this.#grids.push({ cells, colors });
   }
 
-  #buildBlend() {
+  #buildBlend(foreOptions) {
     const section = this.#section('ブレンドパレット', 'blend');
     const current = element('div', 'ip-palette-current');
     for (const target of ['fore', 'back']) {
@@ -219,7 +227,7 @@ export class ColorPalette extends EventTarget {
 
     const grid = element('div', 'ip-palette-grid');
     this.#blendCells = this.#grid(grid, 10, 5, (i) => this.#blendColors()[i]);
-    section.append(current, grid, actions);
+    section.append(current, foreOptions, grid, actions);
     return section;
   }
 
@@ -262,6 +270,19 @@ export class ColorPalette extends EventTarget {
     return section;
   }
 
+  #renderOpacity() {
+    const { label, input } = this.#swatches.fore;
+    const { fore } = this.#state;
+    const translucent = fore !== null && this.#opacity < 100;
+    const note = translucent ? `${this.#opacity}%` : '';
+    label.classList.toggle('is-translucent', translucent);
+    label.style.setProperty('--ip-color', fore && toHex(fore));
+    label.style.setProperty('--ip-opacity', note || null);
+    label.dataset.opacity = note;
+    label.title = `${TARGET_NAMES.fore}を選ぶ${note && ` (不透明度 ${note})`}`;
+    input.setAttribute('aria-label', `${TARGET_NAMES.fore}${note && ` (不透明度 ${note})`}`);
+  }
+
   #render() {
     const { fore, locked } = this.#state;
     for (const [target, { label, input }] of Object.entries(this.#swatches)) {
@@ -269,6 +290,7 @@ export class ColorPalette extends EventTarget {
       paint(label, color);
       input.value = color ? toHex(color) : '#ffffff';
     }
+    this.#renderOpacity();
     for (const [target, button] of Object.entries(this.#targetButtons)) {
       button.setAttribute('aria-pressed', String(target === this.#activeTarget));
     }

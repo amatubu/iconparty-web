@@ -51,7 +51,7 @@ editor.masksToSelection = settings.masksToSelection;
 editor.alpha = settings.alpha;
 editor.blends = settings.blends;
 editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
-const palette = new ColorPalette($('#palette'), editor.colors);
+const palette = new ColorPalette($('#palette'), { ...editor.colors, foreOptions: $('#opacity-options') });
 // 画面に収まる倍率を決めるので、パレットを置いたあとに作る
 const view = new CanvasView($('#viewport'), editor, { zoom: settings.zoom });
 
@@ -67,14 +67,11 @@ function selectTool(tool) {
   $('#pen-options').hidden = !pen;
   $('#line-options').hidden = !pen;
   if (!pen) setDotMode(false);
-  $('#opacity-options').hidden = tool !== 'pencil' && tool !== 'bucket';
   $('#pattern-options').hidden = tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
   $('#select-options').hidden = tool !== 'select';
   $('#selection-options').hidden = tool !== 'select';
-  // 選択ツールでは、Option はコピーのキーになる
-  $('#eyedropper-hint').hidden = tool === 'select';
   if (pen) showPenSize(pen);
   view.updatePenFrame();
 }
@@ -164,8 +161,8 @@ function opacityPercent() {
 
 function showOpacity() {
   const percent = opacityPercent();
-  $('#opacity-value').textContent = `${percent}%`;
   for (const input of opacityInputs) input.checked = Number(input.value) === percent;
+  palette.setOpacity(percent);
 }
 
 function setOpacity(percent) {
@@ -619,7 +616,7 @@ function reshapeSelection(kind) {
   showMessage(changed ? '' : failure);
 }
 
-/** 選択ツールでは不透明度と模様が見えないので、半透明や模様で塗ったことを知らせる文 */
+/** F キーはどのツールでも使えるので、半透明や模様で塗ったことを知らせる文 */
 const opacityNote = () => (editor.alpha === 255 ? '' : `不透明度 ${opacityPercent()}% で`);
 const patternNote = () => (isSolid(editor.pattern) ? '' : 'バケツの模様で');
 
@@ -1350,7 +1347,7 @@ const CONTROL_KEYS = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp',
 // マウスなどで押したボタンにはフォーカスが残り、ショートカットを使うとブラウザが枠を出すので、先に外す
 document.addEventListener('keydown', (event) => {
   if (!pointerUsedLast || CONTROL_KEYS.includes(event.key) || isTyping(event)) return;
-  const control = event.target.closest?.(':is(.toolbar, .sidebar) :is(button, input, summary)');
+  const control = event.target.closest?.(':is(.toolbar, .sidebar, #opacity-options) :is(button, input, summary)');
   control?.blur();
 }, { capture: true });
 

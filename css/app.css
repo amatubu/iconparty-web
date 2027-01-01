@@ -109,9 +109,13 @@ legend {
 
 fieldset {
   min-width: 0;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   padding: 0;
   border: 0;
+}
+
+#mask-options {
+  margin: 0;
 }
 
 .menu {
@@ -543,11 +547,6 @@ kbd {
   font-size: 10px;
 }
 
-.hint {
-  margin: 6px 0 0;
-  font-size: 12px;
-}
-
 :is(.tools, .pen-sizes, .line-shapes, .opacity-buttons, .patterns, .figure-kinds) input {
   position: absolute;
   opacity: 0;
@@ -590,6 +589,32 @@ kbd {
 
 .palette-panel .ip-palette-button {
   padding: 1px 6px;
+}
+
+/* 不透明度は、前景色とブレンドパレットの間に 1 行で置く */
+#opacity-options {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+#opacity-options label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+}
+
+#opacity-options .opacity-buttons {
+  grid-template-columns: repeat(3, 24px) 36px;
+}
+
+#opacity-options input[type="checkbox"] {
+  margin: 0;
 }
 
 .palette-tabs {
@@ -1571,7 +1596,7 @@ dialog textarea {
 
 /* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
 @media (pointer: fine) {
-  :is(#select-options, #selection-options, #opacity-options, #bucket-options, #mask-options) :is(button, label, select),
+  :is(#line-options, #select-options, #selection-options, #bucket-options, #mask-options) :is(button, label, select),
   .menu-items button {
     min-height: 30px;
   }
@@ -1623,10 +1648,6 @@ dialog textarea {
     padding: 10px 16px;
   }
 
-  .hint {
-    display: none;
-  }
-
   .palette-panel section:not(.ip-palette-blend) {
     --ip-cell: 20px;
   }
@@ -1642,6 +1663,14 @@ dialog textarea {
 
   .palette-panel .ip-palette-swatch {
     height: 40px;
+  }
+
+  #opacity-options label {
+    min-height: 40px;
+  }
+
+  #opacity-options .opacity-buttons {
+    grid-template-columns: repeat(3, 30px) 40px;
   }
 
   .palette-panel .ip-palette-actions {
@@ -1756,7 +1785,7 @@ dialog textarea {
 
 /* 横に持ったタブレットでは、ブレンドパレットを画面の右に置く */
 /* 低い画面では、レイヤーの一覧が見えるように、「編集」メニューにもあるボタンを省く */
-@media (pointer: coarse) and (min-width: 1000px) and (max-height: 819px) and (orientation: landscape) {
+@media (pointer: coarse) and (min-width: 1000px) and (max-height: 899px) and (orientation: landscape) {
   .layer-buttons button.wide {
     display: none;
   }
@@ -1803,7 +1832,7 @@ dialog textarea {
     flex-direction: column;
     align-self: end;
     width: auto;
-    height: calc(100% - 190px);
+    height: calc(100% - 236px);
     border-width: 1px 0 0 1px;
     border-color: var(--line);
     border-radius: 0;
