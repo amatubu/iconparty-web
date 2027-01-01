@@ -1817,7 +1817,7 @@ dialog textarea {
 
   .palette-tabs button {
     height: var(--tab-height);
-    padding: 0 8px;
+    padding: 0 var(--tab-padding, 5px);
     border: 1px solid #888;
     border-radius: 4px;
     background: #fff;
@@ -1867,6 +1867,27 @@ dialog textarea {
     bottom: calc(100% + 4px);
     height: var(--tab-height);
   }
+
+  /* 透明のマスは、削除ボタンの左に置く */
+  .palette-panel .ip-palette-clear {
+    position: absolute;
+    right: 44px;
+    bottom: calc(100% + 4px);
+    display: block;
+  }
+
+  .ip-palette-clear .ip-palette-cell {
+    display: block;
+    width: var(--tab-height);
+    height: var(--tab-height);
+    border: 1px solid #222;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
+  .palette-panel .ip-palette-clear {
+    right: 58px;
+  }
 }
 
 /* 横に持ったタブレットでは、ブレンドパレットを画面の右に置く */
@@ -1883,6 +1904,7 @@ dialog textarea {
 
   .palette-panel {
     --tab-height: 40px;
+    --tab-padding: 8px;
     grid-template:
       "web tabs" var(--tab-height)
       "web list" auto
