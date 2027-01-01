@@ -178,39 +178,44 @@ fieldset {
   outline-offset: 2px;
 }
 
-/* 選び方のアイコンを 1 列に並べる */
-.select-shapes {
+/* 選び方のアイコンと、範囲の合わせ方を、それぞれ 1 列に並べる */
+:is(.select-shapes, .select-modes) {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   border: 1px solid #8a9099;
   border-radius: 5px;
   overflow: hidden;
   background: #fff;
 }
 
-.sidebar .select-shapes label {
+.sidebar :is(.select-shapes, .select-modes) label {
   justify-content: center;
   cursor: pointer;
 }
 
-.select-shapes label + label {
+:is(.select-shapes, .select-modes) label + label {
   border-left: 1px solid #8a9099;
 }
 
-.select-shapes label:has(:checked) {
+:is(.select-shapes, .select-modes) label:has(:checked) {
   background: var(--accent);
   color: #fff;
 }
 
-.select-shapes label:has(:focus-visible) {
+:is(.select-shapes, .select-modes) label:has(:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
 
-.select-shapes input {
+:is(.select-shapes, .select-modes) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
+}
+
+.select-modes {
+  margin-top: 6px;
 }
 
 .select-shapes svg {
@@ -219,6 +224,35 @@ fieldset {
   fill: none;
   stroke: currentcolor;
   stroke-width: 1.5;
+}
+
+/* 鉛筆と消しゴムの大きさ。左上から選んだマスまでが、描く形になる */
+.pen-sizes {
+  --cell: 26px;
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 1px;
+  width: max-content;
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #8a9099;
+}
+
+.sidebar .pen-sizes label {
+  min-height: 0;
+  background: #fff;
+  cursor: pointer;
+}
+
+.sidebar .pen-sizes label.covered {
+  background: var(--accent);
+}
+
+.pen-sizes label:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
 }
 
 .opacity-buttons {
@@ -258,17 +292,18 @@ fieldset {
 
 .selection-buttons {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
 
 .selection-buttons button {
+  grid-column: span 3;
   padding: 0;
   white-space: nowrap;
 }
 
-#invert {
-  grid-column: 1 / -1;
+.selection-buttons :is(#select-all, #deselect, #invert) {
+  grid-column: span 2;
 }
 
 kbd {
@@ -290,7 +325,7 @@ kbd {
   font-size: 12px;
 }
 
-:is(.tools, .opacity-buttons) input {
+:is(.tools, .pen-sizes, .opacity-buttons) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -387,13 +422,13 @@ kbd {
 }
 
 /* 選択範囲。白い線の上に、流れる黒い破線を重ねる */
-.selection-frame {
+:is(.selection-frame, .lasso-frame) {
   position: absolute;
   margin: 2px;
 }
 
 /* 線の中心が境目にくるので、半分ずらして画素にそろえる */
-.selection-frame svg {
+:is(.selection-frame, .lasso-frame) svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -401,14 +436,14 @@ kbd {
   transform: translate(-0.5px, -0.5px);
 }
 
-.selection-frame path {
+:is(.selection-frame, .lasso-frame) path {
   fill: none;
   stroke: #fff;
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
-.selection-frame .dashes {
+:is(.selection-frame, .lasso-frame) .dashes {
   stroke: #000;
   stroke-dasharray: 4px 4px;
   animation: marching-ants 0.6s linear infinite;
@@ -421,7 +456,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .selection-frame .dashes {
+  :is(.selection-frame, .lasso-frame) .dashes {
     animation: none;
   }
 }
@@ -555,6 +590,10 @@ kbd {
 
 /* 指で操作する端末 */
 @media (pointer: coarse) {
+  .pen-sizes {
+    --cell: 33px;
+  }
+
   .preview {
     --bar-height: 36px;
   }

@@ -227,8 +227,13 @@ test('選んだ絵を動かすと元の場所は背景色になり、置くま�
 test('Shift は選んだ絵の移動も縦か横に固定する', () => {
   const editor = checkered(5, 3);
   run(editor, [[0, 0], [1, 1]]);
-  run(editor, [[0, 0], [2, 0], [3, 2]], { constrain: true });
+  const gesture = editor.begin({ x: 0, y: 0 });
+  gesture.move({ x: 2, y: 0 });
+  gesture.move({ x: 3, y: 1 }, { constrain: true });
   assert.deepEqual(bounds(editor), [3, 0, 2, 2]);
+  gesture.move({ x: 3, y: 1 });
+  gesture.end();
+  assert.deepEqual(bounds(editor), [3, 1, 2, 2]);
 });
 
 test('Option を押しながら動かすと、元の絵を残す', () => {
@@ -646,4 +651,55 @@ test('スポイトは不透明度も拾い、透明を拾ったときと中止�
   gesture.cancel();
   assert.deepEqual(picks, [[RED, 94], [null, 200], [BLACK, 255], [BLACK, 200]]);
   assert.equal(editor.alpha, 200);
+});
+
+test('範囲に加えたり、範囲から除いたりできる', () => {
+  const editor = new Editor(6, 3);
+  editor.tool = 'select';
+  run(editor, [[0, 0], [1, 1]], { combine: 'subtract' });
+  assert.equal(editor.selection, null);
+  run(editor, [[0, 0], [1, 1]], { combine: 'add' });
+  run(editor, [[1, 1], [3, 2]], { combine: 'add' });
+  assert.deepEqual(dumpSelection(editor), ['##....', '####..', '.###..']);
+  run(editor, [[5, 0], [5, 2]], { combine: 'add' });
+  assert.deepEqual(dumpSelection(editor), ['##...#', '####.#', '.###.#'], '離れた所も加えられる');
+  run(editor, [[1, 0], [2, 1]], { combine: 'subtract' });
+  assert.deepEqual(dumpSelection(editor), ['#....#', '#..#.#', '.###.#']);
+  editor.undo();
+  assert.deepEqual(dumpSelection(editor), ['##...#', '####.#', '.###.#']);
+  run(editor, [[0, 0], [5, 2]], { combine: 'subtract' });
+  assert.equal(editor.selection, null);
+});
+
+test('追加と除外は、どの選び方でも使え、何も変わらなければ段階にならない', () => {
+  const editor = checkered(4, 2);
+  editor.selectShape = 'color';
+  editor.combineMode = 'add';
+  run(editor, [[0, 0]]);
+  run(editor, [[1, 0]]);
+  assert.deepEqual(dumpSelection(editor), ['##..', '....']);
+  run(editor, [[0, 0]]);
+  run(editor, [[-1, 0]]);
+  editor.undo();
+  assert.deepEqual(dumpSelection(editor), ['#...', '....']);
+
+  editor.selectShape = 'lasso';
+  const gesture = editor.begin({ x: 3, y: 0 });
+  gesture.move({ x: 3, y: 1 });
+  assert.deepEqual(dumpSelection(editor), ['#...', '....'], 'なぞっている間は、前の範囲が残る');
+  gesture.end();
+  assert.deepEqual(dumpSelection(editor), ['#..#', '...#']);
+});
+
+test('浮いた絵は、範囲が変わるときだけ固定する', () => {
+  const editor = checkered(5, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  editor.nudge(1, 0);
+  const moved = dump(editor);
+  run(editor, [[4, 0]], { combine: 'add' });
+  assert.ok(editor.selection.floating);
+  run(editor, [[3, 0], [4, 0]], { combine: 'add' });
+  assert.equal(editor.selection.floating, null);
+  assert.deepEqual(dumpSelection(editor), ['.####', '.##..']);
+  assert.deepEqual(dump(editor), moved);
 });
