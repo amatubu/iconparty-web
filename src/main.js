@@ -38,6 +38,9 @@ function selectTool(tool) {
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
   $('#bucket-options').hidden = tool !== 'bucket';
+  $('#select-options').hidden = tool !== 'select';
+  // 選択ツールでは、Option はコピーのキーになる
+  $('#eyedropper-hint').hidden = tool === 'select';
   if (pen) {
     $('#pen-width').value = pen.width;
     $('#pen-height').value = pen.height;
@@ -196,14 +199,57 @@ function redo() {
   if (!view.busy) editor.redo();
 }
 
-function updateHistoryButtons() {
+function updateEditButtons() {
   $('#undo').disabled = !editor.canUndo;
   $('#redo').disabled = !editor.canRedo;
+  for (const id of ['deselect', 'cut', 'copy', 'delete']) $(`#${id}`).disabled = !editor.selection;
+  $('#paste').disabled = !editor.canPaste;
 }
 
 $('#undo').addEventListener('click', undo);
 $('#redo').addEventListener('click', redo);
-editor.addEventListener('change', updateHistoryButtons);
+editor.addEventListener('change', updateEditButtons);
+
+// 選択範囲
+function selectAll() {
+  if (view.busy) return;
+  selectTool('select');
+  editor.selectAll();
+}
+
+function deselect() {
+  if (!view.busy) editor.deselect();
+}
+
+function copy() {
+  if (view.busy || !editor.selection) return;
+  editor.copySelection();
+  updateEditButtons();
+  const { width, height } = editor.selection;
+  showMessage(`${width}×${height} ドットをコピーしました。`);
+}
+
+function deleteSelection() {
+  if (!view.busy) editor.deleteSelection();
+}
+
+function cut() {
+  copy();
+  deleteSelection();
+}
+
+function paste() {
+  if (view.busy || !editor.canPaste) return;
+  selectTool('select');
+  editor.paste(view.visibleRect);
+}
+
+$('#select-all').addEventListener('click', selectAll);
+$('#deselect').addEventListener('click', deselect);
+$('#cut').addEventListener('click', cut);
+$('#copy').addEventListener('click', copy);
+$('#paste').addEventListener('click', paste);
+$('#delete').addEventListener('click', deleteSelection);
 
 // 倍率
 function updateZoom() {
@@ -268,6 +314,7 @@ const KEYS = {
   i: () => selectTool('eyedropper'),
   k: () => selectTool('bucket'),
   b: () => selectTool('bucket'),
+  m: () => selectTool('select'),
   g: () => $('#grid-dots').click(),
   '+': zoomIn,
   '=': zoomIn,
@@ -278,22 +325,50 @@ const KEYS = {
  * Tab は元アプリと同じく色を戻すキーだが、ブラウザではボタン間の移動にも使う。
  * マウスやペンを使ったあとは色を戻し、Shift + Tab を押すか、キーボードだけで使う間は移動にする。
  */
-let tabRecallsColor = false;
-document.addEventListener('pointerdown', () => { tabRecallsColor = true; }, { capture: true });
+let pointerUsedLast = false;
+document.addEventListener('pointerdown', () => { pointerUsedLast = true; }, { capture: true });
 
 function handleTab(event) {
-  if (event.shiftKey) tabRecallsColor = false;
-  if (!tabRecallsColor) return;
+  if (event.shiftKey) pointerUsedLast = false;
+  if (!pointerUsedLast) return;
   event.preventDefault();
   if (event.repeat) return;
   if (event.altKey) palette.blendWithPrevious();
   else palette.recallPrevious();
 }
 
+const ARROWS = {
+  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+};
+
+/**
+ * 選んだ絵を、矢印キーで動かし、Delete で消す。
+ * 移動は元アプリと同じく 1 ドットで、Option で 8 ドット、Shift も足すと 16 ドット。
+ * お気に入りの色を消すキーなどより先に調べる。ただし、キーボードだけで色やツールを選んでいる間は譲る。
+ */
+function handleSelectionKey(event) {
+  const arrow = ARROWS[event.key];
+  const deletes = event.key === 'Delete' || event.key === 'Backspace';
+  if (!editor.selection || !(arrow || deletes) || event.metaKey || event.ctrlKey) return;
+  const control = pointerUsedLast ? 'select' : 'select, input, #palette *';
+  if (event.target.closest(control)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (deletes) {
+    deleteSelection();
+  } else if (!view.busy) {
+    const step = event.altKey ? (event.shiftKey ? 16 : 8) : 1;
+    editor.nudge(arrow[0] * step, arrow[1] * step, { merge: event.repeat });
+  }
+}
+
+document.addEventListener('keydown', handleSelectionKey, { capture: true });
+
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
-    const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: event.shiftKey && canOverwrite ? saveAs : save }[key];
+    const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: event.shiftKey && canOverwrite ? saveAs : save }[key]
+      ?? (event.shiftKey ? undefined : { a: selectAll, c: copy, x: cut, v: paste }[key]);
     if (!command) return;
     event.preventDefault();
     if (!event.repeat || command === undo || command === redo) command();
@@ -306,7 +381,10 @@ document.addEventListener('keydown', (event) => {
   if (key === 'escape') {
     const menu = $('.menu[open]');
     if (menu) menu.open = false;
+    else deselect();
   }
+  // ボタンなどの上の Enter は、それを押すキーのままにする
+  if (key === 'enter' && !event.target.closest('button, summary, select')) deselect();
   if (event.repeat || event.altKey || event.target instanceof HTMLSelectElement) return;
   KEYS[key]?.();
 });
@@ -316,7 +394,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 selectTool(editor.tool);
-updateHistoryButtons();
+updateEditButtons();
 updateZoom();
 showGrid();
 showPreview(settings.preview);

@@ -183,3 +183,177 @@ test('revision は、取り消して同じ状態に戻ると同じ値になる',
   editor.undo();
   assert.equal(editor.revision, initial);
 });
+
+/** 左上の 2×2 に、黒、赤、赤、黒を市松に置いた絵 */
+function checkered(width, height) {
+  const editor = new Editor(width, height);
+  run(editor, [[0, 0]]);
+  run(editor, [[1, 1]]);
+  editor.colors.fore = RED;
+  run(editor, [[1, 0]]);
+  run(editor, [[0, 1]]);
+  editor.tool = 'select';
+  return editor;
+}
+
+const bounds = ({ selection }) =>
+  selection && [selection.left, selection.top, selection.width, selection.height];
+
+test('囲んだ範囲は両端を含み、画像の外は切り捨てる', () => {
+  const editor = checkered(4, 3);
+  run(editor, [[2, 1], [9, -3]]);
+  assert.deepEqual(bounds(editor), [2, 0, 2, 2]);
+  run(editor, [[0, 2]]);
+  assert.equal(editor.selection, null);
+  run(editor, [[5, 0], [9, 2]]);
+  assert.equal(editor.selection, null);
+});
+
+test('選んだ絵を動かすと元の場所は背景色になり、置くまでは下の絵が残る', () => {
+  const editor = checkered(5, 3);
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[0, 0], [1, 0]]);
+  assert.deepEqual(dump(editor), ['.#*..', '.*#..', '.....']);
+  run(editor, [[1, 0], [4, 1]]);
+  assert.deepEqual(dump(editor), ['.....', '....#', '....*']);
+  // 画像の外に出た部分も、浮いている間は残る
+  run(editor, [[4, 1], [3, 0]]);
+  assert.deepEqual(dump(editor), ['...#*', '...*#', '.....']);
+  editor.deselect();
+  assert.deepEqual(dump(editor), ['...#*', '...*#', '.....']);
+});
+
+test('Shift は選んだ絵の移動も縦か横に固定する', () => {
+  const editor = checkered(5, 3);
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[0, 0], [2, 0], [3, 2]], { constrain: true });
+  assert.deepEqual(bounds(editor), [3, 0, 2, 2]);
+});
+
+test('Option を押しながら動かすと、元の絵を残す', () => {
+  const editor = checkered(6, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[0, 0], [2, 0]], { duplicate: true });
+  run(editor, [[2, 0], [4, 0]], { duplicate: true });
+  assert.deepEqual(dump(editor), ['#*#*#*', '*#*#*#']);
+});
+
+test('浮いた絵の透明な所は、下の絵が見える', () => {
+  const editor = new Editor(4, 1);
+  editor.colors.back = null;
+  editor.penSizes.eraser = { width: 1, height: 1 };
+  run(editor, [[0, 0]]);
+  run(editor, [[1, 0]], { tool: 'eraser' });
+  run(editor, [[0, 0], [1, 0]], { tool: 'select' });
+  run(editor, [[0, 0], [2, 0]], { tool: 'select' });
+  assert.deepEqual(dump(editor), ['__#.']);
+});
+
+test('削除は背景色で塗り、浮いた絵は下の絵に戻す', () => {
+  const editor = checkered(4, 2);
+  run(editor, [[0, 0], [0, 1]]);
+  editor.deleteSelection();
+  assert.deepEqual(dump(editor), ['.*..', '.#..']);
+  assert.equal(editor.selection, null);
+  run(editor, [[1, 0], [1, 1]]);
+  run(editor, [[1, 0], [2, 0]], { duplicate: true });
+  editor.deleteSelection();
+  assert.deepEqual(dump(editor), ['.*..', '.#..']);
+});
+
+test('コピーした絵は同じ位置に貼り、重なるときはずらし、見えない位置なら中央に貼る', () => {
+  const editor = checkered(12, 12);
+  const visible = { left: 0, top: 0, width: 12, height: 12 };
+  run(editor, [[0, 0], [1, 1]]);
+  editor.copySelection();
+  editor.paste(visible);
+  assert.deepEqual(bounds(editor), [3, 3, 2, 2]);
+  editor.paste(visible);
+  assert.deepEqual(bounds(editor), [6, 6, 2, 2]);
+  assert.equal(dump(editor)[3], '...#*.......');
+
+  // 別の画像を開いても貼れる
+  editor.load(new Editor(20, 10).bitmap);
+  editor.paste({ left: 10, top: 0, width: 10, height: 6 });
+  assert.deepEqual(bounds(editor), [14, 2, 2, 2]);
+});
+
+test('選択と移動は、取り消すと選択範囲も戻る', () => {
+  const editor = checkered(4, 2);
+  const { revision } = editor;
+  const original = dump(editor);
+  run(editor, [[0, 0], [1, 1]]);
+  assert.equal(editor.revision, revision, '選んだだけでは画像は変わらない');
+  run(editor, [[0, 0], [2, 0]]);
+  const moved = dump(editor);
+  assert.notEqual(editor.revision, revision);
+  editor.deselect();
+  editor.undo();
+  // 置いたあとに取り消すと、また浮いた状態に戻る
+  editor.nudge(-1, 0);
+  assert.deepEqual(dump(editor), ['.#*.', '.*#.']);
+  editor.undo();
+  assert.deepEqual(dump(editor), moved);
+  editor.undo();
+  assert.deepEqual(dump(editor), original);
+  assert.deepEqual(bounds(editor), [0, 0, 2, 2]);
+  assert.equal(editor.revision, revision);
+  editor.undo();
+  assert.equal(editor.selection, null);
+  editor.redo();
+  editor.redo();
+  assert.deepEqual(dump(editor), moved);
+  assert.deepEqual(bounds(editor), [2, 0, 2, 2]);
+});
+
+test('矢印キーの押し続けは、取り消しの1段階にまとめる', () => {
+  const editor = checkered(8, 2);
+  const original = dump(editor);
+  run(editor, [[0, 0], [1, 1]]);
+  editor.nudge(1, 0);
+  editor.nudge(1, 0);
+  editor.nudge(1, 0, { merge: true });
+  editor.nudge(1, 0, { merge: true });
+  assert.deepEqual(dump(editor), ['....#*..', '....*#..']);
+  editor.undo();
+  assert.deepEqual(bounds(editor), [1, 0, 2, 2]);
+  editor.undo();
+  assert.deepEqual(dump(editor), original);
+  // 直前が矢印キーの移動でなければ、まとめない
+  editor.nudge(1, 0, { merge: true });
+  assert.deepEqual(bounds(editor), [1, 0, 2, 2]);
+  editor.nudge(100, 0);
+  assert.deepEqual(bounds(editor), [7, 0, 2, 2], '画像の中に1ドットは残る');
+});
+
+test('選択の操作を中止すると、前の選択範囲と絵に戻る', () => {
+  const editor = checkered(4, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  const original = dump(editor);
+  for (const points of [[[3, 0], [2, 1]], [[0, 0], [2, 0]]]) {
+    const gesture = editor.begin({ x: points[0][0], y: points[0][1] });
+    gesture.move({ x: points[1][0], y: points[1][1] });
+    gesture.cancel();
+    assert.deepEqual(dump(editor), original);
+    assert.deepEqual(bounds(editor), [0, 0, 2, 2]);
+  }
+});
+
+test('全体を選んだときは、中を押すと選択をやめる', () => {
+  const editor = checkered(4, 2);
+  editor.selectAll();
+  run(editor, [[1, 1]]);
+  assert.equal(editor.selection, null);
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[1, 1]]);
+  assert.deepEqual(bounds(editor), [0, 0, 2, 2]);
+});
+
+test('描くと選択は外れ、取り消すと戻る', () => {
+  const editor = checkered(4, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[3, 0]], { tool: 'pencil' });
+  assert.equal(editor.selection, null);
+  editor.undo();
+  assert.deepEqual(bounds(editor), [0, 0, 2, 2]);
+});

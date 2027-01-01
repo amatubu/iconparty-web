@@ -1,3 +1,7 @@
+import { packColor } from './bitmap.js';
+
+const TRANSPARENT = packColor(null);
+
 /**
  * ペンが (x, y) にあるときに塗る範囲の左上。
  * 元アプリと同じく、幅と高さの半分 (切り捨て) だけ左上にずらす。
@@ -6,14 +10,26 @@ export function penRect({ x, y }, pen) {
   return { left: x - Math.floor(pen.width / 2), top: y - Math.floor(pen.height / 2) };
 }
 
-/** ペンの左上が (x, y) になるように矩形を塗る。画像の外は切り捨てる。 */
-function fillRect(bitmap, x, y, width, height, pixel) {
+/** 左上が (x, y) の矩形を塗る。画像の外は切り捨てる。 */
+export function fillRect(bitmap, x, y, width, height, pixel) {
   const left = Math.max(x, 0);
   const right = Math.min(x + width, bitmap.width);
   if (left >= right) return;
   const bottom = Math.min(y + height, bitmap.height);
   for (let row = Math.max(y, 0); row < bottom; row++) {
     bitmap.pixels.fill(pixel, row * bitmap.width + left, row * bitmap.width + right);
+  }
+}
+
+/** 矩形の画素 (width × height) を重ねる。透明な所は下を残し、画像の外は切り捨てる。 */
+export function stamp(bitmap, { left, top, width, height }, pixels) {
+  const right = Math.min(width, bitmap.width - left);
+  const bottom = Math.min(height, bitmap.height - top);
+  for (let y = Math.max(-top, 0); y < bottom; y++) {
+    for (let x = Math.max(-left, 0); x < right; x++) {
+      const pixel = pixels[y * width + x];
+      if (pixel !== TRANSPARENT) bitmap.pixels[(top + y) * bitmap.width + left + x] = pixel;
+    }
   }
 }
 

@@ -23,6 +23,16 @@ export function unpackColor(pixel) {
   return a === 0 ? null : { r, g, b };
 }
 
+/** 横幅 stride の画素の並びから、矩形の中を写し取る。矩形は画像の中に収まっていること。 */
+export function copyRect(pixels, stride, rect) {
+  const copy = new Uint32Array(rect.width * rect.height);
+  for (let row = 0; row < rect.height; row++) {
+    const start = (rect.top + row) * stride + rect.left;
+    copy.set(pixels.subarray(start, start + rect.width), row * rect.width);
+  }
+  return copy;
+}
+
 /**
  * ImageData と同じ並び (RGBA、乗算なし) の画像。pixels は同じ領域を 1 画素 1 要素で見たもの。
  * 描く色は不透明か透明だけだが、開いた画像の半透明の画素はそのまま持つ。
