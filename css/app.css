@@ -994,6 +994,10 @@ li:not(.hidden-layer) .closed {
   grid-column: span 3;
 }
 
+.layer-buttons button.wide {
+  grid-column: 1 / -1;
+}
+
 /* iPad mini などの幅でも、上のバーを 1 段に収める */
 @media (max-width: 1150px) {
   .toolbar {
@@ -1620,6 +1624,13 @@ dialog textarea {
 }
 
 /* 横に持ったタブレットでは、ブレンドパレットを画面の右に置く */
+/* 低い画面では、レイヤーの一覧が見えるように、「編集」メニューにもあるボタンを省く */
+@media (pointer: coarse) and (min-width: 1000px) and (max-height: 819px) and (orientation: landscape) {
+  .layer-buttons button.wide {
+    display: none;
+  }
+}
+
 @media (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
   body {
     position: relative;

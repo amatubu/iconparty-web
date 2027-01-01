@@ -706,9 +706,10 @@ async function readClipboard() {
 /**
  * 今の画像より大きい絵は、大きさを尋ねてから貼る。
  * @param {Bitmap} original 貼る絵。ここでコピーした絵と同じなら、コピーした位置に貼る
+ * @param {{newLayer?: boolean}} options newLayer なら、新しいレイヤーに貼る
  */
-async function pastePicture(original) {
-  if (view.busy || isDialogOpen() || !canEdit()) return;
+async function pastePicture(original, { newLayer = false } = {}) {
+  if (view.busy || isDialogOpen() || (!newLayer && !canEdit())) return;
   const { bitmap, copied } = editor;
   const isLarger = original.width > bitmap.width || original.height > bitmap.height;
   const size = isLarger ? await shrinkDialog.askToPaste(original, bitmap, resizerOf(original)) : original;
@@ -718,19 +719,22 @@ async function pastePicture(original) {
   selectTool('select');
   // 貼った絵をすぐに動かせるようにする
   setCombineMode('new');
-  editor.paste(view.visibleRect, isOurs ? null : picture);
+  editor.paste(view.visibleRect, isOurs ? null : picture, { newLayer });
   const { width, height } = picture;
+  const place = newLayer ? `新しいレイヤー「${editor.activeLayer.name}」に、` : '';
   if (editor.hidesFloating) showMessage(OVERFLOWING);
-  else showMessage(isOurs ? '' : `${width}×${height} の絵を貼り付けました。${shrunkNote(original, picture)}`);
+  else showMessage(isOurs && !newLayer ? '' : `${place}${width}×${height} の絵を貼り付けました。${shrunkNote(original, picture)}`);
 }
 
-/** 貼り付けのボタン */
-async function paste() {
+/** 貼り付けのボタン。options は pastePicture と同じ */
+async function paste(options) {
   if (view.busy) return;
   const { picture, problem } = await readClipboard();
-  if (picture) await pastePicture(picture);
+  if (picture) await pastePicture(picture, options);
   if (problem) showMessage(picture ? problem : `${problem}${problem === CANNOT_READ ? 'Ctrl / ⌘ + V のキーなら貼り付けられます。' : ''}`);
 }
+
+const pasteToNewLayer = () => paste({ newLayer: true });
 
 /** 文字を貼れる欄にいるとき、画面が開いているときは、そちらに任せる。 */
 const pastesElsewhere = ({ target }) =>
@@ -816,7 +820,7 @@ function eraseAll() {
   showMessage(`${editor.selection ? '選んだ所' : all}を消しました。「取り消し」で戻せます。`);
 }
 
-for (const [id, action] of [['resize-selected', resizeSelected], ['exchange', exchange], ['erase-all', eraseAll]]) {
+for (const [id, action] of [['edit-paste-to-layer', pasteToNewLayer], ['resize-selected', resizeSelected], ['exchange', exchange], ['erase-all', eraseAll]]) {
   $(`#${id}`).addEventListener('click', () => {
     $('#edit-menu').open = false;
     document.activeElement.blur();
@@ -870,7 +874,8 @@ $('#fill').addEventListener('click', fill);
 $('#outline').addEventListener('click', outline);
 $('#cut').addEventListener('click', cut);
 $('#copy').addEventListener('click', copy);
-$('#paste').addEventListener('click', paste);
+$('#paste').addEventListener('click', () => paste());
+$('#paste-to-layer').addEventListener('click', pasteToNewLayer);
 $('#delete').addEventListener('click', deleteSelection);
 
 // 効果。選んだ所か、選んでいなければ今のレイヤーの全体にかける。image で始まるものは全部のレイヤーにかける
@@ -1317,7 +1322,7 @@ document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     const command = { z: event.shiftKey ? redo : undo, y: redo, o: event.shiftKey ? newFromClipboard : open, s: event.shiftKey && canOverwrite ? saveAs : save }[key]
-      ?? (event.shiftKey ? { i: invertSelection } : { a: selectAll, c: copy, x: cut })[key];
+      ?? (event.shiftKey ? { i: invertSelection, v: pasteToNewLayer } : { a: selectAll, c: copy, x: cut })[key];
     // 貼り付けのキーは、ブラウザが出す paste で受け取る。押し続けても 1 回だけ貼る
     if (key === 'v' && event.repeat) event.preventDefault();
     if (!command) return;
