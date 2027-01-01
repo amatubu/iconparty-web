@@ -325,7 +325,7 @@ function redo() {
 function updateEditButtons() {
   $('#undo').disabled = !editor.canUndo;
   $('#redo').disabled = !editor.canRedo;
-  for (const id of ['deselect', 'invert', 'cut', 'copy', 'delete']) $(`#${id}`).disabled = !editor.selection;
+  for (const id of ['deselect', 'invert', 'cut', 'copy', 'delete', 'fill', 'outline', 'expand', 'shrink', 'border']) $(`#${id}`).disabled = !editor.selection;
   $('#paste').disabled = !editor.canPaste;
 }
 
@@ -385,6 +385,47 @@ function invertSelection() {
   if (!view.busy) editor.invertSelection();
 }
 
+const MAX_RESHAPE_DOTS = 8;
+for (let dots = 1; dots <= MAX_RESHAPE_DOTS; dots += 1) {
+  $('#reshape-dots').add(new Option(`${dots}ドット`, dots));
+}
+
+const reshapeOptions = () => ({
+  dots: Number($('#reshape-dots').value),
+  corners: $('#reshape-corners').checked,
+});
+
+const NO_OUTSIDE = '画像の中に、選択範囲の外側がありません。';
+
+/** 範囲を広げる、狭める、縁だけにする。続けて描けるように、ツールは変えない。 */
+function reshapeSelection(kind) {
+  if (view.busy) return;
+  const changed = editor.reshapeSelection(kind, reshapeOptions());
+  const failure = {
+    expand: 'これ以上は広げられません。',
+    shrink: 'これ以上狭めると、選ぶ所がなくなります。',
+    border: NO_OUTSIDE,
+  }[kind];
+  showMessage(changed ? '' : failure);
+}
+
+/** 選択ツールでは不透明度が見えないので、半透明で塗ったことを知らせる文 */
+const opacityNote = () =>
+  (editor.alpha === 255 ? '' : `不透明度 ${$('#opacity-value').textContent} で`);
+
+function fill() {
+  if (view.busy) return;
+  editor.fill();
+  showMessage(`${editor.selection ? '選んだ所' : '絵の全体'}を${opacityNote()}塗りました。`);
+}
+
+function outline() {
+  if (view.busy) return;
+  const options = reshapeOptions();
+  const painted = editor.outlineSelection(options);
+  showMessage(painted ? `${opacityNote()}${options.dots}ドットの太さでふちどりました。` : NO_OUTSIDE);
+}
+
 function copy() {
   if (view.busy || !editor.selection) return;
   editor.copySelection();
@@ -413,6 +454,11 @@ function paste() {
 $('#select-all').addEventListener('click', selectAll);
 $('#deselect').addEventListener('click', deselect);
 $('#invert').addEventListener('click', invertSelection);
+for (const kind of ['expand', 'shrink', 'border']) {
+  $(`#${kind}`).addEventListener('click', () => reshapeSelection(kind));
+}
+$('#fill').addEventListener('click', fill);
+$('#outline').addEventListener('click', outline);
 $('#cut').addEventListener('click', cut);
 $('#copy').addEventListener('click', copy);
 $('#paste').addEventListener('click', paste);
@@ -495,6 +541,7 @@ const KEYS = {
   k: () => selectTool('bucket'),
   b: () => selectTool('bucket'),
   m: selectToolOrNextShape,
+  f: fill,
   g: () => $('#grid-dots').click(),
   '+': zoomIn,
   '=': zoomIn,
