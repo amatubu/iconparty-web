@@ -60,6 +60,7 @@ export class CanvasView extends EventTarget {
 
     editor.addEventListener('change', () => this.#requestRender());
     editor.addEventListener('load', () => this.#showNewImage());
+    editor.addEventListener('resize', () => this.#showResizedImage());
     viewport.addEventListener('pointerdown', (event) => this.#pointerDown(event));
     viewport.addEventListener('pointermove', (event) => this.#pointerMove(event));
     viewport.addEventListener('pointerup', (event) => this.#pointerEnd(event, 'end'));
@@ -154,6 +155,15 @@ export class CanvasView extends EventTarget {
     }
     this.#viewport.scrollTo(0, 0);
     this.dispatchEvent(new Event('zoomchange'));
+  }
+
+  /** 全体が見えていたか、収めるために縮小していたなら、収まるように倍率を選び直す。拡大して描いていたなら変えない。 */
+  #showResizedImage() {
+    if (!this.#overflows() || this.#zoom !== (this.#preferredZoom ?? DEFAULT_ZOOM)) {
+      this.#showNewImage();
+    } else {
+      this.#layout();
+    }
   }
 
   /**

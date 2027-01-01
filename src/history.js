@@ -23,6 +23,7 @@ function changedRect(before, after, width) {
 
 /**
  * 多段の取り消しとやり直し。画像は変わった矩形だけを覚える。
+ * 画像サイズを変えた段階は、変える前と後の Bitmap をそのまま持つ。戻したときは bitmap が別のものに替わる。
  * 選択範囲 (Editor の selection) も一緒に戻す。中身は変えないので、参照だけを持つ。
  */
 export class History {
@@ -63,15 +64,28 @@ export class History {
     const { pixels, width } = this.bitmap;
     const rect = changedRect(before, pixels, width);
     if (!rect && selection.before === selection.after) return;
-    for (const step of this.#redoSteps) this.#bytes -= sizeOf(step);
-    this.#redoSteps = [];
-    const step = {
+    this.#push({
       rect,
       before: rect && copyRect(before, width, rect),
       after: rect && copyRect(pixels, width, rect),
       selection,
       revision: rect ? {} : this.revision,
-    };
+    });
+  }
+
+  /**
+   * 大きさの違う画像への差し替えを 1 段階として記録する。今の画像は、戻すときのためにそのまま残す。
+   * @param {Bitmap} bitmap 新しい画像
+   */
+  replaceBitmap(bitmap, selection) {
+    const bitmaps = { before: this.bitmap, after: bitmap };
+    this.bitmap = bitmap;
+    this.#push({ rect: null, bitmaps, selection, revision: {} });
+  }
+
+  #push(step) {
+    for (const undone of this.#redoSteps) this.#bytes -= sizeOf(undone);
+    this.#redoSteps = [];
     this.#undoSteps.push(step);
     this.#bytes += sizeOf(step);
     while (
@@ -88,6 +102,7 @@ export class History {
   undo() {
     const step = this.#undoSteps.pop();
     if (!step) return undefined;
+    if (step.bitmaps) this.bitmap = step.bitmaps.before;
     if (step.rect) pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.before);
     this.#redoSteps.push(step);
     return step;
@@ -97,14 +112,16 @@ export class History {
   redo() {
     const step = this.#redoSteps.pop();
     if (!step) return undefined;
+    if (step.bitmaps) this.bitmap = step.bitmaps.after;
     if (step.rect) pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.after);
     this.#undoSteps.push(step);
     return step;
   }
 }
 
-function sizeOf({ rect, before, after, selection }) {
+function sizeOf({ rect, before, after, bitmaps, selection }) {
   let bytes = rect ? before.byteLength + after.byteLength : 0;
+  if (bitmaps) bytes += bitmaps.before.data.byteLength + bitmaps.after.data.byteLength;
   // 浮いた絵とその下の絵は、マスクは、同じものを持つ段階が続くので、現れた段階だけで数える
   const mask = selection.after?.mask;
   if (mask && mask !== selection.before?.mask) bytes += mask.byteLength;
