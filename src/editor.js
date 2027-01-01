@@ -10,6 +10,7 @@ const WHITE = { r: 255, g: 255, b: 255 };
  *
  * イベント:
  * - change: 画像、または取り消しの状態が変わった
+ * - load: 別の画像に替わった (続けて change も出る)
  * - colorpick: スポイトが色を拾った。detail は色 (透明は null)
  */
 export class Editor extends EventTarget {
@@ -35,6 +36,24 @@ export class Editor extends EventTarget {
 
   get canRedo() {
     return this.#history.canRedo;
+  }
+
+  /** 今の画像の状態を表す目印。保存したあとに変わったかどうかを調べるために使う。 */
+  get revision() {
+    return this.#history.revision;
+  }
+
+  /**
+   * 画像を差し替える。前の画像には戻せない。
+   * @param {{width: number, height: number, data: Uint8ClampedArray}} image
+   */
+  load({ width, height, data }) {
+    this.bitmap = new Bitmap(width, height);
+    this.bitmap.data.set(data);
+    this.#history = new History(this.bitmap);
+    this.#lastPoint = null;
+    this.dispatchEvent(new Event('load'));
+    this.#changed();
   }
 
   undo() {

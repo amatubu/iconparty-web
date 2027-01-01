@@ -153,3 +153,33 @@ test('色の変換は往復で変わらない', () => {
   assert.deepEqual(unpackColor(packColor({ r: 1, g: 128, b: 254 })), { r: 1, g: 128, b: 254 });
   assert.equal(unpackColor(packColor(null)), null);
 });
+
+test('開いた画像の半透明の画素は、上から描いた所だけが変わる', () => {
+  const editor = new Editor();
+  run(editor, [[0, 0]]);
+  const data = Uint8ClampedArray.of(255, 0, 0, 128, 255, 0, 0, 255, 255, 0, 0, 128);
+  editor.load({ width: 3, height: 1, data });
+  assert.equal(editor.canUndo, false);
+
+  run(editor, [[0, 0]], { tool: 'eyedropper' });
+  assert.deepEqual(editor.colors.fore, RED);
+  editor.colors.fore = BLACK;
+  run(editor, [[0, 0]], { tool: 'bucket' });
+  assert.deepEqual([...editor.bitmap.data], [0, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 128]);
+  editor.undo();
+  assert.deepEqual(editor.bitmap.data, data);
+});
+
+test('revision は、取り消して同じ状態に戻ると同じ値になる', () => {
+  const editor = new Editor(3, 1);
+  const initial = editor.revision;
+  run(editor, [[0, 0]]);
+  const saved = editor.revision;
+  assert.notEqual(saved, initial);
+  run(editor, [[1, 0]]);
+  assert.notEqual(editor.revision, saved);
+  editor.undo();
+  assert.equal(editor.revision, saved);
+  editor.undo();
+  assert.equal(editor.revision, initial);
+});

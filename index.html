@@ -4,12 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>IconParty</title>
+    <link rel="stylesheet" href="css/palette.css">
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
     <header class="toolbar">
       <h1>IconParty</h1>
+      <div class="group">
+        <button type="button" id="open" title="PNG を開く (Ctrl / ⌘ + O)">開く</button>
+        <button type="button" id="save" title="PNG で保存 (Ctrl / ⌘ + S)">保存</button>
+      </div>
       <div class="group">
         <button type="button" id="undo" title="取り消し (Ctrl / ⌘ + Z)">取り消し</button>
         <button type="button" id="redo" title="やり直し (Shift + Ctrl / ⌘ + Z)">やり直し</button>
@@ -58,9 +63,6 @@
         <legend>塗り方</legend>
         <label title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">同じ色をすべて置き換え</label>
       </fieldset>
-      <fieldset id="colors">
-        <legend>色</legend>
-      </fieldset>
     </aside>
 
     <main id="viewport">
@@ -69,5 +71,11 @@
         <div class="grid"></div>
       </div>
     </main>
+
+    <aside class="palette-panel" aria-label="パレット">
+      <div id="palette"></div>
+    </aside>
+
+    <footer id="message" role="status"></footer>
   </body>
 </html>

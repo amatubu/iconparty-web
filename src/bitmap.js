@@ -13,14 +13,20 @@ export function packColor(color) {
   return packWord[0];
 }
 
-/** @returns {Color} */
+/**
+ * 半透明の画素は、不透明な同じ色として扱う。
+ * @returns {Color}
+ */
 export function unpackColor(pixel) {
   packWord[0] = pixel;
   const [r, g, b, a] = packBytes;
   return a === 0 ? null : { r, g, b };
 }
 
-/** ImageData と同じ並び (RGBA、乗算なし) の画像。pixels は同じ領域を 1 画素 1 要素で見たもの。 */
+/**
+ * ImageData と同じ並び (RGBA、乗算なし) の画像。pixels は同じ領域を 1 画素 1 要素で見たもの。
+ * 描く色は不透明か透明だけだが、開いた画像の半透明の画素はそのまま持つ。
+ */
 export class Bitmap {
   constructor(width, height, color = null) {
     this.width = width;

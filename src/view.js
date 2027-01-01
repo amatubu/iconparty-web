@@ -33,10 +33,9 @@ export class CanvasView extends EventTarget {
     this.#stage = viewport.querySelector('.stage');
     this.#canvas = viewport.querySelector('canvas');
     this.#grid = viewport.querySelector('.grid');
-    this.#canvas.width = editor.bitmap.width;
-    this.#canvas.height = editor.bitmap.height;
 
     editor.addEventListener('change', () => this.#requestRender());
+    editor.addEventListener('load', () => this.#showNewImage());
     viewport.addEventListener('pointerdown', (event) => this.#pointerDown(event));
     viewport.addEventListener('pointermove', (event) => this.#pointerMove(event));
     viewport.addEventListener('pointerup', (event) => this.#pointerEnd(event, 'end'));
@@ -55,6 +54,11 @@ export class CanvasView extends EventTarget {
   /** 操作の途中かどうか。途中で取り消しなどをすると画像と履歴がずれる。 */
   get busy() {
     return this.#action !== null;
+  }
+
+  /** 操作の途中なら、始める前に戻す。 */
+  cancelAction() {
+    this.#finish('cancel');
   }
 
   /** 倍率を変える。anchor (画面上の点、省略時は表示の中央) の下の画素は動かさない。 */
@@ -79,6 +83,21 @@ export class CanvasView extends EventTarget {
     this.#grid.style.setProperty('--guide', guide);
   }
 
+  /** 今の倍率で収まらない画像は、収まるまで縮小する。 */
+  #showNewImage() {
+    const { width, height } = this.#editor.bitmap;
+    const { clientWidth, clientHeight } = this.#viewport;
+    while (
+      this.#zoom > MIN_ZOOM &&
+      (width * this.#zoom > clientWidth || height * this.#zoom > clientHeight)
+    ) {
+      this.#zoom /= 2;
+    }
+    this.#layout();
+    this.#viewport.scrollTo(0, 0);
+    this.dispatchEvent(new Event('zoomchange'));
+  }
+
   #center() {
     const rect = this.#viewport.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -98,6 +117,10 @@ export class CanvasView extends EventTarget {
     requestAnimationFrame(() => {
       this.#renderRequested = false;
       const { data, width, height } = this.#editor.bitmap;
+      if (this.#canvas.width !== width || this.#canvas.height !== height) {
+        this.#canvas.width = width;
+        this.#canvas.height = height;
+      }
       this.#canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
     });
   }

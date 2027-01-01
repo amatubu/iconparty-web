@@ -1,12 +1,13 @@
-import { ColorPicker } from './color-picker.js';
 import { Editor } from './editor.js';
+import { ColorPalette } from './palette/color-palette.js';
+import { PngError, downloadPng, pickPngFile, readPngFile } from './png/index.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
 
 const editor = new Editor();
 const view = new CanvasView($('#viewport'), editor);
-const picker = new ColorPicker($('#colors'), editor.colors);
+const palette = new ColorPalette($('#palette'), editor.colors);
 
 // ツール
 const toolInputs = [...document.querySelectorAll('input[name="tool"]')];
@@ -34,10 +35,74 @@ $('#replace').addEventListener('change', (event) => {
 });
 
 // 色
-picker.addEventListener('colorchange', ({ detail: { target, color } }) => {
+palette.addEventListener('colorchange', ({ detail: { target, color } }) => {
   editor.colors[target] = color;
 });
-editor.addEventListener('colorpick', ({ detail: color }) => picker.setColor('fore', color));
+editor.addEventListener('colorpick', ({ detail: color }) => palette.setColor('fore', color));
+
+// ファイル
+let fileName = '';
+let savedRevision = editor.revision;
+
+const hasUnsavedChanges = () => editor.revision !== savedRevision;
+
+function showMessage(text) {
+  $('#message').textContent = text;
+}
+
+/** PNG の失敗を画面に出す。それ以外は不具合なので隠さない。 */
+function showPngError(error) {
+  if (!(error instanceof PngError)) throw error;
+  showMessage(error.message);
+}
+
+async function openFile(file) {
+  let result;
+  try {
+    result = await readPngFile(file);
+  } catch (error) {
+    showPngError(error);
+    return;
+  }
+  if (hasUnsavedChanges() && !confirm('今の絵は保存されていません。破棄して開きますか?')) return;
+  const { image, info } = result;
+  view.cancelAction();
+  editor.load(image);
+  fileName = file.name;
+  savedRevision = editor.revision;
+  const note = info.hasPartialAlpha
+    ? '半透明の画素はそのまま残ります。上から描くと、不透明か透明になります。'
+    : '';
+  showMessage(`${file.name} (${image.width}×${image.height}) を開きました。${note}`);
+}
+
+async function open() {
+  const file = await pickPngFile();
+  if (file) await openFile(file);
+}
+
+async function save() {
+  if (view.busy) return;
+  const { revision } = editor;
+  try {
+    fileName = await downloadPng(editor.bitmap, fileName);
+  } catch (error) {
+    showPngError(error);
+    return;
+  }
+  savedRevision = revision;
+  showMessage(`${fileName} をダウンロードしました。`);
+}
+
+$('#open').addEventListener('click', open);
+$('#save').addEventListener('click', save);
+
+document.addEventListener('dragover', (event) => event.preventDefault());
+document.addEventListener('drop', (event) => {
+  event.preventDefault();
+  const [file] = event.dataTransfer.files;
+  if (file) openFile(file);
+});
 
 // 取り消し
 function undo() {
@@ -94,20 +159,18 @@ const KEYS = {
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
-    const isRedo = (key === 'z' && event.shiftKey) || key === 'y';
-    if (!isRedo && key !== 'z') return;
+    const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: save }[key];
+    if (!command) return;
     event.preventDefault();
-    if (isRedo) redo();
-    else undo();
+    if (!event.repeat || command === undo || command === redo) command();
     return;
   }
   if (event.altKey || event.target instanceof HTMLSelectElement) return;
   KEYS[key]?.();
 });
 
-// まだ保存できないので、描いた絵を閉じる前に確かめる
 window.addEventListener('beforeunload', (event) => {
-  if (editor.canUndo) event.preventDefault();
+  if (hasUnsavedChanges()) event.preventDefault();
 });
 
 selectTool(editor.tool);
