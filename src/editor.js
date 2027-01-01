@@ -155,6 +155,39 @@ export class Editor extends EventTarget {
     return true;
   }
 
+  /**
+   * 選んだ所を、不透明度の設定に合わせて描画色で塗る。選んでいなければ画像の全体を塗る (元アプリの「塗りつぶし」)。
+   * 浮いた絵は浮いたまま塗る。
+   */
+  fill() {
+    const transaction = this.#transaction();
+    const { bitmap, mask, show, finish } = this.#paintTarget(true);
+    this.#paintWhere(bitmap, (i) => mask === null || mask[i] === 1);
+    show();
+    finish();
+    transaction.commit();
+  }
+
+  /**
+   * 選んだ所のすぐ外側を、不透明度の設定に合わせて描画色で塗る。選択範囲は、塗った所まで広げる。
+   * 浮いている絵はその場所に固定する。
+   * @param {{dots?: number, corners?: boolean}} options corners は、斜めの隣も含めるかどうか
+   * @returns {boolean} 塗ったかどうか。画像の中に外側がなければ、何もせずに false を返す
+   */
+  outlineSelection({ dots = 1, corners = false } = {}) {
+    if (!this.selection) return false;
+    const border = selectBorder(this.selection, this.bitmap, { dots, corners });
+    if (!border) return false;
+    const expanded = expandSelection(this.selection, this.bitmap, { dots, corners });
+    const { width } = this.bitmap;
+    const transaction = this.#transaction();
+    this.#paintWhere(this.bitmap, (i) =>
+      isSelected(border, { x: i % width, y: Math.floor(i / width) }));
+    this.selection = expanded;
+    transaction.commit();
+    return true;
+  }
+
   /** 選択をやめる。浮いている絵はその場所に固定する。 */
   deselect() {
     if (this.selection) this.#select(null);
@@ -431,15 +464,15 @@ export class Editor extends EventTarget {
   }
 
   /**
-   * 描く先を決める。マスクが有効なら選んだ絵だけの画像に描くので、範囲の外には塗りも広がらない。
+   * 描く先を決める。masks が真なら選んだ絵だけの画像に描くので、範囲の外には塗りも広がらない。
    * 浮いた絵に描くと、そのあと動かしても一緒に動く。
    * @returns {{bitmap: Bitmap, left: number, top: number, mask: Uint8Array | null,
    *   accepts: (point: {x: number, y: number}) => boolean, show: () => void, finish: () => void}}
    *   left と top は描く先の左上。accepts は画像の点に描けるかどうか。描いたら show で画面の絵に反映し、確定の前に finish を呼ぶ
    */
-  #paintTarget() {
+  #paintTarget(masks = this.masksToSelection) {
     const origin = this.selection;
-    if (!origin || !this.masksToSelection) {
+    if (!origin || !masks) {
       this.selection = null;
       return {
         bitmap: this.bitmap, left: 0, top: 0, mask: null, accepts: () => true, show() {}, finish() {},
@@ -470,6 +503,13 @@ export class Editor extends EventTarget {
   #paintOver(under) {
     const pixel = packColor(this.colors.fore, this.alpha);
     return this.blends && this.colors.fore ? blendPixels(pixel, under) : pixel;
+  }
+
+  /** bitmap の画素のうち、test(番号) が真になる所を塗る。 */
+  #paintWhere({ pixels }, test) {
+    for (let i = 0; i < pixels.length; i++) {
+      if (test(i)) pixels[i] = this.#paintOver(pixels[i]);
+    }
   }
 
   /** 1×1 の鉛筆で描画色と同じ色の点から描き始めると、消しゴムになる。元アプリと同じく、半透明では働かない。 */

@@ -218,7 +218,7 @@ fieldset {
   margin-top: 6px;
 }
 
-.select-shapes svg {
+:is(.select-shapes, .clipboard-buttons) svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -290,38 +290,93 @@ fieldset {
   outline-offset: 2px;
 }
 
-.selection-buttons {
+/* スクロールバーが常に出る設定の Mac では、中の幅が 124px まで狭くなる */
+:is(.selection-buttons, .clipboard-buttons, .paint-buttons, .reshape-buttons) {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
 }
 
-.selection-buttons button {
-  grid-column: span 3;
+:is(.selection-buttons, .paint-buttons, .reshape-buttons) button {
   padding: 0;
   white-space: nowrap;
 }
 
-.selection-buttons :is(#select-all, #deselect, #invert) {
-  grid-column: span 2;
+.selection-buttons {
+  grid-template-columns: repeat(3, 1fr);
 }
 
-.reshape-options {
-  display: flex;
-  justify-content: space-between;
+.clipboard-buttons {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
   margin: 6px 0;
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.clipboard-buttons button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.clipboard-buttons button + button {
+  border-left: 1px solid #8a9099;
+}
+
+.clipboard-buttons button:active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.clipboard-buttons button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.clipboard-buttons button:disabled {
+  background: none;
+  color: #a8adb5;
+  cursor: default;
+}
+
+.paint-buttons {
+  grid-template-columns: 2fr 3fr;
+}
+
+.reshape {
+  margin-top: 6px;
+}
+
+.reshape summary {
+  min-height: 0;
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sidebar .reshape label {
+  display: flex;
+  white-space: nowrap;
+}
+
+.reshape select {
+  flex: 1;
+  min-width: 0;
 }
 
 .reshape-buttons {
-  margin-bottom: 6px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(2, 1fr);
 }
 
-.reshape-buttons button {
-  padding: 0;
-  white-space: nowrap;
+.reshape-buttons #border {
+  grid-column: 1 / -1;
 }
 
 kbd {
@@ -604,6 +659,13 @@ kbd {
 .preview canvas {
   display: block;
   image-rendering: pixelated;
+}
+
+/* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
+@media (pointer: fine) {
+  :is(#select-options, #selection-options) :is(button, label, select) {
+    min-height: 30px;
+  }
 }
 
 /* 指で操作する端末 */

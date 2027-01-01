@@ -55,7 +55,7 @@
           <label><input type="radio" name="tool" value="eraser"><img src="assets/images/tools/ja/eraser.png" alt="" width="58" height="44"><span>消しゴム <kbd>E</kbd></span></label>
           <label><input type="radio" name="tool" value="eyedropper"><img src="assets/images/tools/ja/spoit.png" alt="" width="58" height="44"><span>スポイト <kbd>I</kbd></span></label>
           <label><input type="radio" name="tool" value="bucket"><img src="assets/images/tools/ja/bucket.png" alt="" width="58" height="44"><span>バケツ <kbd>K</kbd></span></label>
-          <label><input type="radio" name="tool" value="select"><img src="assets/images/tools/ja/marquee.png" alt="" width="58" height="44"><span>選択 <kbd>M</kbd></span></label>
+          <label title="選んだ所の中をドラッグで移動、Option / Alt も押すとコピー"><input type="radio" name="tool" value="select"><img src="assets/images/tools/ja/marquee.png" alt="" width="58" height="44"><span>選択 <kbd>M</kbd></span></label>
         </div>
         <p class="hint" id="eyedropper-hint">右クリックか、<kbd>Option</kbd> / <kbd>Alt</kbd> を押している間はスポイト</p>
       </fieldset>
@@ -94,31 +94,35 @@
           <label title="今の範囲に加える (Shift + ドラッグ)"><input type="radio" name="combine-mode" value="add">追加</label>
           <label title="今の範囲から除く (Shift + Option / Alt + ドラッグ)"><input type="radio" name="combine-mode" value="subtract">除外</label>
         </div>
-        <label id="apart-option" title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="apart">離れた所も選ぶ</label>
+        <label id="apart-option" title="つながっていない同じ色の所も選ぶ。Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="apart">離れた所も</label>
       </fieldset>
       <fieldset id="selection-options">
         <legend>選択範囲</legend>
         <div class="selection-buttons">
-          <button type="button" id="select-all" title="Ctrl / ⌘ + A">全体</button>
-          <button type="button" id="deselect" title="Enter か Esc">解除</button>
+          <button type="button" id="select-all" title="全体を選ぶ (Ctrl / ⌘ + A)">全体</button>
+          <button type="button" id="deselect" title="選択をやめる (Enter か Esc)">解除</button>
           <button type="button" id="invert" title="選んだ所と選んでいない所を入れ替える (Shift + Ctrl / ⌘ + I)">反転</button>
         </div>
-        <div class="reshape-options">
-          <label><select id="reshape-dots" aria-label="広げる、狭める、縁のドット数"></select>ドット</label>
-          <label title="入れると斜めの隣も含め、角が四角くなります"><input type="checkbox" id="reshape-corners">角も</label>
+        <div class="clipboard-buttons">
+          <button type="button" id="cut" title="切り取り (Ctrl / ⌘ + X)" aria-label="切り取り"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l8 10.5M15 3L7 13.5M7.5 15a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0zM16.9 15a2.2 2.2 0 1 1-4.4 0a2.2 2.2 0 1 1 4.4 0z"/></svg></button>
+          <button type="button" id="copy" title="コピー (Ctrl / ⌘ + C)" aria-label="コピー"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 7.5h9v9h-9zM4.5 12.5h-1v-9h9v1"/></svg></button>
+          <button type="button" id="paste" title="貼り付け (Ctrl / ⌘ + V)" aria-label="貼り付け"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5H4v13h12v-13h-3M7 3h6v3H7zM7 10h6M7 13.5h6"/></svg></button>
+          <button type="button" id="delete" title="削除 (Delete)" aria-label="削除"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l1 11.5h8l1-11.5M8.5 8.5v5.5M11.5 8.5v5.5"/></svg></button>
         </div>
-        <div class="reshape-buttons">
-          <button type="button" id="expand" title="選択範囲を、選んだドット数だけ広げる">広げる</button>
-          <button type="button" id="shrink" title="選択範囲を、選んだドット数だけ狭める">狭める</button>
-          <button type="button" id="border" title="選択範囲のすぐ外側の縁だけを選ぶ。塗るとふちどりになる">縁</button>
+        <div class="paint-buttons">
+          <button type="button" id="fill" title="選んだ所を前景色で塗る (F)。F キーは、選んでいなければ絵の全体を塗る">塗る</button>
+          <button type="button" id="outline" title="選んだ絵のすぐ外側を、前景色でふちどる">ふちどる</button>
         </div>
-        <div class="selection-buttons">
-          <button type="button" id="cut" title="Ctrl / ⌘ + X">切り取り</button>
-          <button type="button" id="copy" title="Ctrl / ⌘ + C">コピー</button>
-          <button type="button" id="paste" title="Ctrl / ⌘ + V">貼り付け</button>
-          <button type="button" id="delete" title="Delete">削除</button>
-        </div>
-        <p class="hint">中をドラッグで移動、<kbd>Option</kbd> / <kbd>Alt</kbd> + ドラッグでコピー。<kbd>Shift</kbd> で範囲を追加、<kbd>Option</kbd> / <kbd>Alt</kbd> も足すと除外</p>
+        <details class="reshape">
+          <summary>ふちと範囲の調整</summary>
+          <label>太さ<select id="reshape-dots"></select></label>
+          <label title="斜めの隣も含めて、角を四角くする"><input type="checkbox" id="reshape-corners">角も含める</label>
+          <div class="reshape-buttons">
+            <button type="button" id="expand" title="選択範囲を、選んだ太さだけ広げる">広げる</button>
+            <button type="button" id="shrink" title="選択範囲を、選んだ太さだけ狭める">狭める</button>
+            <button type="button" id="border" title="選択範囲のすぐ外側だけを選ぶ">縁だけを選ぶ</button>
+          </div>
+        </details>
       </fieldset>
     </aside>
 

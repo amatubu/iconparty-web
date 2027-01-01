@@ -765,3 +765,52 @@ test('浮いた絵の範囲を広げると、その場所に固定する', () =>
   assert.deepEqual(dumpSelection(editor), ['####.', '####.']);
   assert.deepEqual(dump(editor), moved);
 });
+
+test('塗りつぶしは選んだ所だけを塗り、選んでいなければ全体を塗る', () => {
+  const editor = new Editor(3, 1);
+  editor.masksToSelection = false;
+  run(editor, [[0, 0], [1, 0]], { tool: 'select' });
+  editor.fill();
+  assert.deepEqual(dump(editor), ['##.']);
+  assert.equal(editor.selection.width, 2);
+  editor.deselect();
+  editor.fill();
+  assert.deepEqual(dump(editor), ['###']);
+  editor.undo();
+  assert.deepEqual(dump(editor), ['##.']);
+});
+
+test('浮いた絵の塗りつぶしは、浮いたまま塗り、下の絵を変えない', () => {
+  const editor = new Editor(4, 1);
+  run(editor, [[0, 0], [1, 0]], { tool: 'select' });
+  editor.nudge(1, 0);
+  editor.fill();
+  assert.deepEqual(dump(editor), ['.##.']);
+  editor.nudge(1, 0);
+  assert.deepEqual(dump(editor), ['..##']);
+});
+
+test('塗りつぶしとふちどりに不透明度が効く', () => {
+  const editor = new Editor(3, 1);
+  editor.alpha = 128;
+  editor.selection = selectRect({ left: 1, top: 0, width: 1, height: 1 }, editor.bitmap);
+  editor.fill();
+  assert.deepEqual(rgba(editor, 1), [0, 0, 0, 128]);
+  editor.blends = true;
+  editor.outlineSelection();
+  assert.equal(rgba(editor, 0)[3], 255);
+  assert.deepEqual(rgba(editor, 1), [0, 0, 0, 128]);
+});
+
+test('ふちどりは外側だけを塗り、塗った所まで選ぶので、重ねてふちどれる', () => {
+  const editor = singleDot(5);
+  assert.ok(editor.outlineSelection());
+  assert.deepEqual(dump(editor), ['.....', '..#..', '.#.#.', '..#..', '.....']);
+  editor.colors.fore = RED;
+  editor.outlineSelection();
+  assert.deepEqual(dump(editor), ['..*..', '.*#*.', '*#.#*', '.*#*.', '..*..']);
+  editor.undo();
+  assert.deepEqual(dumpSelection(editor), ['.....', '..#..', '.###.', '..#..', '.....']);
+  editor.selectAll();
+  assert.equal(editor.outlineSelection(), false);
+});
