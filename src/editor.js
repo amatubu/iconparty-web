@@ -4,7 +4,8 @@ import {
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
 import {
-  boundsOf, invertSelection, isSelected, sameArea, selectColor, selectEllipse, selectLasso, selectRect,
+  boundsOf, combineSelections, invertSelection, isSelected, sameArea, selectColor, selectEllipse,
+  selectLasso, selectRect,
 } from './selection.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
@@ -73,6 +74,8 @@ export class Editor extends EventTarget {
     this.masksToSelection = true;
     /** 選択ツールの選び方。'rect' (四角)、'ellipse' (楕円)、'lasso' (なげなわ)、'color' (同じ色) */
     this.selectShape = 'rect';
+    /** 新しく選ぶ ('new') か、今の範囲に加える ('add') か、今の範囲から除く ('subtract') か */
+    this.combineMode = 'new';
     /** 同じ色を選ぶとき、つながっていない所も選ぶ */
     this.selectsApart = false;
     /** @type {Selection | null} */
@@ -205,11 +208,14 @@ export class Editor extends EventTarget {
   /**
    * 押してから離すまでの操作を始める。
    * 返す操作は move(point) と end() で進め、cancel() で始める前に戻す。
+   * 選んだ絵を動かすときは、move(point, {constrain: true}) の間だけ縦か横に固定する。
    * @param {{x: number, y: number}} point 画像の座標
-   * @param {{tool?: string, constrain?: boolean, replace?: boolean, duplicate?: boolean}} options
-   *   constrain は縦横の固定と直線 (Shift)、replace は離れた所も含めて同じ色をすべて対象にすること
+   * @param {{tool?: string, constrain?: boolean, replace?: boolean, duplicate?: boolean,
+   *   combine?: 'new' | 'add' | 'subtract'}} options
+   *   constrain は線の縦横の固定と直線 (Shift)、replace は離れた所も含めて同じ色をすべて対象にすること
    *   (Command / Ctrl。バケツと、同じ色の選択で使う)、
-   *   duplicate は選んだ絵を元の場所に残して動かす (Option / Alt)
+   *   duplicate は選んだ絵を元の場所に残して動かす (Option / Alt)、
+   *   combine は選んだ所を今の範囲にどう合わせるか (Shift で add、Shift と Option / Alt で subtract)
    */
   begin(
     point,
@@ -218,15 +224,18 @@ export class Editor extends EventTarget {
       constrain = false,
       replace = tool === 'select' ? this.selectsApart : this.replaceMode,
       duplicate = false,
+      combine = this.combineMode,
     } = {},
   ) {
     switch (tool) {
       case 'select':
-        if (this.selection && isSelected(this.selection, point)) {
-          return this.#beginMove(point, constrain, duplicate, replace);
+        if (combine === 'new' && this.selection && isSelected(this.selection, point)) {
+          return this.#beginMove(point, duplicate, replace);
         }
-        if (this.selectShape === 'color') return this.#beginColorSelect(point, replace);
-        return this.selectShape === 'lasso' ? this.#beginLasso(point) : this.#beginMarquee(point);
+        if (this.selectShape === 'color') return this.#beginColorSelect(point, combine, replace);
+        return this.selectShape === 'lasso'
+          ? this.#beginLasso(point, combine)
+          : this.#beginMarquee(point, combine);
       case 'eyedropper':
         return this.#beginPick(point);
       case 'bucket':
@@ -303,19 +312,28 @@ export class Editor extends EventTarget {
     stamp(this.bitmap, this.selection, floating.pixels);
   }
 
-  /** 囲んで選ぶ。動かさずに離すと、選択をやめるだけになる。 */
-  #beginMarquee(start) {
+  /** 今の選択範囲に、新しく選んだ所 (なければ null) を combine の方法で合わせる関数を作る。 */
+  #combiner(combine) {
+    const base = this.selection;
+    return (piece) => {
+      this.selection =
+        combine === 'new' ? piece : combineSelections(base, piece, combine, this.bitmap);
+      this.#changed();
+    };
+  }
+
+  /** 囲んで選ぶ。新しく選ぶときに動かさずに離すと、選択をやめるだけになる。 */
+  #beginMarquee(start, combine) {
     const transaction = this.#transaction();
+    const apply = this.#combiner(combine);
     const select = this.selectShape === 'ellipse' ? selectEllipse : selectRect;
     let current = start;
-    this.selection = null;
-    this.#changed();
+    apply(null);
     return {
       move: (point) => {
         if (point.x === current.x && point.y === current.y) return;
         current = point;
-        this.selection = select(boundsOf([start, point]), this.bitmap);
-        this.#changed();
+        apply(select(boundsOf([start, point]), this.bitmap));
       },
       end: transaction.commit,
       cancel: transaction.rollback,
@@ -323,12 +341,12 @@ export class Editor extends EventTarget {
   }
 
   /** なぞった線で囲んで選ぶ。囲んでいる間は lassoPoints に線を持ち、離したときに選ぶ。 */
-  #beginLasso(start) {
+  #beginLasso(start, combine) {
     const transaction = this.#transaction();
+    const apply = this.#combiner(combine);
     const points = [start];
-    this.selection = null;
     this.lassoPoints = points;
-    this.#changed();
+    apply(null);
     return {
       move: (point) => {
         const last = points.at(-1);
@@ -338,7 +356,7 @@ export class Editor extends EventTarget {
       },
       end: () => {
         this.lassoPoints = null;
-        if (points.length > 1) this.selection = selectLasso(points, this.bitmap);
+        if (points.length > 1) apply(selectLasso(points, this.bitmap));
         transaction.commit();
       },
       cancel: () => {
@@ -348,24 +366,25 @@ export class Editor extends EventTarget {
     };
   }
 
-  /** 押した点と同じ色の所を選ぶ。画像の外なら、選択をやめるだけになる。 */
-  #beginColorSelect(point, apart) {
+  /** 押した点と同じ色の所を選ぶ。新しく選ぶときに画像の外を押すと、選択をやめるだけになる。 */
+  #beginColorSelect(point, combine, apart) {
     const transaction = this.#transaction();
-    this.selection = this.bitmap.contains(point.x, point.y)
-      ? selectColor(this.bitmap, point, apart)
-      : null;
-    this.#changed();
+    const apply = this.#combiner(combine);
+    const onImage = this.bitmap.contains(point.x, point.y);
+    apply(onImage ? selectColor(this.bitmap, point, apart) : null);
     return { move() {}, end: transaction.commit, cancel: transaction.rollback };
   }
 
-  #beginMove(start, constrain, duplicate, apart) {
+  #beginMove(start, duplicate, apart) {
     const transaction = this.#transaction();
     const origin = this.selection;
-    const lock = constrain ? axisLock(start) : (point) => point;
+    /** 縦か横に固定している間だけある。Shift を押し直すと、向きを選び直せる */
+    let lock = null;
     let floating = null;
     return {
-      move: (point) => {
-        const { x, y } = lock(point);
+      move: (point, { constrain = false } = {}) => {
+        lock = constrain ? (lock ?? axisLock(start)) : null;
+        const { x, y } = lock ? lock(point) : point;
         if (!floating) {
           if (x === start.x && y === start.y) return;
           floating = this.#lift(duplicate);

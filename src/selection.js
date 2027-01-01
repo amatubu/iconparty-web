@@ -144,6 +144,35 @@ export function sameArea(a, b) {
 }
 
 /**
+ * 選択範囲 base に、piece を加えるか、piece を除く。範囲が変わるときは、浮いた絵を固定する。
+ * @param {Selection | null} base
+ * @param {Selection | null} piece
+ * @param {'add' | 'subtract'} mode
+ * @returns {Selection | null} 変わらなければ base をそのまま返す。何も残らなければ null
+ */
+export function combineSelections(base, piece, mode, image) {
+  if (!base) return mode === 'add' ? piece : null;
+  if (!piece) return base;
+  const area = { ...base };
+  if (mode === 'add') {
+    area.left = Math.min(base.left, piece.left);
+    area.top = Math.min(base.top, piece.top);
+    area.width = Math.max(base.left + base.width, piece.left + piece.width) - area.left;
+    area.height = Math.max(base.top + base.height, piece.top + piece.height) - area.top;
+  }
+  let changed = false;
+  const combined = selectWhere(area, image, (x, y) => {
+    const inBase = isSelected(base, { x, y });
+    const result = mode === 'add'
+      ? inBase || isSelected(piece, { x, y })
+      : inBase && !isSelected(piece, { x, y });
+    if (result !== inBase) changed = true;
+    return result;
+  });
+  return changed ? combined : base;
+}
+
+/**
  * 画像の中で、選んだ所と選んでいない所を入れ替える。浮いた絵は固定する。
  * @returns {Selection | null} 何も残らなければ null
  */
