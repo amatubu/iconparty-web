@@ -226,6 +226,35 @@ fieldset {
   stroke-width: 1.5;
 }
 
+/* 鉛筆と消しゴムの大きさ。左上から選んだマスまでが、描く形になる */
+.pen-sizes {
+  --cell: 26px;
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 1px;
+  width: max-content;
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #8a9099;
+}
+
+.sidebar .pen-sizes label {
+  min-height: 0;
+  background: #fff;
+  cursor: pointer;
+}
+
+.sidebar .pen-sizes label.covered {
+  background: var(--accent);
+}
+
+.pen-sizes label:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
 .opacity-buttons {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -296,7 +325,7 @@ kbd {
   font-size: 12px;
 }
 
-:is(.tools, .opacity-buttons) input {
+:is(.tools, .pen-sizes, .opacity-buttons) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -528,6 +557,10 @@ kbd {
 
 /* 指で操作する端末 */
 @media (pointer: coarse) {
+  .pen-sizes {
+    --cell: 33px;
+  }
+
   .preview {
     --bar-height: 36px;
   }
