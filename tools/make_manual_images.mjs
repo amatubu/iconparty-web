@@ -2,6 +2,7 @@
 //   npm start          … 別のターミナルで動かしておく
 //   node tools/make_manual_images.mjs
 // Playwright が要る (アプリには不要なので、package.json には入れていない)。
+// Linux では、漢字を日本語の字形にするために Noto Sans CJK JP も要る (Ubuntu では fonts-noto-cjk)。
 import { writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -29,9 +30,11 @@ const APPLE = [
   '................',
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  env: { ...process.env, FONTCONFIG_FILE: new URL('manual-fonts.conf', import.meta.url).pathname }, // Linux だけで効く
+});
 const context = await browser.newContext({
-  viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'],
+  viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'ja-JP', permissions: ['clipboard-read', 'clipboard-write'],
 });
 const page = await context.newPage();
 page.setDefaultTimeout(5000);
