@@ -5,6 +5,8 @@ import { loadSettings, saveSettings } from '../src/settings.js';
 const DEFAULTS = {
   gridDots: false,
   gridGuide: 16,
+  ruler: false,
+  paletteMark: 'none',
   preview: true,
   previewPosition: null,
   previewZoom: 1,
@@ -43,6 +45,8 @@ test('保存した設定を読み戻す', () => {
   const settings = {
     gridDots: true,
     gridGuide: 0,
+    ruler: true,
+    paletteMark: 'used',
     preview: false,
     previewPosition: { x: 1, y: 0.25 },
     previewZoom: 3,
@@ -75,7 +79,7 @@ test('保存した設定を読み戻す', () => {
 
 test('壊れた設定や使えない保存先では既定値になる', () => {
   assert.deepEqual(loadSettings(memoryStorage('{')), DEFAULTS);
-  assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7}')), DEFAULTS);
+  assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7,"ruler":1,"paletteMark":"all"}')), DEFAULTS);
   const broken = '{"zoom":3,"alpha":0,"blends":1,"pencil":{"width":9},"eraser":2,"fore":"red","back":5,"previewPosition":{"x":2,"y":0},"previewZoom":5,"previewBackground":"red"}';
   assert.deepEqual(loadSettings(memoryStorage(broken)), DEFAULTS);
   assert.deepEqual(loadSettings(null), DEFAULTS);

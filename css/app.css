@@ -590,6 +590,18 @@ kbd {
   box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
 }
 
+/* ルーラー。1 ドット分の幅の行と列を、白と黒の細い線ではさむ */
+.ruler {
+  position: absolute;
+  inset: 2px;
+}
+
+.ruler div {
+  position: absolute;
+  outline: 1px solid rgb(0 0 0 / 60%);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 60%);
+}
+
 /* 選択範囲。白い線の上に、流れる黒い破線を重ねる */
 :is(.selection-frame, .lasso-frame) {
   position: absolute;
