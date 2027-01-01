@@ -982,6 +982,13 @@ li:not(.hidden-layer) .closed {
   grid-column: span 3;
 }
 
+/* iPad mini などの幅でも、上のバーを 1 段に収める */
+@media (max-width: 1150px) {
+  .toolbar {
+    column-gap: 12px;
+  }
+}
+
 /* メニューの中のボタン */
 .menu-items button {
   display: flex;
@@ -1036,7 +1043,7 @@ li:not(.hidden-layer) .closed {
 }
 
 /* 低い画面でもスクロールせずに選べるように、「今のレイヤー」と「画像全体」を横に並べる */
-@media (pointer: fine) and (max-height: 719px), (pointer: coarse) and (max-height: 939px) {
+@media (pointer: fine) and (max-height: 779px), (pointer: coarse) and (max-height: 1019px) {
   #effects .menu-items {
     grid-template-columns: auto auto;
     align-items: start;
@@ -1143,6 +1150,71 @@ dialog input[type="number"] {
 
 .reduce-kinds kbd {
   margin-left: auto;
+}
+
+/* 点描と風の画面 */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices label {
+  min-height: 32px;
+}
+
+/* 文字を入れる画面 */
+dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.text-font,
+.text-styles,
+.text-edges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.text-font select {
+  width: 168px;
+}
+
+.font-note:empty {
+  display: none;
+}
+
+.text-preview {
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  height: 140px;
+  border: 1px solid #8a9099;
+  background: repeating-conic-gradient(#d5d8dd 0% 25%, #fff 0% 50%) 0 0 / 16px 16px;
+}
+
+.text-preview canvas {
+  image-rendering: pixelated;
+}
+
+.dialog-buttons :disabled {
+  opacity: 0.5;
 }
 
 /* 図形を描く画面 */

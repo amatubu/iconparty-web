@@ -43,6 +43,9 @@
         </select>
         <button type="button" id="zoom-in" title="拡大 (+)" aria-label="拡大">＋</button>
       </div>
+      <div class="group">
+        <button type="button" id="insert-text" title="文字を入れる (T)">文字</button>
+      </div>
       <details class="menu" id="effects" name="menu">
         <summary>効果</summary>
         <div class="menu-items">
@@ -64,6 +67,9 @@
             <button type="button" data-effect="darken">暗く</button>
             <button type="button" data-effect="blur">ぼかし<kbd>A</kbd></button>
             <button type="button" data-effect="reduceColors">減色…</button>
+            <hr>
+            <button type="button" data-effect="pointillize">点描…</button>
+            <button type="button" data-effect="wind">風…</button>
           </div>
           <hr>
           <div role="group" aria-labelledby="image-effects">
@@ -327,6 +333,93 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">描く</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="pointillize-dialog" aria-labelledby="pointillize-title">
+      <form method="dialog">
+        <h2 id="pointillize-title">点描</h2>
+        <p class="effect-target"></p>
+        <fieldset class="choices">
+          <legend>点の量</legend>
+          <label><input type="radio" name="amount" value="many">多め</label>
+          <label><input type="radio" name="amount" value="normal">普通</label>
+          <label><input type="radio" name="amount" value="few">少なめ</label>
+          <label><input type="radio" name="amount" value="sparse">まばら</label>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>背景</legend>
+          <label><input type="radio" name="background" value="white">白</label>
+          <label><input type="radio" name="background" value="transparent">透明</label>
+          <label><input type="radio" name="background" value="fore">前景色</label>
+          <label><input type="radio" name="background" value="source">元の絵</label>
+          <label><input type="radio" name="background" value="paleSource">元の絵を薄く</label>
+        </fieldset>
+        <p>点の位置は、かけるたびに変わります。取り消してから <kbd>R</kbd> を押すと、別の並びを試せます。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">かける</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="wind-dialog" aria-labelledby="wind-title">
+      <form method="dialog">
+        <h2 id="wind-title">風</h2>
+        <p class="effect-target"></p>
+        <fieldset class="choices">
+          <legend>向き</legend>
+          <label><input type="radio" name="direction" value="right">右へ</label>
+          <label><input type="radio" name="direction" value="left">左へ</label>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>強さ</legend>
+          <label><input type="radio" name="power" value="weak">弱い</label>
+          <label><input type="radio" name="power" value="normal">普通</label>
+          <label><input type="radio" name="power" value="strong">強い</label>
+        </fieldset>
+        <p>流れる行は、かけるたびに変わります。取り消してから <kbd>R</kbd> を押すと、別の流れ方を試せます。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">かける</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="text-dialog" aria-labelledby="text-title">
+      <form method="dialog">
+        <h2 id="text-title">文字を入れる</h2>
+        <textarea name="text" rows="2" maxlength="200" aria-label="入れる文字" placeholder="入れる文字" autocomplete="off" spellcheck="false"></textarea>
+        <div class="text-font">
+          <label>フォント <select name="font"></select></label>
+          <label>大きさ <input type="number" name="size" step="1" inputmode="numeric" required></label>
+          <button type="button" class="more-fonts" title="この端末に入っているフォントを全部、一覧に加える。初めてのときは、ブラウザが許可を求めます">ほかのフォントも一覧に出す</button>
+          <p class="font-note" role="status"></p>
+        </div>
+        <div class="text-styles">
+          <label><input type="checkbox" name="bold">太字</label>
+          <label><input type="checkbox" name="italic">斜体</label>
+          <label><input type="checkbox" name="underline">下線</label>
+          <label title="縁を前景色、中を背景色にする"><input type="checkbox" name="outline">袋文字</label>
+          <label title="袋文字の右下に影を付ける"><input type="checkbox" name="shadow">影文字</label>
+        </div>
+        <div class="text-edges">
+          <label title="字の線が途切れるときは太く、つぶれるときは細くします">線の太さ
+            <select name="weight">
+              <option value="thin">細め</option>
+              <option value="normal">標準</option>
+              <option value="thick">太め</option>
+            </select>
+          </label>
+          <label title="縁に半透明のドットを使う (アンチエイリアス)"><input type="checkbox" name="smooth">縁をなめらかに</label>
+          <label><input type="checkbox" name="fills">背景色で四角く塗る</label>
+        </div>
+        <div class="text-preview" aria-label="入れる文字の見本"><canvas></canvas></div>
+        <p class="text-result" role="status"></p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit" title="Ctrl / ⌘ + Enter">入れる</button>
         </div>
       </form>
     </dialog>

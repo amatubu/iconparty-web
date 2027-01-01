@@ -9,6 +9,7 @@ import { History } from './history.js';
 import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
 import { SOLID, isForeAt } from './patterns.js';
+import { pointillize } from './pointillize.js';
 import { reduceColors } from './reduce.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
@@ -17,6 +18,7 @@ import {
   shrinkSelection, trimBlank,
 } from './selection.js';
 import { flipPicture, rotatePicture, transformBitmap } from './transform.js';
+import { wind } from './wind.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
 /** @typedef {import('./layers.js').Layer} Layer */
@@ -487,6 +489,24 @@ export class Editor extends EventTarget {
   }
 
   /**
+   * 選んだ所を点描風にする。選んでいなければ、レイヤーの全体にかける。点の位置は、かけるたびに変わる。
+   * @param {{amount: string, background: string}} options pointillize と同じ
+   * @returns {boolean} 変わったかどうか
+   */
+  pointillize(options) {
+    return this.#filter((bitmap, mask) => pointillize(bitmap, mask, { ...options, fore: this.colors.fore }));
+  }
+
+  /**
+   * 選んだ所に風を吹かせる。選んでいなければ、レイヤーの全体にかける。流れる行は、かけるたびに変わる。
+   * @param {{direction: string, power: string}} options wind と同じ
+   * @returns {boolean} 変わったかどうか
+   */
+  wind(options) {
+    return this.#filter((bitmap, mask) => wind(bitmap, mask, options));
+  }
+
+  /**
    * 選んだ所か、選んでいなければレイヤーの全体の色を変える。浮いた絵は浮いたまま変える。
    * @param {(bitmap: Bitmap, mask: Uint8Array | null) => void} convert mask が 0 の所は変えないこと
    * @returns {boolean} 変わったかどうか
@@ -639,6 +659,23 @@ export class Editor extends EventTarget {
     ({ left, top } = this.selection);
     this.#clipboard = { left, top, width, height, mask, pixels };
     transaction.commit();
+  }
+
+  /**
+   * 新しい絵を浮かせて入れる。選んだ所があればその中央、なければ見えている範囲の中央に置く。
+   * @param {{width: number, height: number, pixels: Uint32Array}} picture
+   * @param {{left: number, top: number, width: number, height: number}} visible 画像の中の見えている範囲
+   * @returns {boolean} 入れたかどうか
+   */
+  insert({ width, height, pixels }, visible) {
+    if (!this.#canEdit()) return false;
+    const area = this.selection ?? visible;
+    const left = Math.floor(area.left + (area.width - width) / 2);
+    const top = Math.floor(area.top + (area.height - height) / 2);
+    const transaction = this.#transaction();
+    this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height, mask: null });
+    transaction.commit();
+    return true;
   }
 
   /**
