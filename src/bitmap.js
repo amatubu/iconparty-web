@@ -33,6 +33,14 @@ export function copyRect(pixels, stride, rect) {
   return copy;
 }
 
+/** copyRect で写し取った画素を、矩形の中に書き戻す。 */
+export function pasteRect(pixels, stride, rect, source) {
+  for (let row = 0; row < rect.height; row++) {
+    const line = source.subarray(row * rect.width, (row + 1) * rect.width);
+    pixels.set(line, (rect.top + row) * stride + rect.left);
+  }
+}
+
 /**
  * ImageData と同じ並び (RGBA、乗算なし) の画像。pixels は同じ領域を 1 画素 1 要素で見たもの。
  * 描く色は不透明か透明だけだが、開いた画像の半透明の画素はそのまま持つ。

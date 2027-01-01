@@ -51,6 +51,7 @@ export function loadSettings(storage) {
     gridGuide: guide(saved?.gridGuide, 16),
     preview: flag(saved?.preview, true),
     previewPosition: position(saved?.previewPosition),
+    masksToSelection: flag(saved?.masksToSelection, true),
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),

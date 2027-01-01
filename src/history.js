@@ -1,4 +1,4 @@
-import { copyRect } from './bitmap.js';
+import { copyRect, pasteRect } from './bitmap.js';
 
 const MAX_STEPS = 200;
 const MAX_BYTES = 64 * 1024 * 1024;
@@ -19,13 +19,6 @@ function changedRect(before, after, width) {
     bottom = y;
   }
   return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1 };
-}
-
-function pasteRect(pixels, stride, rect, source) {
-  for (let row = 0; row < rect.height; row++) {
-    const line = source.subarray(row * rect.width, (row + 1) * rect.width);
-    pixels.set(line, (rect.top + row) * stride + rect.left);
-  }
 }
 
 /**
@@ -112,10 +105,10 @@ export class History {
 
 function sizeOf({ rect, before, after, selection }) {
   let bytes = rect ? before.byteLength + after.byteLength : 0;
-  // 浮いた絵は、同じものを持つ段階が続くので、現れた段階だけで数える
-  const floating = selection.after?.floating;
-  if (floating && floating !== selection.before?.floating) {
-    bytes += floating.pixels.byteLength + floating.base.byteLength;
+  // 浮いた絵とその下の絵は、同じものを持つ段階が続くので、現れた段階だけで数える
+  for (const part of ['pixels', 'base']) {
+    const data = selection.after?.floating?.[part];
+    if (data && data !== selection.before?.floating?.[part]) bytes += data.byteLength;
   }
   return bytes;
 }

@@ -1,4 +1,4 @@
-import { Bitmap, copyRect, packColor, unpackColor } from './bitmap.js';
+import { Bitmap, copyRect, packColor, pasteRect, unpackColor } from './bitmap.js';
 import { drawLine, fillRect, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
 
@@ -70,6 +70,8 @@ export class Editor extends EventTarget {
       eraser: { width: 2, height: 2 },
     };
     this.replaceMode = false;
+    /** 選択範囲があるとき、その中だけに描く (元アプリの selectionMasking)。false なら、描くと選択をやめる */
+    this.masksToSelection = true;
     /** @type {Selection | null} */
     this.selection = null;
   }
@@ -326,6 +328,32 @@ export class Editor extends EventTarget {
     };
   }
 
+  /**
+   * 描く先を決める。マスクが有効なら選んだ絵だけの画像に描くので、範囲の外には塗りも広がらない。
+   * 浮いた絵に描くと、そのあと動かしても一緒に動く。
+   * @returns {{bitmap: Bitmap, left: number, top: number, show: () => void, finish: () => void}}
+   *   left と top は描く先の左上。描いたら show で画面の絵に反映し、確定の前に finish を呼ぶ
+   */
+  #paintTarget() {
+    const origin = this.selection;
+    if (!origin || !this.masksToSelection) {
+      this.selection = null;
+      return { bitmap: this.bitmap, left: 0, top: 0, show() {}, finish() {} };
+    }
+    const { left, top, width, height, floating } = origin;
+    const original = this.#selectedPixels();
+    const bitmap = new Bitmap(width, height);
+    bitmap.pixels.set(original);
+    const show = floating
+      ? () => this.#float({ pixels: bitmap.pixels, base: floating.base }, origin)
+      : () => pasteRect(this.bitmap.pixels, this.bitmap.width, origin, bitmap.pixels);
+    const finish = () => {
+      // 何も変わらなければ、取り消しの段階を作らない
+      if (bitmap.pixels.every((pixel, i) => pixel === original[i])) this.selection = origin;
+    };
+    return { bitmap, left, top, show, finish };
+  }
+
   #strokeColor(point, tool) {
     const { fore, back } = this.colors;
     if (tool === 'eraser') return back;
@@ -342,15 +370,17 @@ export class Editor extends EventTarget {
 
   #beginStroke(start, tool, constrain) {
     const transaction = this.#transaction();
-    this.selection = null;
+    const target = this.#paintTarget();
     const pixel = packColor(this.#strokeColor(start, tool));
     const pen = { ...this.penSizes[tool] };
     const lock = constrain ? axisLock(start) : (point) => point;
     let current = start;
     let moved = false;
 
+    const toTarget = ({ x, y }) => ({ x: x - target.left, y: y - target.top });
     const lineTo = (from, to) => {
-      drawLine(this.bitmap, from, to, pen, pixel);
+      drawLine(target.bitmap, toTarget(from), toTarget(to), pen, pixel);
+      target.show();
       this.#changed();
     };
     lineTo(start, start);
@@ -367,6 +397,7 @@ export class Editor extends EventTarget {
         // Shift を押して動かさずに離したら、前に描き終えた点から直線を引く
         if (constrain && !moved && this.#lastPoint) lineTo(this.#lastPoint, start);
         this.#lastPoint = current;
+        target.finish();
         transaction.commit();
       },
       cancel: transaction.rollback,
@@ -375,13 +406,23 @@ export class Editor extends EventTarget {
 
   #beginFill({ x, y }, replace) {
     const transaction = this.#transaction();
-    this.selection = null;
-    if (this.bitmap.contains(x, y)) {
+    const target = this.#paintTarget();
+    const [targetX, targetY] = [x - target.left, y - target.top];
+    // 浮いた絵は画像の外にも続くので、押した点が画像の中にあることも確かめる
+    if (this.bitmap.contains(x, y) && target.bitmap.contains(targetX, targetY)) {
       const fill = replace ? replaceColor : floodFill;
-      fill(this.bitmap, x, y, packColor(this.colors.fore));
+      fill(target.bitmap, targetX, targetY, packColor(this.colors.fore));
+      target.show();
       this.#changed();
     }
-    return { move() {}, end: transaction.commit, cancel: transaction.rollback };
+    return {
+      move() {},
+      end: () => {
+        target.finish();
+        transaction.commit();
+      },
+      cancel: transaction.rollback,
+    };
   }
 
   #beginPick(start) {
