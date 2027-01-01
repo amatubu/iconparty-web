@@ -1138,6 +1138,42 @@ dialog input[type="number"] {
   gap: 8px;
 }
 
+/* 大きい絵を縮める画面 */
+.shrink-methods {
+  display: grid;
+}
+
+.shrink-methods label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shrink-methods small {
+  display: block;
+  color: #555;
+  font-size: 11px;
+}
+
+/* 大きさを変えても、画面の高さが動かないようにする */
+.size-sample-box {
+  display: grid;
+  height: 150px;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+}
+
+.size-sample {
+  max-width: 100%;
+  max-height: 148px;
+  image-rendering: pixelated;
+}
+
+.size-sample.unavailable {
+  display: none;
+}
+
 #new-from-clipboard {
   width: 100%;
 }

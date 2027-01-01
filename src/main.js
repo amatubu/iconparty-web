@@ -8,8 +8,8 @@ import {
 import { fileNameFor } from './file-name.js';
 import { FileError } from './file-error.js';
 import { FigureDialog } from './figure-dialog.js';
-import { hasPartialAlpha, readImageFile, toImageData } from './image-file.js';
-import { isLarge } from './image-size.js';
+import { hasPartialAlpha, readImageFile, resizePicture, toImageData } from './image-file.js';
+import { MAX_PIXELS, enlargementOf, isLarge } from './image-size.js';
 import { LayerPanel } from './layer-panel.js';
 import { OraError, decodeOra, encodeOra, isZip } from './ora/index.js';
 import { decodeBlend, encodeBlend, isJson } from './palette/blend-file.js';
@@ -223,7 +223,9 @@ const PARTIAL_ALPHA_NOTE = '半透明の画素があります。スポイトで�
 async function decodeByBrowser(file, bytes) {
   const image = await readImageFile(file);
   try {
-    const size = isLarge(image) ? await shrinkDialog.ask(image) : image;
+    const size = isLarge(image)
+      ? await shrinkDialog.askToOpen(image, (choice) => toImageData(image, choice))
+      : image;
     if (!size) return null;
     const data = toImageData(image, size);
     const notes = [
@@ -407,6 +409,12 @@ function createImage({ width, height, fill }) {
   return true;
 }
 
+/** 大きさを選ぶ画面の見本を作る関数 */
+const resizerOf = (picture) => (choice) => resizePicture(picture, choice);
+
+const shrunkNote = (original, { width }) =>
+  (width < original.width ? `元の ${original.width}×${original.height} から縮めました。` : '');
+
 /** クリップボードの絵を、新しい絵として開く。まだ保存していない絵として扱う。 */
 async function newFromClipboard() {
   if (view.busy || saving) return;
@@ -415,12 +423,17 @@ async function newFromClipboard() {
     showMessage(problem);
     return;
   }
-  if (view.busy || saving || !confirmDiscard('破棄して、クリップボードの絵を開きますか?')) return;
+  if (view.busy || saving || isDialogOpen()) return;
+  const size = isLarge(picture)
+    ? await shrinkDialog.askToOpen(picture, resizerOf(picture), { enlargement: enlargementOf(picture) })
+    : picture;
+  if (!size || !confirmDiscard('破棄して、クリップボードの絵を開きますか?')) return;
+  const opened = resizePicture(picture, size);
   fileName = '';
   fileHandle = null;
-  editor.load(picture);
+  editor.load(opened);
   savedRevision = null;
-  showMessage(`クリップボードの絵 (${picture.width}×${picture.height}) を開きました。${problem}`);
+  showMessage(`クリップボードの絵 (${opened.width}×${opened.height}) を開きました。${shrunkNote(picture, opened)}${problem}`);
 }
 
 $('#new-from-clipboard').addEventListener('click', () => {
@@ -480,6 +493,7 @@ function updateEditButtons() {
   $('#redo').disabled = !editor.canRedo;
   for (const id of ['deselect', 'invert', 'cut', 'copy', 'delete', 'fill', 'outline', 'expand', 'shrink', 'border', 'export-selection']) $(`#${id}`).disabled = !editor.selection;
   $('#exchange').disabled = !editor.selection?.floating;
+  $('#resize-selected').disabled = !editor.selection;
 }
 
 $('#undo').addEventListener('click', undo);
@@ -639,9 +653,26 @@ function cut() {
 const NO_PICTURE = 'クリップボードに、貼り付けられる絵がありません。';
 const CANNOT_READ = 'ブラウザの制限か設定で、クリップボードを読めませんでした。';
 
-/** クリップボードから届いた PNG を絵にする。ここでコピーした絵が戻ってきたのなら、色のずれない元の絵にする。 */
+/** クリップボードから受け取る画素数の上限。6K や 8K の画面を写した絵も、縮めて使えるようにする */
+const MAX_CLIPBOARD_PIXELS = 8192 * 4320;
+
+async function decodePicture(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (isPng(bytes)) return (await decodePng(bytes, { maxPixels: MAX_CLIPBOARD_PIXELS })).image;
+  const image = await readImageFile(blob);
+  try {
+    if (image.width * image.height > MAX_PIXELS) {
+      throw new FileError('クリップボードの画像が大きすぎます。ファイルにして「開く」で開くと、縮めて使えます。');
+    }
+    return toImageData(image, image);
+  } finally {
+    image.close();
+  }
+}
+
+/** クリップボードから届いた画像を絵にする。ここでコピーした絵が戻ってきたのなら、色のずれない元の絵にする。 */
 async function toPicture(blob) {
-  const { image } = await decodePng(new Uint8Array(await blob.arrayBuffer()));
+  const image = await decodePicture(blob);
   const { copied } = editor;
   if (copied && isSamePicture(copied, image)) return copied;
   const picture = new Bitmap(image.width, image.height);
@@ -660,7 +691,7 @@ async function readClipboard() {
     try {
       return { picture: await toPicture(picture), problem: '' };
     } catch (error) {
-      if (!(error instanceof PngError)) throw error;
+      if (!(error instanceof PngError || error instanceof FileError)) throw error;
       return { picture: null, problem: error.message };
     }
   }
@@ -672,29 +703,32 @@ async function readClipboard() {
   };
 }
 
-/** @param {Bitmap} picture 貼る絵。ここでコピーした絵と同じなら、コピーした位置に貼る */
-function pastePicture(picture) {
-  if (view.busy || !canEdit()) return;
-  const { copied } = editor;
+/**
+ * 今の画像より大きい絵は、大きさを尋ねてから貼る。
+ * @param {Bitmap} original 貼る絵。ここでコピーした絵と同じなら、コピーした位置に貼る
+ */
+async function pastePicture(original) {
+  if (view.busy || isDialogOpen() || !canEdit()) return;
+  const { bitmap, copied } = editor;
+  const isLarger = original.width > bitmap.width || original.height > bitmap.height;
+  const size = isLarger ? await shrinkDialog.askToPaste(original, bitmap, resizerOf(original)) : original;
+  if (!size) return;
+  const picture = resizePicture(original, size);
   const isOurs = copied !== null && isSamePicture(copied, picture);
   selectTool('select');
   // 貼った絵をすぐに動かせるようにする
   setCombineMode('new');
   editor.paste(view.visibleRect, isOurs ? null : picture);
   const { width, height } = picture;
-  const { bitmap } = editor;
-  if (width > bitmap.width || height > bitmap.height) {
-    showMessage(`貼り付けた絵 (${width}×${height}) は、画像より大きいのではみ出しています。全部を使うには、「新規」の「クリップボードの絵から作る」で開きます。`);
-  } else {
-    showMessage(isOurs ? '' : `${width}×${height} の絵を貼り付けました。`);
-  }
+  if (editor.hidesFloating) showMessage(OVERFLOWING);
+  else showMessage(isOurs ? '' : `${width}×${height} の絵を貼り付けました。${shrunkNote(original, picture)}`);
 }
 
 /** 貼り付けのボタン */
 async function paste() {
   if (view.busy) return;
   const { picture, problem } = await readClipboard();
-  if (picture) pastePicture(picture);
+  if (picture) await pastePicture(picture);
   if (problem) showMessage(picture ? problem : `${problem}${problem === CANNOT_READ ? 'Ctrl / ⌘ + V のキーなら貼り付けられます。' : ''}`);
 }
 
@@ -716,7 +750,7 @@ document.addEventListener('paste', async (event) => {
   const file = copiedLast ? null : pictureFrom(event.clipboardData);
   try {
     const picture = file ? await toPicture(file) : editor.copied;
-    if (picture) pastePicture(picture);
+    if (picture) await pastePicture(picture);
     else showMessage(NO_PICTURE);
   } catch (error) {
     showFileError(error);
@@ -761,6 +795,20 @@ function exchange() {
   showMessage(exchanged ? '下の絵と入れ替えました。' : '入れ替えは、動かした絵か貼り付けた絵を選んでいるときに使えます。');
 }
 
+/** 選んだ絵だけの大きさを変える。 */
+async function resizeSelected() {
+  if (view.busy || !canEdit()) return;
+  const picture = editor.selectedPicture;
+  if (!picture) return;
+  const size = await shrinkDialog.askToResize(picture, editor.bitmap, resizerOf(picture));
+  if (!size || (size.width === picture.width && size.height === picture.height)) return;
+  editor.resizeSelected(resizePicture(picture, size));
+  // 大きさを変えた絵をすぐに動かせるようにする
+  selectTool('select');
+  setCombineMode('new');
+  showMessage(editor.hidesFloating ? OVERFLOWING : `選んだ絵を ${size.width}×${size.height} にしました。`);
+}
+
 // 全消去
 function eraseAll() {
   if (view.busy || !editor.eraseAll()) return;
@@ -768,7 +816,7 @@ function eraseAll() {
   showMessage(`${editor.selection ? '選んだ所' : all}を消しました。「取り消し」で戻せます。`);
 }
 
-for (const [id, action] of [['exchange', exchange], ['erase-all', eraseAll]]) {
+for (const [id, action] of [['resize-selected', resizeSelected], ['exchange', exchange], ['erase-all', eraseAll]]) {
   $(`#${id}`).addEventListener('click', () => {
     $('#edit-menu').open = false;
     document.activeElement.blur();

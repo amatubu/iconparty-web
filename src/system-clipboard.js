@@ -1,4 +1,4 @@
-// パソコンやタブレットのクリップボードとの、絵のやりとり。形式は PNG だけを使う。
+// パソコンやタブレットのクリップボードとの、絵のやりとり。渡す形式は PNG。受け取る形式は、あれば PNG、なければブラウザが読めるもの。
 // 読み書きできるのは、https か localhost で開いたページだけ (ブラウザの決まり)。
 
 const PNG = 'image/png';
@@ -24,7 +24,10 @@ export async function writePicture(png) {
  * @param {DataTransfer} data
  * @returns {File | null}
  */
-export const pictureFrom = (data) => [...data.files].find(({ type }) => type === PNG) ?? null;
+export function pictureFrom(data) {
+  const pictures = [...data.files].filter(({ type }) => type.startsWith('image/'));
+  return pictures.find(({ type }) => type === PNG) ?? pictures[0] ?? null;
+}
 
 /**
  * ボタンで貼り付けるときに、クリップボードの絵を読む。ブラウザが許可を求めることがある。

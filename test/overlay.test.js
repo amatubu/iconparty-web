@@ -152,3 +152,31 @@ test('ブラウザを通って色が少しずれた絵を、同じ絵と見分�
   assert.equal(isSamePicture(solid(200), solid(223)), false);
   assert.equal(isSamePicture(new Bitmap(1, 2), new Bitmap(2, 1)), false);
 });
+
+test('続けて貼ったほかのアプリの絵は少しずらし、コピーした絵は替えない', () => {
+  const editor = new Editor(20, 20);
+  const visible = { left: 0, top: 0, width: 20, height: 20 };
+  editor.selectAll();
+  editor.copySelection();
+  const picture = new Bitmap(4, 4, { r: 1, g: 2, b: 3 });
+  for (const left of [8, 11, 14]) {
+    editor.paste(visible, picture);
+    assert.equal(editor.selection.left, left);
+  }
+  assert.equal(editor.copied.width, 20);
+});
+
+test('選んだ絵の大きさを変えると、中心を保って浮き、選んだ形も変わる。1 回で取り消せる', () => {
+  const editor = new Editor();
+  editor.load(bitmapOf(4, [RED, BLACK, RED, RED, RED, RED, RED, RED]));
+  editor.selectShape = 'color';
+  editor.begin({ x: 1, y: 0 }, { tool: 'select' }).end();
+  const { selectedPicture } = editor;
+  assert.deepEqual([...selectedPicture.pixels], [BLACK]);
+  const before = pixelsOf(editor);
+  editor.resizeSelected(new Bitmap(2, 2, { r: 0, g: 0, b: 0 }));
+  assert.deepEqual(pixelsOf(editor), [BLACK, BLACK, RED, RED, RED, RED, RED, RED]);
+  assert.equal(editor.hidesFloating, true);
+  editor.undo();
+  assert.deepEqual(pixelsOf(editor), before);
+});

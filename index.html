@@ -55,6 +55,7 @@
             <label><input type="checkbox" id="blends"><span>ブレンド<small>下の絵と半分ずつ混ぜる</small></span><kbd>Shift+B</kbd></label>
           </div>
           <hr>
+          <button type="button" id="resize-selected" title="選んだ絵だけを、拡大か縮小する">選んだ絵の大きさ…</button>
           <button type="button" id="exchange" title="選んだ絵の下に隠れた絵を浮かせて、選んだ絵をその下に置く">下の絵と入れ替え<kbd>X</kbd></button>
           <hr>
           <button type="button" id="erase-all" title="マウスでは、消しゴムのダブルクリックでも使えます"><span>全消去<small>選んでいれば、その中だけ</small></span></button>
@@ -474,12 +475,24 @@
 
     <dialog id="shrink-dialog" aria-labelledby="shrink-title">
       <form method="dialog">
-        <h2 id="shrink-title">大きい画像を開く</h2>
-        <p>元の大きさは <span class="original-size"></span> ドットです。大きいままだと、描くのが遅くなることがあります。</p>
-        <label>開く大きさ <select></select></label>
+        <h2 id="shrink-title"></h2>
+        <p>元の大きさは <span class="original-size"></span> ドットです。<span class="note"></span></p>
+        <label>大きさ <select name="preset"></select></label>
+        <div class="size-fields">
+          <label>幅 <input type="number" name="width" min="1" step="1" inputmode="numeric" required></label>
+          <span>×</span>
+          <label>高さ <input type="number" name="height" min="1" step="1" inputmode="numeric" required></label>
+          <span>ドット</span>
+        </div>
+        <label class="keeps-ratio"><input type="checkbox" name="ratio" checked>縦横の比を保つ</label>
+        <div class="shrink-methods" role="radiogroup" aria-label="縮め方">
+          <label><input type="radio" name="method" value="smooth"><span>なめらかに縮める<small>色を混ぜる。写真や画面の絵に向く</small></span></label>
+          <label><input type="radio" name="method" value="dots"><span>ドットのまま縮める<small>色を混ぜない。ドット絵に向く</small></span></label>
+        </div>
+        <div class="size-sample-box"><canvas class="size-sample" aria-label="縮めた絵の見本"></canvas></div>
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
-          <button type="submit" value="open">開く</button>
+          <button type="submit" value="ok"></button>
         </div>
       </form>
     </dialog>

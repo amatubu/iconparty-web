@@ -712,14 +712,12 @@ export class Editor extends EventTarget {
    */
   paste(visible, picture = null) {
     if ((!this.#clipboard && !picture) || !this.#canEdit()) return;
-    if (picture) {
-      const { width, height, pixels } = picture;
-      // 見えている範囲と重ならない位置にして、中央に置く
-      this.#clipboard = { left: -width, top: -height, width, height, mask: null, pixels };
-    }
-    const { width, height, mask, pixels } = this.#clipboard;
-    let { left, top } = this.#clipboard;
+    const { width, height, pixels, mask = null } = picture ?? this.#clipboard;
     const current = this.selection;
+    const isSameSize = current?.width === width && current.height === height;
+    // ほかのアプリの絵には位置がない。続けて貼ったときは、前に貼った絵からずらし、そうでなければ中央に置く
+    const unplaced = isSameSize && current.floating ? current : { left: -width, top: -height };
+    let { left, top } = picture ? unplaced : this.#clipboard;
     if (current?.left === left && current.top === top && current.width === width && current.height === height) {
       left += PASTE_OFFSET;
       top += PASTE_OFFSET;
@@ -732,8 +730,43 @@ export class Editor extends EventTarget {
     this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height, mask });
     // 続けて貼ると、さらにずれていくようにする
     ({ left, top } = this.selection);
-    this.#clipboard = { left, top, width, height, mask, pixels };
+    if (!picture) this.#clipboard = { left, top, width, height, mask, pixels };
     transaction.commit();
+  }
+
+  /** 選んだ絵。矩形の中でも、選んでいない所は透明にする。なければ null @returns {Bitmap | null} */
+  get selectedPicture() {
+    if (!this.selection) return null;
+    const { width, height } = this.selection;
+    const bitmap = new Bitmap(width, height);
+    bitmap.pixels.set(this.#selectedPixels());
+    return bitmap;
+  }
+
+  /**
+   * 選んだ絵を、大きさを変えた絵に替える。中心は動かさず、選んだまま浮かせる。
+   * @param {Bitmap} resized selectedPicture の大きさを変えたもの
+   * @returns {boolean} 替えたかどうか
+   */
+  resizeSelected(resized) {
+    if (!this.selection || !this.#canEdit()) return false;
+    const { left, top, width, height, mask } = this.selection;
+    const shape = mask && scaleImage({ width, height, pixels: mask }, resized);
+    // なめらかに縮めると、選んだ形のすぐ外にも色がにじむので、そこも選ぶ
+    const selected = shape && Uint8Array.from(
+      shape.pixels, (inside, i) => (inside || alphaOf(resized.pixels[i]) !== 0 ? 1 : 0),
+    );
+    const transaction = this.#transaction();
+    this.#transformSelected(() => ({
+      left: left + Math.floor((width - resized.width) / 2),
+      top: top + Math.floor((height - resized.height) / 2),
+      width: resized.width,
+      height: resized.height,
+      mask: selected?.includes(0) ? selected : null,
+      pixels: resized.pixels,
+    }));
+    transaction.commit();
+    return true;
   }
 
   /**
