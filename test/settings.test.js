@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadSettings, saveSettings } from '../src/settings.js';
 
-const DEFAULTS = { gridDots: false, gridGuide: 16 };
+const DEFAULTS = {
+  gridDots: false,
+  gridGuide: 16,
+  zoom: null,
+  pencil: { width: 1, height: 1 },
+  eraser: { width: 2, height: 2 },
+  fore: { r: 0, g: 0, b: 0 },
+  back: { r: 255, g: 255, b: 255 },
+};
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -12,13 +20,24 @@ function memoryStorage(initial = null) {
 test('保存した設定を読み戻す', () => {
   const storage = memoryStorage();
   assert.deepEqual(loadSettings(storage), DEFAULTS);
-  saveSettings(storage, { gridDots: true, gridGuide: 0 });
-  assert.deepEqual(loadSettings(storage), { gridDots: true, gridGuide: 0 });
+  const settings = {
+    gridDots: true,
+    gridGuide: 0,
+    zoom: 16,
+    pencil: { width: 3, height: 1 },
+    eraser: { width: 4, height: 4 },
+    fore: { r: 1, g: 128, b: 254 },
+    back: null,
+  };
+  saveSettings(storage, settings);
+  assert.deepEqual(loadSettings(storage), settings);
 });
 
 test('壊れた設定や使えない保存先では既定値になる', () => {
   assert.deepEqual(loadSettings(memoryStorage('{')), DEFAULTS);
   assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7}')), DEFAULTS);
+  const broken = '{"zoom":3,"pencil":{"width":9},"eraser":2,"fore":"red","back":5}';
+  assert.deepEqual(loadSettings(memoryStorage(broken)), DEFAULTS);
   assert.deepEqual(loadSettings(null), DEFAULTS);
   saveSettings(null, DEFAULTS);
 });

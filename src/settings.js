@@ -1,10 +1,38 @@
+import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
+
 const STORAGE_KEY = 'iconparty.settings';
 
 /** 区切り線の間隔 (ドット数)。0 はなし */
 const GUIDES = [0, 16, 32];
-const DEFAULTS = { gridDots: false, gridGuide: 16 };
+const ZOOMS = [1, 2, 4, 8, 16];
+const PEN_SIDES = [1, 2, 3, 4];
 
-/** 前回の設定を読む。読めない値は既定値にする。storage は localStorage と同じ形のものか null。 */
+const oneOf = (values) => (value, fallback) => (values.includes(value) ? value : fallback);
+const flag = oneOf([true, false]);
+const guide = oneOf(GUIDES);
+const zoom = oneOf(ZOOMS);
+const side = oneOf(PEN_SIDES);
+
+const pen = (value, fallback) => ({
+  width: side(value?.width, fallback.width),
+  height: side(value?.height, fallback.height),
+});
+
+/** 色は '#rrggbb'、透明は null で保存する。 */
+function color(value, fallback) {
+  if (value === null) return null;
+  try {
+    return fromHex(value);
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * 前回の設定を読む。読めない値は既定値にする。
+ * zoom は最後に使った倍率で、まだなければ null。
+ * @param storage localStorage と同じ形のものか null
+ */
 export function loadSettings(storage) {
   let saved = null;
   try {
@@ -13,14 +41,21 @@ export function loadSettings(storage) {
     // 壊れているときは既定値を使う
   }
   return {
-    gridDots: typeof saved?.gridDots === 'boolean' ? saved.gridDots : DEFAULTS.gridDots,
-    gridGuide: GUIDES.includes(saved?.gridGuide) ? saved.gridGuide : DEFAULTS.gridGuide,
+    gridDots: flag(saved?.gridDots, false),
+    gridGuide: guide(saved?.gridGuide, 16),
+    zoom: zoom(saved?.zoom, null),
+    pencil: pen(saved?.pencil, { width: 1, height: 1 }),
+    eraser: pen(saved?.eraser, { width: 2, height: 2 }),
+    fore: color(saved?.fore, BLACK),
+    back: color(saved?.back, WHITE),
   };
 }
 
 export function saveSettings(storage, settings) {
+  const { fore, back } = settings;
+  const json = JSON.stringify({ ...settings, fore: fore && toHex(fore), back: back && toHex(back) });
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(settings));
+    storage?.setItem(STORAGE_KEY, json);
   } catch {
     // 保存できない環境でも、開いている間は使える
   }

@@ -4,7 +4,7 @@ import { isMouseWheel } from './wheel.js';
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 16;
 
-/** 起動したときと画像を開いたときの倍率。収まらなければ縮小する。 */
+/** まだ倍率を選んでいないときの倍率 */
 const DEFAULT_ZOOM = 8;
 /** 1 ドットごとのグリッドを出す最小の倍率 (元アプリと同じ) */
 const MIN_GRID_ZOOM = 4;
@@ -29,6 +29,7 @@ export class CanvasView extends EventTarget {
   /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
   #hover = null;
   #zoom = DEFAULT_ZOOM;
+  #preferredZoom;
   #renderRequested = false;
   #wheelDelta = 0;
   /** 直前のホイール操作。{time, isMouse, zoomedAt} */
@@ -39,8 +40,10 @@ export class CanvasView extends EventTarget {
   #pinch = null;
   #penSeen = false;
 
-  constructor(viewport, editor) {
+  /** @param {{zoom?: number | null}} options zoom は前回使った倍率 */
+  constructor(viewport, editor, { zoom = null } = {}) {
     super();
+    this.#preferredZoom = zoom;
     this.#viewport = viewport;
     this.#editor = editor;
     this.#stage = viewport.querySelector('.stage');
@@ -59,12 +62,23 @@ export class CanvasView extends EventTarget {
     viewport.addEventListener('wheel', (event) => this.#wheel(event), { passive: false });
     viewport.addEventListener('contextmenu', (event) => event.preventDefault());
 
-    this.#showNewImage();
+    if (zoom) {
+      // 前回の続きとして、収まらなくてもそのままの倍率で始める
+      this.#zoom = zoom;
+      this.#layout();
+    } else {
+      this.#showNewImage();
+    }
     this.#requestRender();
   }
 
   get zoom() {
     return this.#zoom;
+  }
+
+  /** 利用者が最後に選んだ倍率。まだなければ null。収めるための縮小では変わらない。 */
+  get preferredZoom() {
+    return this.#preferredZoom;
   }
 
   /** 操作の途中かどうか。途中で取り消しなどをすると画像と履歴がずれる。 */
@@ -85,6 +99,7 @@ export class CanvasView extends EventTarget {
     const x = (anchor.x - before.left) / this.#zoom;
     const y = (anchor.y - before.top) / this.#zoom;
     this.#zoom = zoom;
+    this.#preferredZoom = zoom;
     this.#layout();
     const after = this.#stage.getBoundingClientRect();
     this.#viewport.scrollLeft += after.left + x * zoom - anchor.x;
@@ -99,9 +114,9 @@ export class CanvasView extends EventTarget {
     this.#grid.style.setProperty('--guide', guide);
   }
 
-  /** 既定の倍率で表示し、収まらなければ収まるまで縮小する。 */
+  /** 最後に選んだ倍率か既定の倍率で表示し、収まらなければ収まるまで縮小する。 */
   #showNewImage() {
-    this.#zoom = DEFAULT_ZOOM;
+    this.#zoom = this.#preferredZoom ?? DEFAULT_ZOOM;
     this.#layout();
     while (this.#zoom > MIN_ZOOM && this.#overflows()) {
       this.#zoom /= 2;
