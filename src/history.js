@@ -105,7 +105,9 @@ export class History {
 
 function sizeOf({ rect, before, after, selection }) {
   let bytes = rect ? before.byteLength + after.byteLength : 0;
-  // 浮いた絵とその下の絵は、同じものを持つ段階が続くので、現れた段階だけで数える
+  // 浮いた絵とその下の絵は、マスクは、同じものを持つ段階が続くので、現れた段階だけで数える
+  const mask = selection.after?.mask;
+  if (mask && mask !== selection.before?.mask) bytes += mask.byteLength;
   for (const part of ['pixels', 'base']) {
     const data = selection.after?.floating?.[part];
     if (data && data !== selection.before?.floating?.[part]) bytes += data.byteLength;

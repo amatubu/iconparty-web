@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { packColor, unpackColor } from '../src/bitmap.js';
 import { Editor } from '../src/editor.js';
+import { outlinePath } from '../src/selection.js';
 
 const RED = { r: 255, g: 0, b: 0 };
 const BLACK = { r: 0, g: 0, b: 0 };
@@ -420,4 +421,102 @@ test('マスクして描くのを中止すると、浮いた絵も元に戻る',
   editor.nudge(1, 0);
   editor.nudge(-1, 0);
   assert.deepEqual(dump(editor), original);
+});
+
+/** 中央の 2×1 を除いて選ぶ */
+function ring() {
+  const editor = new Editor(4, 3);
+  run(editor, [[1, 1], [2, 1]], { tool: 'select' });
+  editor.invertSelection();
+  return editor;
+}
+
+test('反転すると選んでいない所を選び、もう一度反転すると戻る', () => {
+  const editor = ring();
+  assert.deepEqual(bounds(editor), [0, 0, 4, 3]);
+  assert.deepEqual([...editor.selection.mask], [1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1]);
+  editor.invertSelection();
+  assert.deepEqual(bounds(editor), [1, 1, 2, 1]);
+  assert.equal(editor.selection.mask, null);
+  editor.undo();
+  assert.ok(editor.selection.mask);
+  editor.selectAll();
+  editor.invertSelection();
+  assert.equal(editor.selection, null);
+});
+
+test('端に接した範囲の反転は、残りの四角になる', () => {
+  const editor = new Editor(5, 3);
+  run(editor, [[0, 0], [1, 2]], { tool: 'select' });
+  editor.invertSelection();
+  assert.deepEqual(bounds(editor), [2, 0, 3, 3]);
+  assert.equal(editor.selection.mask, null);
+});
+
+test('四角でない範囲の外には、線も塗りも出ない', () => {
+  const editor = ring();
+  run(editor, [[0, 1], [3, 1]]);
+  assert.deepEqual(dump(editor), ['....', '#..#', '....']);
+  editor.undo();
+  run(editor, [[1, 1]], { tool: 'bucket' });
+  run(editor, [[1, 1]], { tool: 'bucket', replace: true });
+  assert.deepEqual(dump(editor), ['....', '....', '....']);
+  run(editor, [[0, 0]], { tool: 'bucket' });
+  assert.deepEqual(dump(editor), ['####', '#..#', '####']);
+});
+
+test('塗りは、選んでいない所を越えて広がらない', () => {
+  const editor = new Editor(5, 1);
+  run(editor, [[2, 0], [2, 0]], { tool: 'select' });
+  assert.equal(editor.selection, null, '動かさなければ選ばない');
+  run(editor, [[2, 0], [3, 0], [2, 0]], { tool: 'select' });
+  editor.invertSelection();
+  run(editor, [[0, 0]], { tool: 'bucket' });
+  assert.deepEqual(dump(editor), ['##...']);
+});
+
+test('四角でない範囲も、移動、コピー、削除ができる', () => {
+  const editor = ring();
+  editor.colors.fore = RED;
+  run(editor, [[0, 0]], { tool: 'bucket' });
+  editor.colors.fore = BLACK;
+  // 穴の中を押すと選択をやめ、選んだ所を押すと動く
+  run(editor, [[0, 0], [0, 1]], { tool: 'select' });
+  assert.deepEqual(dump(editor), ['....', '****', '*..*']);
+  editor.copySelection();
+  editor.deleteSelection();
+  assert.deepEqual(dump(editor), ['....', '....', '....']);
+  editor.paste({ left: 0, top: 0, width: 4, height: 3 });
+  assert.deepEqual(dump(editor), ['....', '****', '*..*']);
+  // 浮いた絵の穴にも描けない
+  run(editor, [[0, 2], [3, 2]], { tool: 'pencil' });
+  assert.deepEqual(dump(editor), ['....', '****', '#..#']);
+  run(editor, [[1, 2]], { tool: 'select' });
+  assert.equal(editor.selection, null);
+
+  const other = ring();
+  run(other, [[0, 0]], { tool: 'bucket' });
+  other.colors.back = null;
+  other.deleteSelection();
+  assert.deepEqual(dump(other), ['____', '_.._', '____']);
+});
+
+test('画像からはみ出して浮いた絵を反転すると、画像の中だけを調べる', () => {
+  const editor = checkered(5, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  editor.nudge(4, 0);
+  const moved = dump(editor);
+  editor.invertSelection();
+  assert.deepEqual(bounds(editor), [0, 0, 4, 2]);
+  assert.equal(editor.selection.floating, null);
+  assert.deepEqual(dump(editor), moved);
+});
+
+test('範囲の境目は、続く所を1本の線にまとめる', () => {
+  assert.equal(outlinePath({ width: 4, height: 3, mask: null }), 'M0 0h4v3h-4z');
+  const { selection } = ring();
+  assert.equal(
+    outlinePath(selection),
+    'M0 0h4M1 1h2M1 2h2M0 3h4' + 'M0 0v3M1 1v1M3 1v1M4 0v3',
+  );
 });

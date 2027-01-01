@@ -81,6 +81,7 @@
         <div class="selection-buttons">
           <button type="button" id="select-all" title="Ctrl / ⌘ + A">全体</button>
           <button type="button" id="deselect" title="Enter か Esc">解除</button>
+          <button type="button" id="invert" title="選んだ所と選んでいない所を入れ替える (Shift + Ctrl / ⌘ + I)">選択範囲を反転</button>
           <button type="button" id="cut" title="Ctrl / ⌘ + X">切り取り</button>
           <button type="button" id="copy" title="Ctrl / ⌘ + C">コピー</button>
           <button type="button" id="paste" title="Ctrl / ⌘ + V">貼り付け</button>
@@ -94,7 +95,10 @@
       <div class="stage">
         <canvas aria-label="キャンバス"></canvas>
         <div class="grid"></div>
-        <div class="overlay"><div class="selection-frame" hidden></div><div class="pen-frame" hidden></div></div>
+        <div class="overlay">
+          <div class="selection-frame" hidden><svg preserveAspectRatio="none" aria-hidden="true"><path/><path class="dashes"/></svg></div>
+          <div class="pen-frame" hidden></div>
+        </div>
       </div>
     </main>
 

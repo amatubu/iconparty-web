@@ -1,6 +1,9 @@
 import { Bitmap, copyRect, packColor, pasteRect, unpackColor } from './bitmap.js';
-import { drawLine, fillRect, floodFill, replaceColor, stamp } from './drawing.js';
+import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
+import { invertSelection, isSelected } from './selection.js';
+
+/** @typedef {import('./selection.js').Selection} Selection */
 
 const BLACK = { r: 0, g: 0, b: 0 };
 const WHITE = { r: 255, g: 255, b: 255 };
@@ -8,13 +11,9 @@ const WHITE = { r: 255, g: 255, b: 255 };
 /** コピー元と同じ位置に貼るときに、重ならないようにずらすドット数 (元アプリの「複製」と同じ) */
 const PASTE_OFFSET = 3;
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+const TRANSPARENT = packColor(null);
 
-function rectContains(rect, { x, y }) {
-  return (
-    x >= rect.left && y >= rect.top && x < rect.left + rect.width && y < rect.top + rect.height
-  );
-}
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 function rectsOverlap(a, b) {
   return (
@@ -36,14 +35,6 @@ function axisLock(start) {
 }
 
 /**
- * 選択範囲。作ったあとは中身を変えず、変えるときは新しく作る。
- * floating は、動かしたか貼り付けて下の絵から浮いている絵で、base はその下にある画像全体の画素。
- * 浮いている間も、bitmap は重ねたあとの絵を持つ。浮いていなければ、範囲は必ず画像の中にある。
- * @typedef {{left: number, top: number, width: number, height: number,
- *   floating: {pixels: Uint32Array, base: Uint32Array} | null}} Selection
- */
-
-/**
  * 画面に依存しない編集の中心。ツールの動きは元アプリ (amatubu/iconparty) の source/Paint.c の仕様に合わせる。
  *
  * イベント:
@@ -54,7 +45,7 @@ function axisLock(start) {
 export class Editor extends EventTarget {
   #history;
   #lastPoint = null;
-  /** コピーした絵と、その位置。別の画像を開いても残す。{left, top, width, height, pixels} */
+  /** コピーした絵と、その位置。別の画像を開いても残す。{left, top, width, height, mask, pixels} */
   #clipboard = null;
   /** 矢印キーで動かした最後の段階 */
   #nudgeStep = null;
@@ -123,7 +114,13 @@ export class Editor extends EventTarget {
 
   selectAll() {
     const { width, height } = this.bitmap;
-    this.#select({ left: 0, top: 0, width, height, floating: null });
+    this.#select({ left: 0, top: 0, width, height, mask: null, floating: null });
+  }
+
+  /** 選んだ所と選んでいない所を入れ替える。浮いている絵はその場所に固定する。 */
+  invertSelection() {
+    if (!this.selection) return;
+    this.#select(invertSelection(this.selection, this.bitmap.width, this.bitmap.height));
   }
 
   /** 選択をやめる。浮いている絵はその場所に固定する。 */
@@ -134,17 +131,17 @@ export class Editor extends EventTarget {
   /** 選んだ絵を、あとで貼り付けるために写し取る。 */
   copySelection() {
     if (!this.selection) return;
-    const { left, top, width, height } = this.selection;
-    this.#clipboard = { left, top, width, height, pixels: this.#selectedPixels() };
+    const { left, top, width, height, mask } = this.selection;
+    this.#clipboard = { left, top, width, height, mask, pixels: this.#selectedPixels() };
   }
 
   /** 選んだ絵を消す。浮いていれば下の絵に戻し、浮いていなければ背景色で塗る。 */
   deleteSelection() {
     if (!this.selection) return;
     const transaction = this.#transaction();
-    const { left, top, width, height, floating } = this.selection;
+    const { floating } = this.selection;
     if (floating) this.bitmap.pixels.set(floating.base);
-    else fillRect(this.bitmap, left, top, width, height, packColor(this.colors.back));
+    else this.#clearSelected();
     this.selection = null;
     transaction.commit();
   }
@@ -156,7 +153,7 @@ export class Editor extends EventTarget {
    */
   paste(visible) {
     if (!this.#clipboard) return;
-    const { width, height, pixels } = this.#clipboard;
+    const { width, height, mask, pixels } = this.#clipboard;
     let { left, top } = this.#clipboard;
     const current = this.selection;
     if (current?.left === left && current.top === top && current.width === width && current.height === height) {
@@ -168,10 +165,10 @@ export class Editor extends EventTarget {
       top = Math.floor(visible.top + (visible.height - height) / 2);
     }
     const transaction = this.#transaction();
-    this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height });
+    this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height, mask });
     // 続けて貼ると、さらにずれていくようにする
     ({ left, top } = this.selection);
-    this.#clipboard = { left, top, width, height, pixels };
+    this.#clipboard = { left, top, width, height, mask, pixels };
     transaction.commit();
   }
 
@@ -181,12 +178,12 @@ export class Editor extends EventTarget {
    */
   nudge(dx, dy, { merge = false } = {}) {
     if (!this.selection) return;
-    const { left, top, width, height } = this.selection;
+    const { left, top } = this.selection;
     if (merge && this.#nudgeStep && this.#nudgeStep === this.#history.lastStep) {
       this.selection = this.#history.undo().selection.before;
     }
     const transaction = this.#transaction();
-    this.#float(this.#lift(), { left: left + dx, top: top + dy, width, height });
+    this.#float(this.#lift(), { ...this.selection, left: left + dx, top: top + dy });
     transaction.commit();
     this.#nudgeStep = this.#history.lastStep;
   }
@@ -205,7 +202,7 @@ export class Editor extends EventTarget {
   ) {
     switch (tool) {
       case 'select':
-        return this.selection && rectContains(this.selection, point)
+        return this.selection && isSelected(this.selection, point)
           ? this.#beginMove(point, constrain, duplicate)
           : this.#beginMarquee(point);
       case 'eyedropper':
@@ -244,27 +241,40 @@ export class Editor extends EventTarget {
     transaction.commit();
   }
 
+  /** 選んだ絵の画素。矩形の中でも、選んでいない所は透明にする。 */
   #selectedPixels() {
-    const { selection } = this;
-    return selection.floating?.pixels ?? copyRect(this.bitmap.pixels, this.bitmap.width, selection);
+    const { floating, mask } = this.selection;
+    if (floating) return floating.pixels;
+    const pixels = copyRect(this.bitmap.pixels, this.bitmap.width, this.selection);
+    return mask ? pixels.map((pixel, i) => (mask[i] ? pixel : TRANSPARENT)) : pixels;
+  }
+
+  /** 選んだ所を背景色で塗る。浮いていないときに使う。 */
+  #clearSelected() {
+    const { mask } = this.selection;
+    const back = packColor(this.colors.back);
+    const pixels = copyRect(this.bitmap.pixels, this.bitmap.width, this.selection);
+    const cleared = pixels.map((pixel, i) => (mask === null || mask[i] ? back : pixel));
+    pasteRect(this.bitmap.pixels, this.bitmap.width, this.selection, cleared);
   }
 
   /** 選んだ絵を浮かせる。元の場所は背景色で塗るが、duplicate なら今の絵のまま残す。 */
   #lift(duplicate = false) {
-    const { left, top, width, height, floating } = this.selection;
+    const { floating } = this.selection;
     if (floating && !duplicate) return floating;
     const pixels = this.#selectedPixels();
-    if (!duplicate) fillRect(this.bitmap, left, top, width, height, packColor(this.colors.back));
+    if (!duplicate) this.#clearSelected();
     return { pixels, base: this.bitmap.pixels.slice() };
   }
 
-  /** 浮いた絵を rect の位置に重ねる。見失わないように、画像の中に 1 ドットは残す。 */
-  #float(floating, { left, top, width, height }) {
+  /** 浮いた絵を、選択範囲と同じ形の area の位置に重ねる。矩形の 1 ドットは画像の中に残す。 */
+  #float(floating, { left, top, width, height, mask }) {
     this.selection = {
       left: clamp(left, 1 - width, this.bitmap.width - 1),
       top: clamp(top, 1 - height, this.bitmap.height - 1),
       width,
       height,
+      mask,
       floating,
     };
     this.bitmap.pixels.set(floating.base);
@@ -277,7 +287,7 @@ export class Editor extends EventTarget {
     const top = Math.max(Math.min(a.y, b.y), 0);
     const width = Math.min(Math.max(a.x, b.x) + 1, this.bitmap.width) - left;
     const height = Math.min(Math.max(a.y, b.y) + 1, this.bitmap.height) - top;
-    return width > 0 && height > 0 ? { left, top, width, height, floating: null } : null;
+    return width > 0 && height > 0 ? { left, top, width, height, mask: null, floating: null } : null;
   }
 
   /** 囲んで選ぶ。動かさずに離すと、選択をやめるだけになる。 */
@@ -319,6 +329,7 @@ export class Editor extends EventTarget {
         // 全体を選ぶと外側を押せないので、中を押すだけで選択をやめる
         const { width, height } = this.bitmap;
         const coversAll =
+          origin.mask === null &&
           origin.left <= 0 && origin.top <= 0 &&
           origin.left + origin.width >= width && origin.top + origin.height >= height;
         if (!floating && coversAll) this.selection = null;
@@ -331,27 +342,37 @@ export class Editor extends EventTarget {
   /**
    * 描く先を決める。マスクが有効なら選んだ絵だけの画像に描くので、範囲の外には塗りも広がらない。
    * 浮いた絵に描くと、そのあと動かしても一緒に動く。
-   * @returns {{bitmap: Bitmap, left: number, top: number, show: () => void, finish: () => void}}
-   *   left と top は描く先の左上。描いたら show で画面の絵に反映し、確定の前に finish を呼ぶ
+   * @returns {{bitmap: Bitmap, left: number, top: number, mask: Uint8Array | null,
+   *   accepts: (point: {x: number, y: number}) => boolean, show: () => void, finish: () => void}}
+   *   left と top は描く先の左上。accepts は画像の点に描けるかどうか。描いたら show で画面の絵に反映し、確定の前に finish を呼ぶ
    */
   #paintTarget() {
     const origin = this.selection;
     if (!origin || !this.masksToSelection) {
       this.selection = null;
-      return { bitmap: this.bitmap, left: 0, top: 0, show() {}, finish() {} };
+      return {
+        bitmap: this.bitmap, left: 0, top: 0, mask: null, accepts: () => true, show() {}, finish() {},
+      };
     }
-    const { left, top, width, height, floating } = origin;
-    const original = this.#selectedPixels();
+    const { left, top, width, height, mask, floating } = origin;
+    const original =
+      floating?.pixels ?? copyRect(this.bitmap.pixels, this.bitmap.width, origin);
     const bitmap = new Bitmap(width, height);
     bitmap.pixels.set(original);
-    const show = floating
-      ? () => this.#float({ pixels: bitmap.pixels, base: floating.base }, origin)
-      : () => pasteRect(this.bitmap.pixels, this.bitmap.width, origin, bitmap.pixels);
+    const show = () => {
+      // 矩形の中でも、選んでいない所は描く前に戻す
+      mask?.forEach((selected, i) => {
+        if (!selected) bitmap.pixels[i] = original[i];
+      });
+      if (floating) this.#float({ pixels: bitmap.pixels, base: floating.base }, origin);
+      else pasteRect(this.bitmap.pixels, this.bitmap.width, origin, bitmap.pixels);
+    };
     const finish = () => {
       // 何も変わらなければ、取り消しの段階を作らない
       if (bitmap.pixels.every((pixel, i) => pixel === original[i])) this.selection = origin;
     };
-    return { bitmap, left, top, show, finish };
+    const accepts = (point) => isSelected(origin, point);
+    return { bitmap, left, top, mask, accepts, show, finish };
   }
 
   #strokeColor(point, tool) {
@@ -409,9 +430,10 @@ export class Editor extends EventTarget {
     const target = this.#paintTarget();
     const [targetX, targetY] = [x - target.left, y - target.top];
     // 浮いた絵は画像の外にも続くので、押した点が画像の中にあることも確かめる
-    if (this.bitmap.contains(x, y) && target.bitmap.contains(targetX, targetY)) {
-      const fill = replace ? replaceColor : floodFill;
-      fill(target.bitmap, targetX, targetY, packColor(this.colors.fore));
+    if (this.bitmap.contains(x, y) && target.accepts({ x, y })) {
+      const pixel = packColor(this.colors.fore);
+      if (replace) replaceColor(target.bitmap, targetX, targetY, pixel);
+      else floodFill(target.bitmap, targetX, targetY, pixel, target.mask);
       target.show();
       this.#changed();
     }
