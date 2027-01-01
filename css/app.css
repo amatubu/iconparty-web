@@ -178,6 +178,49 @@ fieldset {
   outline-offset: 2px;
 }
 
+/* 選び方のアイコンを 1 列に並べる */
+.select-shapes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.sidebar .select-shapes label {
+  justify-content: center;
+  cursor: pointer;
+}
+
+.select-shapes label + label {
+  border-left: 1px solid #8a9099;
+}
+
+.select-shapes label:has(:checked) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.select-shapes label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.select-shapes input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.select-shapes svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
 .selection-buttons {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

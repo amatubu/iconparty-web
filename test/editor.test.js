@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { packColor, unpackColor } from '../src/bitmap.js';
 import { Editor } from '../src/editor.js';
-import { outlinePath } from '../src/selection.js';
+import { isSelected, outlinePath } from '../src/selection.js';
 
 const RED = { r: 255, g: 0, b: 0 };
 const BLACK = { r: 0, g: 0, b: 0 };
@@ -519,4 +519,65 @@ test('範囲の境目は、続く所を1本の線にまとめる', () => {
     outlinePath(selection),
     'M0 0h4M1 1h2M1 2h2M0 3h4' + 'M0 0v3M1 1v1M3 1v1M4 0v3',
   );
+});
+
+/** 選んだ所を # 、そのほかを . で表す */
+function dumpSelection({ bitmap, selection }) {
+  return Array.from({ length: bitmap.height }, (_, y) =>
+    Array.from({ length: bitmap.width }, (_, x) =>
+      selection && isSelected(selection, { x, y }) ? '#' : '.').join(''),
+  );
+}
+
+test('楕円は囲んだ矩形に内接し、画像の外は切り捨てる', () => {
+  const editor = new Editor(6, 5);
+  editor.tool = 'select';
+  editor.selectShape = 'ellipse';
+  run(editor, [[0, 0], [4, 4]]);
+  assert.deepEqual(dumpSelection(editor), ['.###..', '#####.', '#####.', '#####.', '.###..']);
+  editor.deselect();
+  run(editor, [[-2, 0], [2, 4]]);
+  assert.deepEqual(dumpSelection(editor), ['##....', '###...', '###...', '###...', '##....']);
+  assert.deepEqual(bounds(editor), [0, 0, 3, 5]);
+});
+
+test('なげなわは、終わりと始めを結んで、線の上と内側を選ぶ', () => {
+  const editor = new Editor(7, 5);
+  editor.tool = 'select';
+  editor.selectShape = 'lasso';
+  run(editor, [[1, 0], [5, 0], [5, 4]]);
+  assert.deepEqual(dumpSelection(editor), ['.#####.', '..####.', '...###.', '....##.', '.....#.']);
+  assert.equal(editor.lassoPoints, null);
+  run(editor, [[0, 4]]);
+  assert.equal(editor.selection, null, '動かさなければ、選択をやめるだけになる');
+  run(editor, [[-2, 1], [1, 1], [1, 3], [-2, 3]]);
+  assert.deepEqual(bounds(editor), [0, 1, 2, 3]);
+  const gesture = editor.begin({ x: 6, y: 0 });
+  gesture.move({ x: 6, y: 4 });
+  gesture.cancel();
+  assert.equal(editor.lassoPoints, null);
+  assert.deepEqual(bounds(editor), [0, 1, 2, 3]);
+});
+
+test('同じ色は、つながった所だけか、離れた所も選ぶ', () => {
+  const editor = new Editor(5, 2);
+  for (const point of [[0, 0], [0, 1], [1, 1], [3, 0]]) run(editor, [point]);
+  editor.tool = 'select';
+  editor.selectShape = 'color';
+  run(editor, [[0, 0]]);
+  assert.deepEqual(dumpSelection(editor), ['#....', '##...']);
+  editor.replaceMode = true;
+  run(editor, [[3, 0]]);
+  assert.deepEqual(dumpSelection(editor), ['...#.', '.....'], 'バケツの設定には影響されない');
+  run(editor, [[3, 0]], { replace: true });
+  assert.deepEqual(dumpSelection(editor), ['#..#.', '##...'], '選んだ所の中でも選び直せる');
+  editor.undo();
+  assert.deepEqual(dumpSelection(editor), ['...#.', '.....']);
+  run(editor, [[3, 0]]);
+  editor.undo();
+  assert.deepEqual(dumpSelection(editor), ['#....', '##...'], '同じ所を選び直しても段階にならない');
+  run(editor, [[0, 0], [2, 0]]);
+  assert.deepEqual(dump(editor), ['..##.', '..##.'], '中からドラッグすると動く');
+  run(editor, [[-1, 0]]);
+  assert.equal(editor.selection, null);
 });

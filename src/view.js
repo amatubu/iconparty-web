@@ -169,7 +169,16 @@ export class CanvasView extends EventTarget {
 
   /** 選択範囲を枠で示す。 */
   #updateSelectionFrame() {
-    const { selection } = this.#editor;
+    const { selection, lassoPoints, bitmap } = this.#editor;
+    if (lassoPoints) {
+      const { width, height } = bitmap;
+      this.#selectionFrame.hidden = false;
+      this.#placeFrame(this.#selectionFrame, { left: 0, top: 0, width, height });
+      const line = lassoPoints.map(({ x, y }) => `${x + 0.5} ${y + 0.5}`).join('L');
+      this.#drawOutline(width, height, `M${line}`);
+      this.#outlined = null;
+      return;
+    }
     this.#selectionFrame.hidden = !selection;
     if (!selection) return;
     this.#placeFrame(this.#selectionFrame, selection);
@@ -177,8 +186,11 @@ export class CanvasView extends EventTarget {
     const last = this.#outlined;
     this.#outlined = selection;
     if (last?.mask === mask && last.width === width && last.height === height) return;
+    this.#drawOutline(width, height, outlinePath(selection));
+  }
+
+  #drawOutline(width, height, path) {
     this.#selectionFrame.firstElementChild.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    const path = outlinePath(selection);
     for (const line of this.#selectionFrame.querySelectorAll('path')) line.setAttribute('d', path);
   }
 
@@ -304,7 +316,7 @@ export class CanvasView extends EventTarget {
     const gesture = this.#editor.begin(this.#toImage(event), {
       tool,
       constrain: event.shiftKey,
-      replace: this.#editor.replaceMode || command,
+      replace: command || undefined,
       duplicate: event.altKey,
     });
     return {
