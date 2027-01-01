@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IconParty の使い方</title>
+    <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="stylesheet" href="manual.css">
+  </head>
+  <body>
+    <header class="page-header">
+      <img src="../assets/redrawn/ip.png" alt="" width="50" height="52">
+      <p>IconParty の使い方</p>
+      <a class="open-app" href="../">IconParty を開く</a>
+    </header>
+    <div class="layout">
+      <nav class="contents" aria-label="目次">
+        <ol>
+          <li><a href="#first">はじめてのドット絵</a></li>
+          <li><a href="#screen">画面の見かた</a></li>
+          <li class="planned">描く</li>
+          <li class="planned">色を選ぶ</li>
+          <li class="planned">選ぶ、動かす</li>
+          <li class="planned">レイヤー</li>
+          <li class="planned">文字と効果</li>
+          <li class="planned">開く、保存する</li>
+          <li class="planned">キーの一覧</li>
+          <li class="planned">ブラウザとタブレット</li>
+        </ol>
+        <ul>
+          <li class="planned">オリジナルとの違い</li>
+          <li class="planned">30年の歩み</li>
+        </ul>
+      </nav>
+
+      <main>
+        <h1>IconParty の使い方</h1>
+        <p>IconParty は、ドット絵を描くための道具です。ブラウザで開けば、すぐに描き始められます。パソコンとタブレットで使えます。</p>
+
+        <h2 id="first">1. はじめてのドット絵</h2>
+        <p>16×16 ドットのりんごを描いて、保存するまでをたどります。鉛筆、バケツ、パレットの使い方がひととおり分かります。</p>
+
+        <h3>新しい絵を作る</h3>
+        <ol>
+          <li>上の「新規」を押し、「16×16」を選びます。</li>
+          <li>「背景」を「透明」にして、「作成」を押します。</li>
+          <li>小さくて描きにくいので、上の倍率を「1600%」にします。</li>
+          <li>「RGBとグレー」の右上にある市松模様のマスを、右クリックします。背景色が透明になります。タブレットでは「背景色」を押してからマスを押し、そのあと「前景色」を押して戻します。</li>
+        </ol>
+        <figure>
+          <img class="framed" src="images/new-dialog.png" alt="新規作成の画面。大きさは16×16、背景は透明" width="400">
+        </figure>
+        <p class="note">消した所は背景色になります。背景色は初めは白なので、透明な絵を描くときは、先に透明にしておきます。</p>
+
+        <h3>輪郭を描いて、塗る</h3>
+        <ol>
+          <li>左の「鉛筆」で、黒い輪郭を描きます。バケツで塗るために、すき間を空けずに囲みます。</li>
+          <li>下のパレットで赤を選び、左の「バケツ」に替えて、輪郭の中を押します。</li>
+          <li>緑を選び、「鉛筆」に戻して葉を描きます。</li>
+          <li>影は暗い赤で、光は白で描き足します。暗い赤の選び方は、次に説明します。</li>
+        </ol>
+        <div class="steps">
+          <figure>
+            <img src="images/apple-1-outline.png" alt="黒い輪郭だけのりんご">
+            <figcaption>輪郭を描く</figcaption>
+          </figure>
+          <figure>
+            <img src="images/apple-2-fill.png" alt="赤く塗って、緑の葉を付けたりんご">
+            <figcaption>塗って、葉を付ける</figcaption>
+          </figure>
+          <figure>
+            <img src="images/apple-3-shade.png" alt="影と光を描き足したりんご">
+            <figcaption>影と光を足す</figcaption>
+          </figure>
+        </div>
+        <h4>まちがえたとき</h4>
+        <p>描いた色のまま、同じドットをもう一度押すと消えます。鉛筆は、押した所が前景色と同じ色なら、消しゴムの代わりになるからです。上の「取り消し」で、何段階でも戻すこともできます。</p>
+
+        <h3>少しだけ暗い色を選ぶ</h3>
+        <p>赤を選ぶと、左下のブレンドパレットに、その赤をもとにした色が並びます。上の段は、真ん中が今の色で、左ほど明るく、右ほど暗くなります。影の色には、右端の色が使えます。</p>
+        <figure>
+          <img class="framed" src="images/blend.png" alt="前景色の見本とブレンドパレット。上の段に明るい赤から暗い赤までの5色が並ぶ" width="308">
+          <figcaption>影の色を選んだところ。選んだ色が、上の段の真ん中に来ます。</figcaption>
+        </figure>
+        <p>光の白は、216色のパレットの左上にあります。</p>
+
+        <h3>できあがりを見て、保存する</h3>
+        <p>右上の小窓には、いつも実際の大きさで絵が出ています。拡大した絵ではよく見えても、小さくすると分かりにくいことがあるので、ときどき確かめながら描きます。</p>
+        <div class="results">
+          <figure>
+            <img class="dots" src="images/apple.png" alt="できあがったりんご。実際の大きさ" width="16" height="16">
+            <figcaption>100%</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/apple.png" alt="できあがったりんご。4倍" width="64" height="64">
+            <figcaption>400%</figcaption>
+          </figure>
+        </div>
+        <p>上の「保存」を押すと、PNG の画像になります。Chrome と Edge では保存先を選べて、次からは同じファイルに上書きします。Safari と Firefox では、保存するたびにダウンロードになります。</p>
+
+        <h2 id="screen">2. 画面の見かた</h2>
+        <figure>
+          <img class="framed" src="images/screen.png" alt="IconParty の画面。各部に1から7の番号が付いている">
+        </figure>
+        <dl class="parts">
+          <dt>1</dt>
+          <dd><strong>上のバー</strong> 左から、ファイルの出し入れ、画像サイズ、取り消し、倍率、「編集」「文字」「効果」「表示」が並びます。右の「?」で、このマニュアルが開きます。</dd>
+          <dt>2</dt>
+          <dd><strong>ツール</strong> 鉛筆、消しゴム、スポイト、バケツ、選択の5つです。名前の横の文字は、切り替えに使うキーです。</dd>
+          <dt>3</dt>
+          <dd><strong>ツールの設定</strong> 選んだツールに合わせて、中身が替わります。鉛筆なら大きさと線の形、バケツなら模様、選択なら選び方が出ます。</dd>
+          <dt>4</dt>
+          <dd><strong>キャンバス</strong> ここに描きます。市松模様は透明な所です。</dd>
+          <dt>5</dt>
+          <dd><strong>プレビュー</strong> 絵を実際の大きさで見せる小窓です。描いている途中も変わります。倍率は 400% まで、透明な所の背景は市松模様、白、グレー、黒から選べます。</dd>
+          <dt>6</dt>
+          <dd><strong>レイヤー</strong> 絵を何枚も重ねて描くための小窓です。1枚で描く間は、気にしなくてかまいません。</dd>
+          <dt>7</dt>
+          <dd><strong>パレット</strong> 描く色を選びます。</dd>
+        </dl>
+        <p>プレビューとレイヤーの小窓は、上の帯をドラッグして動かせます。じゃまなときは「×」で隠し、上の「表示」で戻します。</p>
+
+        <h3>キャンバスを大きくする、動かす</h3>
+        <ul>
+          <li>マウスでは、ホイールで拡大、縮小します。</li>
+          <li>トラックパッドとタブレットでは、2本の指を広げるか狭めて拡大、縮小し、2本の指でなぞって動かします。</li>
+          <li>Magic Mouse では、<kbd>⌘</kbd> を押しながらスクロールして拡大、縮小します。</li>
+          <li><kbd>+</kbd> と <kbd>-</kbd> のキー、上のバーの倍率でも変えられます。</li>
+        </ul>
+        <p>400% 以上では、<kbd>G</kbd> を押すと1ドットごとの線が出ます。</p>
+
+        <h3>前景色と背景色</h3>
+        <figure>
+          <img class="framed" src="images/palettes.png" alt="画面の下に並ぶパレット">
+        </figure>
+        <p>鉛筆やバケツは、前景色で描きます。背景色は、消した所に出る色です。</p>
+        <ul>
+          <li>前景色は、パレットの色を押して選びます。</li>
+          <li>背景色は、色を右クリックするか、<kbd>Option</kbd> (Windows では <kbd>Alt</kbd>) を押しながらクリックして選びます。</li>
+          <li>タブレットでは、先に「背景色」を押してから色を選びます。終わったら「前景色」を押して戻します。</li>
+          <li>「入替」を押すと、2つの色が入れ替わります。</li>
+        </ul>
+        <p>「お気に入り」は、空いたマスを押すと今の色を登録できます。登録した色はブラウザに残ります。</p>
+      </main>
+    </div>
+  </body>
+</html>

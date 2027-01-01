@@ -14,6 +14,10 @@ npm start        # python3 -m http.server 8000 と同じ
 
 ブラウザで <http://localhost:8000/> を開きます。テストは `npm test` (Node.js 22 以降) です。
 
+## マニュアル
+
+使う人向けの説明は [manual/](manual/index.html) にあり、画面の「?」から開けます。画面を変えたら、`npm start` で動かしたまま `node tools/make_manual_images.mjs` で絵を撮り直します (Playwright が要ります)。
+
 ## 操作
 
 | 操作 | 方法 |
