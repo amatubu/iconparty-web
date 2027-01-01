@@ -742,6 +742,26 @@ function showLayers(shown) {
 $('#show-layers').addEventListener('change', (event) => showLayers(event.target.checked));
 $('#hide-layers').addEventListener('click', () => showLayers(false));
 
+/** 開いたメニューを画面に収める。上のバーは幅によって折り返すので、開いた位置から測る。 */
+function fitMenu(menu) {
+  const MARGIN = 8;
+  const items = menu.querySelector('.menu-items');
+  // innerWidth は、はみ出した分だけタブレットで広がることがあるので使わない
+  const { clientWidth, clientHeight } = document.documentElement;
+  items.style.left = '';
+  const { top, right } = items.getBoundingClientRect();
+  items.style.left = `${Math.min(clientWidth - MARGIN - right, 0)}px`;
+  items.style.maxHeight = `${clientHeight - MARGIN - top}px`;
+}
+
+for (const menu of document.querySelectorAll('.menu')) {
+  menu.addEventListener('toggle', () => { if (menu.open) fitMenu(menu); });
+}
+window.addEventListener('resize', () => {
+  const menu = $('.menu[open]');
+  if (menu) fitMenu(menu);
+});
+
 // 開いたメニューは、外を押すか Esc で閉じる
 document.addEventListener('pointerdown', (event) => {
   const menu = $('.menu[open]');

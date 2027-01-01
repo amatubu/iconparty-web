@@ -1017,9 +1017,8 @@ li:not(.hidden-layer) .closed {
   font-weight: 400;
 }
 
-/* 低い画面では、メニューの中をスクロールする */
-#effects .menu-items {
-  max-height: calc(100dvh - 76px);
+/* 低い画面では、メニューの中をスクロールする。高さと左右の位置は、開いたときに src/main.js が画面に合わせる */
+.menu-items {
   overflow-y: auto;
 }
 
@@ -1027,7 +1026,13 @@ li:not(.hidden-layer) .closed {
   width: 100%;
   margin: 0;
   border: 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid #8a9099;
+}
+
+/* まとまりの中の区切りは、まとまりどうしの区切りより控えめにする */
+.menu-items [role="group"] hr {
+  margin: 3px 0;
+  border-top-color: #d5d8dd;
 }
 
 /* 新規作成と画像サイズの画面 */
