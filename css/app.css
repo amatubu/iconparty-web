@@ -141,31 +141,6 @@ fieldset {
   white-space: nowrap;
 }
 
-.menu-items button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 0 -8px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  color: inherit;
-}
-
-.menu-items button:is(:hover, :focus-visible) {
-  background: var(--accent);
-  color: #fff;
-}
-
-.menu-items hr {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-
 .tool-buttons {
   display: grid;
   grid-template-columns: repeat(2, 60px);
@@ -909,6 +884,32 @@ li:not(.hidden-layer) .closed {
 
 .layer-buttons button:nth-child(n + 4) {
   grid-column: span 3;
+}
+
+/* メニューの中のボタン */
+.menu-items button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+}
+
+.menu-items button:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.menu-items hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
 }
 
 /* 新規作成と画像サイズの画面 */
