@@ -1,23 +1,17 @@
 // カラーパレットの色に付ける印。元アプリの「カラーパレット」のサブメニューにあたる。
 
-import { fromHex, toHex } from './colors.js';
-import { DEFAULT_FAVORITES } from './favorites.js';
-
-/** 元アプリの clut 131。assets/palettes.json の color16 と同じ */
-const SIXTEEN_COLORS = [
-  'ffffff', 'ffff00', 'ff6600', 'dd0000', 'ff0099', '330099', '0000dd', '0099ff',
-  '00bb00', '006600', '663300', '996633', 'cccccc', '888888', '444444', '000000',
-].map(fromHex);
+import { REDUCTIONS } from '../reduce.js';
+import { toHex } from './colors.js';
 
 function marksFor(colors) {
   const marked = new Set(colors.map(toHex));
   return { has: (color) => color !== null && marked.has(toHex(color)) };
 }
 
-/** 決まった色に付ける印。お気に入りの初めの色は、Apple Icon Colors と同じ。 */
+/** 決まった色に付ける印。色は減色と同じ。 */
 export const FIXED_MARKS = {
-  appleIcon: marksFor(DEFAULT_FAVORITES),
-  color16: marksFor(SIXTEEN_COLORS),
+  appleIcon: marksFor(REDUCTIONS.appleIcon.colors),
+  color16: marksFor(REDUCTIONS.color16.colors),
 };
 
 /** 印の種類。used は、選んでいるレイヤーで使っている色 */
