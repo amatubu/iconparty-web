@@ -77,7 +77,7 @@ label {
   text-align: right;
 }
 
-@container (max-width: 70px) {
+@container (max-width: 115px) {
   .version span {
     display: none;
   }
