@@ -14,6 +14,7 @@
       <div class="group">
         <button type="button" id="open" title="PNG を開く (Ctrl / ⌘ + O)">開く</button>
         <button type="button" id="save" title="PNG で保存 (Ctrl / ⌘ + S)">保存</button>
+        <button type="button" id="save-as" title="別のファイルに保存 (Shift + Ctrl / ⌘ + S)" hidden>別名で保存</button>
       </div>
       <div class="group">
         <button type="button" id="undo" title="取り消し (Ctrl / ⌘ + Z)">取り消し</button>
@@ -75,6 +76,7 @@
       <div class="stage">
         <canvas aria-label="キャンバス"></canvas>
         <div class="grid"></div>
+        <div class="overlay"><div class="pen-frame" hidden></div></div>
       </div>
     </main>
 

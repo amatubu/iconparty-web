@@ -12,14 +12,18 @@ export class ColorState {
     this.blend = blendTiles(this.fore, this.#previous);
   }
 
+  get previous() {
+    return this.#previous;
+  }
+
   // 色が変わったときだけ true を返す。
-  set(target, color) {
+  set(target, color, { previous = this.fore } = {}) {
     if (target !== 'fore' && target !== 'back') {
       throw new TypeError(`target は "fore" か "back" で指定してください: ${target}`);
     }
     const next = normalizeColor(color);
     if (sameColor(next, this[target])) return false;
-    if (target === 'fore') this.#previous = this.fore;
+    if (target === 'fore') this.#previous = normalizeColor(previous);
     this[target] = next;
     this.#updateBlend();
     return true;

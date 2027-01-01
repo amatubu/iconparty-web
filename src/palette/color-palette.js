@@ -1,6 +1,7 @@
 import {
   BASIC_COLORS, BASIC_COLUMNS, WEB_COLORS, WEB_COLUMNS, fromHex, sameColor, toHex,
 } from './colors.js';
+import { browserStorage } from '../storage.js';
 import { ColorState } from './color-state.js';
 import { FAVORITE_COLUMNS, Favorites, MAX_FAVORITES } from './favorites.js';
 
@@ -11,14 +12,6 @@ const BASIC_ROWS = BASIC_COLORS.map((_, i) => (
 ));
 
 const TARGET_NAMES = { fore: '前景色', back: '背景色' };
-
-function browserStorage() {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null; // 設定で禁止されているブラウザ
-  }
-}
 
 function element(tag, className, props = {}) {
   return Object.assign(document.createElement(tag), { className, ...props });
@@ -63,8 +56,19 @@ export class ColorPalette extends EventTarget {
   get fore() { return this.#copy('fore'); }
   get back() { return this.#copy('back'); }
 
-  setColor(target, color) {
-    if (this.#state.set(target, color)) this.#render();
+  // previous は「1つ前の前景色」にする色。省略すると、変える直前の前景色になる。
+  setColor(target, color, { previous } = {}) {
+    if (this.#state.set(target, color, { previous })) this.#render();
+  }
+
+  // 1つ前に選んでいた前景色に戻す。もう一度呼ぶと元の色になる。
+  recallPrevious() {
+    this.#pick('fore', this.#state.previous);
+  }
+
+  // 前景色を、1つ前の前景色との中間の色にする。
+  blendWithPrevious() {
+    this.#pick('fore', this.#state.blend.mix[2]);
   }
 
   #copy(target) {

@@ -11,7 +11,7 @@ const WHITE = { r: 255, g: 255, b: 255 };
  * イベント:
  * - change: 画像、または取り消しの状態が変わった
  * - load: 別の画像に替わった (続けて change も出る)
- * - colorpick: スポイトが色を拾った。detail は色 (透明は null)
+ * - colorpick: スポイトが色を拾った。detail は {color, previous}。previous は拾い始める前の色
  */
 export class Editor extends EventTarget {
   #history;
@@ -171,7 +171,7 @@ export class Editor extends EventTarget {
     const original = this.colors.fore;
     const pick = (color) => {
       this.colors.fore = color;
-      this.dispatchEvent(new CustomEvent('colorpick', { detail: color }));
+      this.dispatchEvent(new CustomEvent('colorpick', { detail: { color, previous: original } }));
     };
     const move = ({ x, y }) => {
       if (this.bitmap.contains(x, y)) pick(unpackColor(this.bitmap.get(x, y)));
