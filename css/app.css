@@ -68,6 +68,20 @@ label {
   image-rendering: pixelated;
 }
 
+/* マニュアルへのリンク。「表示」のすぐ右に置いて、ボタンを折り返させない */
+.help {
+  width: 28px;
+  margin-left: -12px;
+  border: 1px solid #767676;
+  border-radius: 50%;
+  background: #fff;
+  color: inherit;
+  font-weight: 600;
+  line-height: 26px;
+  text-align: center;
+  text-decoration: none;
+}
+
 /* 上のバーの右端の、余った幅に出す。ボタンを折り返させないように幅を 0 から広げ、入りきらなければ隠す */
 .version {
   container-type: inline-size;

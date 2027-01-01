@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IconParty の使い方</title>
+    <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="stylesheet" href="manual.css">
+  </head>
+  <body>
+    <header class="page-header">
+      <img src="../assets/redrawn/ip.png" alt="" width="50" height="52">
+      <p>IconParty の使い方</p>
+      <a class="open-app" href="../">IconParty を開く</a>
+    </header>
+    <div class="layout">
+      <nav class="contents" aria-label="目次">
+        <ol>
+          <li><a href="#first">はじめてのドット絵</a></li>
+          <li><a href="#screen">画面の見かた</a></li>
+          <li><a href="#draw">描く</a></li>
+          <li><a href="#color">色を選ぶ</a></li>
+          <li><a href="#select">選ぶ、動かす</a></li>
+          <li><a href="#layers">レイヤー</a></li>
+          <li><a href="#effects">文字と効果</a></li>
+          <li><a href="#files">開く、保存する</a></li>
+          <li><a href="#keys">キーの一覧</a></li>
+          <li><a href="#browsers">ブラウザとタブレット</a></li>
+          <li><a href="#trouble">困ったとき</a></li>
+        </ol>
+        <ul>
+          <li><a href="differences.html">オリジナルとの違い</a></li>
+          <li><a href="history.html">30年の歩み</a></li>
+        </ul>
+      </nav>
+
+      <main>
+        <h1>IconParty の使い方</h1>
+        <p>IconParty は、ドット絵を描くための道具です。ブラウザで開けば、すぐに描き始められます。パソコンとタブレットで使えます。</p>
+
+        <h2 id="first">1. はじめてのドット絵</h2>
+        <p>16×16 ドットのりんごを描いて、保存するまでをたどります。鉛筆、バケツ、パレットの使い方がひととおり分かります。</p>
+
+        <h3>新しい絵を作る</h3>
+        <ol>
+          <li>上の「新規」を押し、「16×16」を選びます。</li>
+          <li>「背景」を「透明」にして、「作成」を押します。</li>
+          <li>小さくて描きにくいので、上の倍率を「1600%」にします。</li>
+          <li>「RGBとグレー」の右上にある市松模様のマスを、右クリックします。背景色が透明になります。タブレットでは「背景色」を押してからマスを押し、そのあと「前景色」を押して戻します。</li>
+        </ol>
+        <figure>
+          <img class="framed" src="images/new-dialog.png" alt="新規作成の画面。大きさは16×16、背景は透明" width="400">
+        </figure>
+        <p class="note">消した所は背景色になります。初めは白ですが、透明も選べます。透明な絵を描くときは、先に背景色を透明にしておきます。</p>
+
+        <h3>輪郭を描いて、塗る</h3>
+        <ol>
+          <li>左の「鉛筆」で、黒い輪郭を描きます。バケツで塗るために、すき間を空けずに囲みます。</li>
+          <li>下のパレットで赤を選び、左の「バケツ」に替えて、輪郭の中を押します。</li>
+          <li>緑を選び、「鉛筆」に戻して葉を描きます。</li>
+          <li>影は暗い赤で、光は白で描き足します。暗い赤の選び方は、次に説明します。</li>
+        </ol>
+        <div class="steps">
+          <figure>
+            <img src="images/apple-1-outline.png" alt="黒い輪郭だけのりんご">
+            <figcaption>輪郭を描く</figcaption>
+          </figure>
+          <figure>
+            <img src="images/apple-2-fill.png" alt="赤く塗って、緑の葉を付けたりんご">
+            <figcaption>塗って、葉を付ける</figcaption>
+          </figure>
+          <figure>
+            <img src="images/apple-3-shade.png" alt="影と光を描き足したりんご">
+            <figcaption>影と光を足す</figcaption>
+          </figure>
+        </div>
+        <h4>まちがえたとき</h4>
+        <p>描いた色のまま、同じドットをもう一度押すと消えます。鉛筆は、押した所が前景色と同じ色なら、消しゴムの代わりになるからです。上の「取り消し」で、何段階でも戻すこともできます。</p>
+
+        <h3>少しだけ暗い色を選ぶ</h3>
+        <p>赤を選ぶと、左下のブレンドパレットに、その赤をもとにした色が並びます。上の段は、真ん中が今の色で、左ほど明るく、右ほど暗くなります。影の色には、右端の色が使えます。</p>
+        <figure>
+          <img class="framed" src="images/blend.png" alt="前景色の見本とブレンドパレット。上の段に明るい赤から暗い赤までの5色が並ぶ" width="308">
+          <figcaption>影の色を選んだところ。選んだ色が、上の段の真ん中に来ます。</figcaption>
+        </figure>
+        <p>光の白は、216色のパレットの左上にあります。</p>
+
+        <h3>できあがりを見て、保存する</h3>
+        <p>右上のパネルには、いつも実際の大きさで絵が出ています。拡大した絵ではよく見えても、小さくすると分かりにくいことがあるので、ときどき確かめながら描きます。</p>
+        <div class="results">
+          <figure>
+            <img class="dots" src="images/apple.png" alt="できあがったりんご。実際の大きさ" width="16" height="16">
+            <figcaption>100%</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/apple.png" alt="できあがったりんご。4倍" width="64" height="64">
+            <figcaption>400%</figcaption>
+          </figure>
+        </div>
+        <p>上の「保存」を押すと、PNG の画像になります。Chrome と Edge では保存先を選べて、次からは同じファイルに上書きします。Safari と Firefox では、保存するたびにダウンロードになります。</p>
+
+        <h2 id="screen">2. 画面の見かた</h2>
+        <figure>
+          <img class="framed" src="images/screen.png" alt="IconParty の画面。各部に1から7の番号が付いている">
+        </figure>
+        <dl class="parts">
+          <dt>1</dt>
+          <dd><strong>上のバー</strong> 左から、ファイルの出し入れ、画像サイズ、取り消し、倍率、「編集」「文字」「効果」「表示」が並びます。右の「?」で、このマニュアルが開きます。</dd>
+          <dt>2</dt>
+          <dd><strong>ツール</strong> 鉛筆、消しゴム、スポイト、バケツ、選択の5つです。名前の横の文字は、切り替えに使うキーです。</dd>
+          <dt>3</dt>
+          <dd><strong>ツールの設定</strong> 選んだツールに合わせて、中身が替わります。鉛筆なら大きさと線の形、バケツなら模様、選択なら選び方が出ます。</dd>
+          <dt>4</dt>
+          <dd><strong>キャンバス</strong> ここに描きます。市松模様は透明な所です。</dd>
+          <dt>5</dt>
+          <dd><strong>プレビュー</strong> 絵を実際の大きさで見せるパネルです。描いている途中も変わります。倍率は 400% まで、透明な所の背景は白、グレー、黒、市松模様から選べます。</dd>
+          <dt>6</dt>
+          <dd><strong>レイヤー</strong> 絵を何枚も重ねて描くためのパネルです。1枚で描く間は、気にしなくてかまいません。</dd>
+          <dt>7</dt>
+          <dd><strong>パレット</strong> 描く色を選びます。</dd>
+        </dl>
+        <p>プレビューとレイヤーのパネルは、上の帯をドラッグして動かせます。じゃまなときは「×」で隠し、上の「表示」で戻します。</p>
+
+        <h3>キャンバスを大きくする、動かす</h3>
+        <ul>
+          <li>マウスでは、ホイールで拡大、縮小します。</li>
+          <li>トラックパッドとタブレットでは、2本の指を広げるか狭めて拡大、縮小し、2本の指でなぞって動かします。</li>
+          <li>Magic Mouse では、<kbd>⌘</kbd> を押しながらスクロールして拡大、縮小します。</li>
+          <li><kbd>+</kbd> と <kbd>-</kbd> のキー、上のバーの倍率でも変えられます。</li>
+        </ul>
+        <p>400% 以上では、<kbd>G</kbd> を押すと1ドットごとの線が出ます。</p>
+
+        <h3>前景色と背景色</h3>
+        <figure>
+          <img class="framed" src="images/palettes.png" alt="画面の下に並ぶパレット">
+        </figure>
+        <p>鉛筆やバケツは、前景色で描きます。背景色は、消した所に出る色で、透明も選べます。</p>
+        <ul>
+          <li>前景色は、パレットの色を押して選びます。</li>
+          <li>背景色は、色を右クリックするか、<kbd>Option</kbd> (Windows では <kbd>Alt</kbd>) を押しながらクリックして選びます。</li>
+          <li>タブレットでは、先に「背景色」を押してから色を選びます。終わったら「前景色」を押して戻します。</li>
+          <li>「入替」を押すと、2つの色が入れ替わります。</li>
+        </ul>
+        <p>「お気に入り」は、空いたマスを押すと今の色を登録できます。登録した色はブラウザに残ります。</p>
+
+        <h2 id="draw">3. 描く</h2>
+
+        <h3>鉛筆と消しゴム</h3>
+        <ul>
+          <li>鉛筆は、押した所が前景色と同じ色なら消しゴムになります。大きさが 1×1 のときだけで、くり返し線と、半透明で描くときは消しゴムにはなりません。</li>
+          <li>消しゴムは、いちばん下のレイヤーでは背景色で塗ります。背景色を透明にしておけば、透明に消すこともできます。その上のレイヤーでは、いつでも消して透明にします。</li>
+          <li>マウスで消しゴムのボタンをダブルクリックすると、今のレイヤーの全部が消えます。範囲を選んでいれば、その中だけです。指とペンでは、上の「編集」の「全消去」を使います。</li>
+          <li><kbd>Shift</kbd> を押しながらドラッグすると、縦か横にまっすぐ描けます。</li>
+          <li><kbd>Shift</kbd> を押しながらクリックすると、前に描き終えた点から直線を引きます。</li>
+        </ul>
+        <p>「大きさ」は 4×4 のマス目で選びます。描きたい形の右下に当たるマスを押します。たとえば横3、縦2のマスを押すと、3×2 ドットになります。</p>
+
+        <h3>くり返し線</h3>
+        <p>左の「線の形」を選ぶと、角度のそろった斜め線や点線を、ドラッグだけで描けます。向きは、ドラッグした方向にいちばん近いものになります。<kbd>Shift</kbd> を押しながらクリックすると、前の線の続きから描きます。</p>
+        <figure>
+          <img class="dots" src="images/line-shapes.png" alt="2種類の斜め線と、2種類の点線" width="288" height="144">
+        </figure>
+        <p>「＋」を押すと、8×8 のマス目で自分の形を作れます。「次の始まり」は、次の形の左端の点が来る所です。作った形はブラウザに残り、ファイルに書き出して、ほかのパソコンやタブレットで読み込めます。</p>
+
+        <h3>キーで打つ</h3>
+        <p>「キーで打つ」を入れると、絵の中で枠が点滅します。矢印キーかテンキーで枠を動かし、<kbd>スペース</kbd> (テンキーでは <kbd>5</kbd>) で1ドットずつ打ちます。<kbd>Enter</kbd> を押すと、選んだ「線の形」を1回くり返します。<kbd>Esc</kbd> で終わります。</p>
+
+        <h3>バケツと模様</h3>
+        <p>バケツは、押した所とつながっている同じ色を塗ります。「離れた同じ色も」を入れるか、<kbd>⌘</kbd> (Windows では <kbd>Ctrl</kbd>) を押しながら使うと、つながっていない所も一度に塗れます。絵の中の色を、まとめて別の色に替えるときに便利です。</p>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="images/pattern-options.png" alt="模様を選ぶマス目" width="150">
+          </figure>
+          <div>
+            <p>「模様」を選ぶと、前景色と背景色のくり返しで塗ります。背景色を透明にすると、すき間は透明になります。模様の位置は絵にそろうので、別々に塗ってもつながります。種類は「標準」と「HyperCard風」があります。</p>
+            <img class="dots" src="images/patterns.png" alt="3種類の模様で塗った見本" width="288" height="96">
+          </div>
+        </div>
+
+        <h3>半透明で描く</h3>
+        <p>前景色の下の「25」「50」「75」「100%」で不透明度を選びます。鉛筆、バケツ、「塗る」「ふちどる」、図形に効きます。下の色の扱いは、「置きかえる」で決めます。</p>
+        <div class="samples">
+          <figure>
+            <img src="images/opacity-replace.png" alt="2色の上に引いた線が、半透明の1色になっている" width="288">
+            <figcaption>チェックを入れる: 下の色を消して、半透明の色にする</figcaption>
+          </figure>
+          <figure>
+            <img src="images/opacity-blend.png" alt="2色の上に引いた線が、それぞれ下の色と混ざっている" width="288">
+            <figcaption>チェックを外す: 下の色に重ねて混ぜる</figcaption>
+          </figure>
+        </div>
+        <p>混ぜるときも、鉛筆ツールの1回の描画では重なっても濃くなりません。離してからもう一度塗ると、濃くなります。</p>
+
+        <h2 id="color">4. 色を選ぶ</h2>
+
+        <h3>カラーパレット</h3>
+        <blockquote class="then">
+          <p>IconPartyのひとつの特徴とも言える、カラーパレット。あまり見慣れない配列だが、使いやすさを考えてこの形になった。</p>
+          <cite>当時のマニュアルから</cite>
+        </blockquote>
+        <p>「216色」は、赤、緑、青をそれぞれ6段階に分けた組み合わせです。「RGBとグレー」は、赤、緑、青、灰色を細かい段階で並べたもので、赤の段の右端が透明です。透明を選ぶと、透明で描いたり塗ったりできます。</p>
+
+        <h3>ブレンドパレット</h3>
+        <blockquote class="then">
+          <p>選択中の色と同系の色を簡単に選ぶことができる。ちょっと明るい色や暗い色、中間色などがほしい場合に重宝すると思われる。</p>
+          <cite>当時のマニュアルから</cite>
+        </blockquote>
+        <ul>
+          <li>上の段は、真ん中が今の前景色で、左へ明るく、右へ暗くなります。<kbd>L</kbd> と <kbd>D</kbd> でも、1段ずつ明るく、暗くできます。</li>
+          <li>下の段は、左端が今の前景色、右端が1つ前の前景色で、間にその中間の色が並びます。</li>
+          <li>「ロック」を押すと、色を選んでも中身が変わらなくなります。決まった色で描画を続けるときに便利です。</li>
+        </ul>
+        <p><kbd>Tab</kbd> を押すと、1つ前の前景色に戻ります。もう一度押すと、元の色になります。<kbd>Option</kbd> + <kbd>Tab</kbd> では、2つの中間の色になります。Windows ではこのキーを使えないので、下の段の真ん中を押します。</p>
+        <p>気に入った組み合わせは、上の「書き出す」の「ブレンドパレット」でファイルに残せます。「開く」でそのファイルを選ぶと、保存した状態に戻り、ロックされます。</p>
+
+        <h3>スポイト</h3>
+        <p>絵の中の色を拾います。不透明度も一緒に拾います。鉛筆、消しゴム、バケツを使っている間は、右クリックするか、<kbd>Option</kbd> (<kbd>Alt</kbd>) を押している間だけスポイトになるので、切り替え不要で使用できます。タブレット端末を使っている際にはこのツールを利用してください。</p>
+
+        <h3>お気に入りと色の印</h3>
+        <p>お気に入りから外すには、「削除」を押してから色を押します。終わったら、もう一度「削除」を押します。</p>
+        <p>上の「表示」の「色の印」で、「使っている色」を選ぶと、今のレイヤーで使っている色に印が付きます。Apple Icon Colors と16色カラーにも付けられます。</p>
+
+        <h2 id="select">5. 選ぶ、動かす</h2>
+
+        <h3>範囲を選ぶ</h3>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="images/select-options.png" alt="選び方と、選択範囲のボタン" width="146">
+          </figure>
+          <div>
+            <p>「選択」を選ぶと、左に選び方が出ます。<kbd>M</kbd> を押すたびに、次の順に替わります。</p>
+            <ul>
+              <li><strong>四角、楕円</strong> 囲むようにドラッグします。絵の外からも始められます。</li>
+              <li><strong>なげなわ</strong> 自由な形になぞります。終わりと始めは、直線で結びます。</li>
+              <li><strong>同じ色</strong> 押した所とつながった同じ色を選びます。<kbd>⌘</kbd> (Windows では <kbd>Ctrl</kbd>) を押しながらなら、離れた所も選びます。</li>
+            </ul>
+            <p>「追加」と「除外」で、今の範囲に足したり、除いたりできます。<kbd>Shift</kbd> を押しながらなら追加、<kbd>Shift</kbd> + <kbd>Option</kbd> (<kbd>Alt</kbd>) なら除外です。</p>
+          </div>
+        </div>
+        <p>「白を除く」を入れて囲むと、外側の白と透明を除き、絵の輪郭に沿って選びます。絵に囲まれた内側の白は残ります。<kbd>⌘</kbd> (Windows では <kbd>Ctrl</kbd>) を押しながら囲んでも同じです。</p>
+        <p>「ふちと範囲の調整」の「自動選択」(<kbd>S</kbd>) は、直前に描いた所を選びます。続けて動かせば、描く前の絵はそのまま残ります(「今描いたところを1ドットだけずらしたい」というような場合に便利)。描いた直後でなければ、外側の白と透明を除いて選びます。</p>
+
+        <h3>動かす、写す</h3>
+        <ul>
+          <li>選んだ所の中をドラッグすると、動きます。矢印キーでは1ドット、<kbd>Option</kbd> (<kbd>Alt</kbd>) も押すと8ドット、さらに <kbd>Shift</kbd> も押すと16ドットずつ動きます。</li>
+          <li><kbd>Option</kbd> (<kbd>Alt</kbd>) を押しながらドラッグすると、元の絵を残して、写しを動かします。</li>
+          <li>ドラッグを始めてから <kbd>Shift</kbd> を押すと、縦か横だけに動きます。</li>
+          <li>選択をやめるには、<kbd>Enter</kbd> か <kbd>Esc</kbd> を押すか、範囲の外を押します。</li>
+        </ul>
+        <p>動かした絵や貼り付けた絵は、選択をやめるまで、下の絵から浮いています。その間は何度でも動かせます。</p>
+
+        <h3>コピーと貼り付け</h3>
+        <p>切り取り、コピー、貼り付けは、いつもの <kbd>⌘</kbd> (Windows では <kbd>Ctrl</kbd>) + <kbd>X</kbd>、<kbd>C</kbd>、<kbd>V</kbd> です。切り取った部分は、いちばん下のレイヤーでは背景色で塗られ、それ以外のレイヤーでは透明になります。</p>
+        <p>ほかのアプリとも絵をやりとりできます。貼り付ける絵が今の絵より大きいときは、大きさと縮め方を選べます。写真には「なめらかに縮める」、ドット絵には「ドットのまま縮める」が向きます。</p>
+        <p>「新しいレイヤーに貼り付け」は、今のレイヤーの上に新しいレイヤーを作って貼ります。選んだ絵だけの大きさを変えるには、上の「編集」の「選んだ絵の大きさ」を使います。</p>
+
+        <h3>重ね方を替える</h3>
+        <p>浮いている絵の重ね方は、上の「編集」で選べます。元の絵は変わらないので、選択をやめるまで何度でも替えられます。</p>
+        <div class="samples">
+          <figure>
+            <img class="dots" src="images/overlay-opaque.png" alt="夕焼けの上に、白い四角ごと載ったりんご" width="144" height="144">
+            <figcaption>不透明 <kbd>O</kbd></figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/overlay-clear.png" alt="白い所が抜けて、夕焼けが見えるりんご" width="144" height="144">
+            <figcaption>透明 <kbd>T</kbd></figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/overlay-blend.png" alt="夕焼けと半分ずつ混ざったりんご" width="144" height="144">
+            <figcaption>ブレンド <kbd>Shift</kbd> + <kbd>B</kbd></figcaption>
+          </figure>
+        </div>
+        <p>「透明」は白い所をすべて抜くので、上のりんごでは光の白も抜けています。「下の絵と入れ替え」(<kbd>X</kbd>) は、下に隠れた絵を浮かせ、選んだ絵をその下に置きます。</p>
+
+        <h3>選んだ所だけに描く</h3>
+        <p>範囲を選んだまま鉛筆、消しゴム、バケツに替えると、その中だけに描けます。はみ出しを気にせずに塗れます。「選択範囲」の「反転」を押せば、囲んだ所を守って、周りだけに描けます。左の「範囲だけに描く」を外すと、どこにでも描けます(描画し始めたときに選択が解除されます)。</p>
+        <p>「塗る」は、選んだ所を前景色か模様で塗ります。<kbd>F</kbd> でも塗れます。</p>
+
+        <h3>絵をふちどる</h3>
+        <ol>
+          <li>選び方を「同じ色」にして、背景を押します。</li>
+          <li>「反転」を押します。絵のほうが選ばれます。</li>
+          <li>ふちの色を選び、「ふちどる」を押します。</li>
+        </ol>
+        <div class="samples">
+          <figure>
+            <img class="dots" src="images/outline-before.png" alt="青い背景のりんご" width="144" height="144">
+            <figcaption>ふちどる前</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/outline-after.png" alt="白いふちの付いたりんご" width="144" height="144">
+            <figcaption>ふちどったあと</figcaption>
+          </figure>
+        </div>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="images/reshape-options.png" alt="「ふちと範囲の調整」を開いたところ" width="151">
+          </figure>
+          <p>色を替えてもう一度押すと、その外側にもう1本付きます。太さと、角を四角くするかどうかは、「ふちと範囲の調整」で決めます。同じ所の「広げる」「狭める」「縁だけを選ぶ」は、絵は変えずに範囲だけを変えます。</p>
+        </div>
+
+        <h2 id="layers">6. レイヤー</h2>
+        <div class="beside">
+          <figure>
+            <img src="images/layers.png" alt="レイヤーのパネル。背景の上に、りんごのレイヤーが重なっている" width="212">
+          </figure>
+          <div>
+            <p>透明な紙を重ねるように、絵を分けて描けます。背景と人物を別々のレイヤーに描いておくと、片方だけを直せます。枚数に決まりはありません。</p>
+            <ul>
+              <li>上の行ほど、手前に見えます。</li>
+              <li>描く、消す、動かすなどの操作は、選んでいるレイヤーだけに効きます。</li>
+              <li>目の印で、隠したり出したりします。隠れているレイヤーは変更できません。</li>
+              <li>行を上下にドラッグすると、並べ替えられます。指では、右端の三本線をドラッグします。</li>
+              <li>行をダブルクリックすると、名前を変えられます。</li>
+            </ul>
+          </div>
+        </div>
+        <p>パネルの「不透明度」は、そのレイヤーの見え方を変えます。元の絵は変わらないので、いつでも戻せます。</p>
+        <p>「下と統合」は今のレイヤーとすぐ下を、「表示中を統合」は見えているレイヤー全部を、見た目のまま1枚にまとめます。</p>
+        <p>レイヤーが2枚以上ある絵は、OpenRaster (<code>.ora</code>) で保存します。くわしくは「<a href="#files">開く、保存する</a>」を見てください。</p>
+
+        <h2 id="effects">7. 文字と効果</h2>
+
+        <h3>文字を入れる</h3>
+        <figure>
+          <img class="framed" src="images/text-dialog.png" alt="文字を入れる画面。入れる文字の見本が下に出ている" width="480">
+        </figure>
+        <p>上の「文字」を押し、見本を見ながらフォントと大きさを決めます。色は前景色です。入れた文字は浮いているので、選択をやめるまで動かせます。</p>
+        <ul>
+          <li>小さい字の線が途切れるときは「線の太さ」を太めに、つぶれるときは細めにします。</li>
+          <li>「袋文字」と「影文字」は、縁が前景色、中が背景色になります。</li>
+          <li>「縁をなめらかに」を入れると、縁に半透明のドットを使います。</li>
+          <li>入れたあとに直すときは、取り消してからもう一度「文字」を押します。前の文字が残っています。</li>
+        </ul>
+        <p>「新しいレイヤーに入れる」にチェックを入れると、文字が新しいレイヤーに入ります。「縁をなめらかに」を指定している場合、背景ときれいになじみます。</p>
+
+        <h3>図形を描く</h3>
+        <p>範囲を選び、上の「効果」の「図形を描く」を押すと、範囲いっぱいに枠線、だ円、三角形、ひし形、対角線を描きます(選ばれている箇所が四角でない場合、図形の一部は描かれないことがあります)。太さと不透明度も選べます。選んでいなければ、絵の全体に描きます。</p>
+
+        <h3>効果をかける</h3>
+        <blockquote class="then">
+          <p>アイコン処理ソフトにしてはめずらしく多機能な画像処理メニュー。</p>
+          <cite>当時のマニュアルから</cite>
+        </blockquote>
+        <p>「効果」は、選んだ所にかかります。選んでいなければ、今のレイヤーの全体にかかります。<kbd>R</kbd> を押すと、最後の効果を同じ設定でもう一度かけます。</p>
+        <div class="samples">
+          <figure>
+            <img class="dots" src="images/effect-none.png" alt="夕焼けの海" width="144" height="144">
+            <figcaption>元の絵</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/effect-blur.png" alt="ぼけた夕焼けの海" width="144" height="144">
+            <figcaption>ぼかし <kbd>A</kbd></figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/effect-pointillize.png" alt="点で描き直した夕焼けの海" width="144" height="144">
+            <figcaption>点描 (多め、白)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/effect-wind.png" alt="ところどころの行が右へ流れた夕焼けの海" width="144" height="144">
+            <figcaption>風 (右へ、普通)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/effect-rotate.png" alt="斜めに回した夕焼けの海" width="144" height="144">
+            <figcaption>回転 (45°)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/effect-reduce.png" alt="16色に減らした夕焼けの海" width="144" height="144">
+            <figcaption>減色 (絵に合わせた16色)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="images/effect-dither.png" alt="決まった16色の点で表した夕焼けの海" width="144" height="144">
+            <figcaption>減色 (16色カラー、ディザ)</figcaption>
+          </figure>
+        </div>
+        <ul>
+          <li><strong>ぼかし</strong> 隣の色と混ぜます。もう一度かけると、さらにぼけます。</li>
+          <li><strong>点描</strong> 絵の色の点を散らして描き直します。点の量と背景を選べます。</li>
+          <li><strong>風</strong> ところどころの行を、右か左へ流します。</li>
+          <li><strong>回転</strong> 色を混ぜないので、にじみません。90°の倍数でない角度では、線がぎざぎざになります。続けて回した場合は、元の絵から作り直すので、崩れは蓄積されません。</li>
+          <li><strong>減色</strong> 使う色の数を減らします。「絵に合わせて選んだ色」は、絵をよく表す色を選びます。「決まった色」は、いつも同じ色に替えます。「ディザ」は、足りない色を細かい点で表します。</li>
+          <li><strong>明るく、暗く</strong> 絵の色を1段ずつ変えます。</li>
+          <li><strong>左右反転、上下反転</strong> <kbd>H</kbd> と <kbd>V</kbd> でも反転します。</li>
+        </ul>
+        <blockquote class="then">
+          <p>選択範囲あるいは画面全体に風が吹いているような効果をかける。ちょっといまいちなような気がする。</p>
+          <cite>当時のマニュアル「風」から</cite>
+        </blockquote>
+        <p>点描と風は、かけるたびに模様が変わります。取り消してから <kbd>R</kbd> を押すと、別の並びを試せます。</p>
+        <p>メニューの「画像全体」は、隠れているものも含めて、全部のレイヤーをまとめて反転したり回したりします。</p>
+
+        <h2 id="files">8. 開く、保存する</h2>
+
+        <h3>開く</h3>
+        <p>上の「開く」で選ぶか、ファイルを画面にドロップします。PNG と OpenRaster のほか、JPEG、GIF、BMP、WebP など、ブラウザが読める画像を開けます。動く画像は、1コマ目だけを開きます。</p>
+        <p>縦か横が 2048 ドットを超える JPEG などの画像は、開く前に大きさと縮め方を選べます。</p>
+        <p>コピーした絵は、「新規」の「クリップボードの絵から作る」で、新しい絵として開けます。</p>
+
+        <h3>保存する</h3>
+        <div class="table">
+          <table>
+            <thead><tr><th>形式</th><th>使うとき</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">PNG</th><td>レイヤーが1枚のとき。ほとんどのアプリや Web ページで使えます。</td></tr>
+              <tr><th scope="row">OpenRaster (<code>.ora</code>)</th><td>レイヤーが2枚以上のとき。レイヤーを残したまま、続きを描けます。Krita や GIMP などでも開けます。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>どちらになるかは、自動で決まります。<code>.ora</code> を開いたときは、1枚に減らしても <code>.ora</code> のままです。JPEG などを開いたときは、元のファイルはそのままで、別の PNG に保存します。</p>
+        <p>レイヤーのある絵を PNG にするには、上の「書き出す」の「全体を PNG で」を選びます。見えているとおりの1枚になり、編集中のレイヤーは残ります。「選択部分を PNG で」は、選んだ所だけを切り抜いて保存します(選ばれている領域が四角でない場合、周りは透明になります)。</p>
+        <blockquote class="then">
+          <p>選択範囲だけを別に保存する。若干バグがあるような気がする。</p>
+          <cite>当時のマニュアル「選択部分を保存」から(Web版にはバグはないはず)</cite>
+        </blockquote>
+
+        <h3>画像サイズを変える</h3>
+        <figure>
+          <img class="framed" src="images/resize-dialog.png" alt="画像サイズの画面" width="300">
+        </figure>
+        <p>上の「サイズ」を押し、どちらかを選びます。</p>
+        <ul>
+          <li><strong>余白を足す、切り取る</strong> 絵のドットはそのままで、広さだけを変えます。今の絵を置く所を、9か所から選べます。</li>
+          <li><strong>絵ごと拡大、縮小する</strong> 色を混ぜずに、大きさを変えます。2倍、3倍のような整数倍なら、ドットがきれいにそろいます。</li>
+        </ul>
+        <p>作れる大きさは、縦横とも 2048 ドットまでです。</p>
+
+        <h2 id="keys">9. キーの一覧</h2>
+        <p><kbd>⌘</kbd> は Windows では <kbd>Ctrl</kbd>、<kbd>Option</kbd> は <kbd>Alt</kbd> です。</p>
+        <h3>ツールと描き方</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">鉛筆、消しゴム</th><td><kbd>P</kbd>、<kbd>E</kbd>。もう一度押すと、互いに入れ替わる</td></tr>
+              <tr><th scope="row">スポイト、バケツ</th><td><kbd>I</kbd>、<kbd>K</kbd> (<kbd>B</kbd> でもよい)</td></tr>
+              <tr><th scope="row">選択</th><td><kbd>M</kbd>。もう一度押すと、選び方が替わる</td></tr>
+              <tr><th scope="row">一時的にスポイト</th><td>右クリック、<kbd>Option</kbd> を押している間 (選択では右クリックだけ)</td></tr>
+              <tr><th scope="row">大きさを変える(鉛筆・消しゴム)</th><td><kbd>[</kbd>、<kbd>]</kbd></td></tr>
+              <tr><th scope="row">縦か横に描く(鉛筆・消しゴム)</th><td><kbd>Shift</kbd> + ドラッグ</td></tr>
+              <tr><th scope="row">直線を引く(鉛筆・消しゴム)</th><td><kbd>Shift</kbd> + クリック</td></tr>
+              <tr><th scope="row">離れた同じ色も塗る</th><td><kbd>⌘</kbd> + バケツ</td></tr>
+              <tr><th scope="row">選択範囲を塗る</th><td><kbd>F</kbd>。選んでいなければ、絵の全体</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>色</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">1つ前の色に戻す</th><td><kbd>Tab</kbd></td></tr>
+              <tr><th scope="row">前の色との中間の色</th><td><kbd>Option</kbd> + <kbd>Tab</kbd> (Mac だけ)</td></tr>
+              <tr><th scope="row">明るく、暗く</th><td><kbd>L</kbd>、<kbd>D</kbd></td></tr>
+              <tr><th scope="row">背景色を選ぶ</th><td>右クリック、<kbd>Option</kbd> + クリック</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>選択</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">全体を選ぶ</th><td><kbd>⌘</kbd> + <kbd>A</kbd></td></tr>
+              <tr><th scope="row">選択をやめる</th><td><kbd>Enter</kbd>、<kbd>Esc</kbd></td></tr>
+              <tr><th scope="row">反転</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>I</kbd></td></tr>
+              <tr><th scope="row">自動選択</th><td><kbd>S</kbd></td></tr>
+              <tr><th scope="row">追加、除外</th><td><kbd>Shift</kbd>、<kbd>Shift</kbd> + <kbd>Option</kbd> を押しながら選ぶ</td></tr>
+              <tr><th scope="row">白を除いて選ぶ</th><td><kbd>⌘</kbd> + 囲む</td></tr>
+              <tr><th scope="row">動かす</th><td>矢印。<kbd>Option</kbd> で8ドット、<kbd>Shift</kbd> + <kbd>Option</kbd> で16ドット</td></tr>
+              <tr><th scope="row">写しを動かす</th><td><kbd>Option</kbd> + ドラッグ</td></tr>
+              <tr><th scope="row">消す</th><td><kbd>Delete</kbd></td></tr>
+              <tr><th scope="row">不透明、透明、ブレンド</th><td><kbd>O</kbd>、<kbd>T</kbd>、<kbd>Shift</kbd> + <kbd>B</kbd></td></tr>
+              <tr><th scope="row">下の絵と入れ替え</th><td><kbd>X</kbd></td></tr>
+              <tr><th scope="row">選択枠を隠す、出す</th><td><kbd>Shift</kbd> + <kbd>H</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>編集とファイル</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">取り消し、やり直し</th><td><kbd>⌘</kbd> + <kbd>Z</kbd>、<kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>Z</kbd></td></tr>
+              <tr><th scope="row">切り取り、コピー、貼り付け</th><td><kbd>⌘</kbd> + <kbd>X</kbd>、<kbd>⌘</kbd> + <kbd>C</kbd>、<kbd>⌘</kbd> + <kbd>V</kbd></td></tr>
+              <tr><th scope="row">新しいレイヤーに貼り付け</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>V</kbd></td></tr>
+              <tr><th scope="row">開く、保存</th><td><kbd>⌘</kbd> + <kbd>O</kbd>、<kbd>⌘</kbd> + <kbd>S</kbd></td></tr>
+              <tr><th scope="row">別名で保存</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>S</kbd> (Chrome、Edge など)</td></tr>
+              <tr><th scope="row">クリップボードの絵から作る</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>O</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>効果</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">左右反転、上下反転</th><td><kbd>H</kbd>、<kbd>V</kbd></td></tr>
+              <tr><th scope="row">ぼかし</th><td><kbd>A</kbd></td></tr>
+              <tr><th scope="row">効果の繰り返し</th><td><kbd>R</kbd></td></tr>
+              <tr><th scope="row">Webセーフカラー (216色)</th><td><kbd>6</kbd></td></tr>
+              <tr><th scope="row">Apple Icon Colors (34色)</th><td><kbd>3</kbd></td></tr>
+              <tr><th scope="row">16色カラー、16色グレー</th><td><kbd>4</kbd>、<kbd>Option</kbd> + <kbd>4</kbd></td></tr>
+              <tr><th scope="row">白黒</th><td><kbd>1</kbd></td></tr>
+              <tr><th scope="row">ディザ</th><td>減色のキーに <kbd>Shift</kbd> を足す</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>表示とレイヤー</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">拡大、縮小</th><td>ホイール、<kbd>+</kbd>、<kbd>-</kbd></td></tr>
+              <tr><th scope="row">表示を動かす</th><td>2本指、<kbd>⌘</kbd> + <kbd>Option</kbd> + ドラッグ、中ボタンでドラッグ</td></tr>
+              <tr><th scope="row">1ドットごとの線</th><td><kbd>G</kbd></td></tr>
+              <tr><th scope="row">レイヤーの順番</th><td>行を選んでから <kbd>Option</kbd> + <kbd>↑</kbd>、<kbd>Option</kbd> + <kbd>↓</kbd></td></tr>
+              <tr><th scope="row">レイヤーの名前</th><td>行を選んでから <kbd>F2</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="browsers">10. ブラウザとタブレット</h2>
+
+        <h3>ブラウザごとの違い</h3>
+        <ul>
+          <li><strong>保存</strong> Chrome や Edge では、開いたファイルや一度保存したファイルに上書きします。「別名で保存」も使えます。Safari と Firefox では、保存するたびにダウンロードになります。</li>
+          <li><strong>フォント</strong> Chrome と Edge では、「ほかのフォントも一覧に出す」で、パソコンに入っているフォントを全部使えます。ほかのブラウザでは、よく使われるものだけです。</li>
+          <li><strong>貼り付け</strong> ボタンから貼り付けると、ブラウザが許可を求めることがあります。<kbd>⌘</kbd> + <kbd>V</kbd> なら、許可なしで使えます。</li>
+          <li><strong>色</strong> Safari と Firefox のプライベートウィンドウでは、追跡を防ぐ仕組みのため、開いた画像の色がわずかに変わることがあります。</li>
+        </ul>
+        <p>Mac の Safari では、主な機能が動くことを確かめました。iPad ではまだ確かめていません。</p>
+
+        <h3>タブレットで使う</h3>
+        <ul>
+          <li>指1本かペンで描きます。ペンを一度使うと、指1本は描画ではなく、表示の移動になります。</li>
+          <li>2本の指で、拡大、縮小、移動をします。</li>
+          <li>キーの代わりに、左の欄と上のメニューのボタンを使います。</li>
+        </ul>
+
+        <h3>ブラウザに残るもの</h3>
+        <p>色、ツールの大きさ、倍率、パネルの位置、お気に入りなどの設定は、使っているブラウザに残り、次に開いたときに戻ります。</p>
+        <p>ページを開いたときは、最後に「新規」で使った大きさと背景の、何も描いていない絵で始まります。</p>
+        <p class="note">描いた絵そのものは残りません。ページを閉じる前に保存してください。保存していないときは、閉じる前にブラウザが確かめます。</p>
+
+        <h2 id="trouble">11. 困ったとき</h2>
+
+        <h3>鉛筆やバケツで描けない</h3>
+        <p>範囲を選んでいる間は、その中だけに描けます。<kbd>Esc</kbd> で選択をやめてください。レイヤーが隠れているときも描けません。「レイヤー」のパネルで、目の印を押して出してください。</p>
+
+        <h3>描いたはずの色が消える</h3>
+        <p>1×1 の鉛筆は、前景色と同じ色の所から描き始めると、消しゴムになります。ほかの所から描き始めてください。</p>
+
+        <h3>消した所が白くなる</h3>
+        <p>背景色が白になっているからです。「RGBとグレー」の右上にある市松模様のマスを右クリックして背景色を透明にすると、透明に消せます。タブレットでは「背景色」を押してからマスを押し、そのあと「前景色」を押して戻します。上に重ねたレイヤーでは、背景色に関係なく、いつも透明に消えます。</p>
+
+        <h3>指で描けない</h3>
+        <p>ペンを使ったあとは、指1本は表示の移動になります。絵を保存してからページを開き直すと、また指で描けます。</p>
+
+        <h3>ある色を、まとめて別の色に変えたい</h3>
+        <p>新しい色を選び、バケツで <kbd>⌘</kbd> (Windows では <kbd>Ctrl</kbd>) を押しながら、変えたい色を押します。範囲を選んでいれば、その中だけが変わります。</p>
+
+        <h3>丸やひし形を描きたい</h3>
+        <p>範囲を選び、上の「効果」の「図形を描く」を使います。</p>
+
+        <h3>斜めの線をきれいに引きたい</h3>
+        <p>始めの点をクリックし、終わりの点を <kbd>Shift</kbd> を押しながらクリックすると、直線になります。段のそろった線には、左の「線の形」のくり返し線を使います。</p>
+
+        <h3>保存すると .ora になる</h3>
+        <p>レイヤーが2枚以上あるときは、<code>.ora</code> 形式で保存します。この形式なら、もう一度開いたときに、レイヤーもそのまま戻ります。</p>
+        <p>PNG で保存したいときは、上の「書き出す」の「全体を PNG で」を使います。見えているとおりの1枚になり、編集中のレイヤーは残ります。</p>
+        <p>レイヤーを残さなくてよければ、1枚にまとめることもできます。「レイヤー」のパネルで、いらないレイヤーを削除し、残りを全部表示してから、「表示中を統合」を押します。ただし、一度 <code>.ora</code> で保存した絵や、<code>.ora</code> を開いた絵は、1枚にしても <code>.ora</code> で保存します。その場合も、PNG にするには「全体を PNG で」を使います。</p>
+      </main>
+    </div>
+  </body>
+</html>
