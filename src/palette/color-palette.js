@@ -39,6 +39,7 @@ export class ColorPalette extends EventTarget {
   #removing = false; // お気に入りの削除モード
   #removeButton;
   #marks = null;
+  #opacity = 100;
 
   constructor(root, { fore, back, storage = browserStorage() } = {}) {
     super();
@@ -95,6 +96,12 @@ export class ColorPalette extends EventTarget {
   setMarks(marks) {
     this.#marks = marks;
     this.#render();
+  }
+
+  // 前景色で描くときの不透明度 (%)。100 でなければ、前景色の見本を透かして数字を添える。
+  setOpacity(percent) {
+    this.#opacity = percent;
+    this.#renderOpacity();
   }
 
   #copy(target) {
@@ -262,6 +269,19 @@ export class ColorPalette extends EventTarget {
     return section;
   }
 
+  #renderOpacity() {
+    const { label, input } = this.#swatches.fore;
+    const { fore } = this.#state;
+    const translucent = fore !== null && this.#opacity < 100;
+    const note = translucent ? `${this.#opacity}%` : '';
+    label.classList.toggle('is-translucent', translucent);
+    label.style.setProperty('--ip-color', fore && toHex(fore));
+    label.style.setProperty('--ip-opacity', note || null);
+    label.dataset.opacity = note;
+    label.title = `${TARGET_NAMES.fore}を選ぶ${note && ` (不透明度 ${note})`}`;
+    input.setAttribute('aria-label', `${TARGET_NAMES.fore}${note && ` (不透明度 ${note})`}`);
+  }
+
   #render() {
     const { fore, locked } = this.#state;
     for (const [target, { label, input }] of Object.entries(this.#swatches)) {
@@ -269,6 +289,7 @@ export class ColorPalette extends EventTarget {
       paint(label, color);
       input.value = color ? toHex(color) : '#ffffff';
     }
+    this.#renderOpacity();
     for (const [target, button] of Object.entries(this.#targetButtons)) {
       button.setAttribute('aria-pressed', String(target === this.#activeTarget));
     }

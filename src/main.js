@@ -61,7 +61,8 @@ function selectTool(tool) {
   if (toolInputs.includes(document.activeElement)) toolInputs.find((input) => input.checked).focus();
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
-  $('#opacity-options').hidden = tool !== 'pencil' && tool !== 'bucket';
+  // 選択ツールでは「塗る」と「ふちどる」に効く
+  $('#opacity-options').hidden = !['pencil', 'bucket', 'select'].includes(tool);
   $('#pattern-options').hidden = tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
@@ -139,6 +140,7 @@ function showOpacity() {
   const percent = opacityPercent();
   $('#opacity-value').textContent = `${percent}%`;
   for (const input of opacityInputs) input.checked = Number(input.value) === percent;
+  palette.setOpacity(percent);
 }
 
 function setOpacity(percent) {
@@ -557,7 +559,7 @@ function reshapeSelection(kind) {
   showMessage(changed ? '' : failure);
 }
 
-/** 選択ツールでは不透明度と模様が見えないので、半透明や模様で塗ったことを知らせる文 */
+/** F キーはどのツールでも使えるので、半透明や模様で塗ったことを知らせる文 */
 const opacityNote = () => (editor.alpha === 255 ? '' : `不透明度 ${opacityPercent()}% で`);
 const patternNote = () => (isSolid(editor.pattern) ? '' : 'バケツの模様で');
 
