@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PNG の読み込みと保存の確認</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; max-width: 800px; line-height: 1.6; }
+  button, select { font: inherit; min-height: 44px; padding: 0 16px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .stage { margin: 16px 0; padding: 16px; border: 2px dashed #999; overflow: auto; min-height: 120px; }
+  .stage.over { border-color: #06c; }
+  canvas { image-rendering: pixelated; display: block;
+    background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  #message { white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>PNG の読み込みと保存の確認</h1>
+<div class="controls">
+  <button id="open">PNG を開く</button>
+  <label>半透明
+    <select id="alpha">
+      <option value="keep">そのまま残す</option>
+      <option value="binary">透明か不透明に分ける</option>
+      <option value="opaque">捨てる(元の IconParty と同じ)</option>
+    </select>
+  </label>
+  <button id="save" disabled>PNG を保存</button>
+</div>
+<div class="stage" id="stage"><canvas id="canvas" width="1" height="1" hidden></canvas></div>
+<p id="message" role="status">PNG を開くか、枠の中にドロップしてください。</p>
+<script type="module">
+import { decodePng, downloadPng, encodePng, pickPngFile, readPngFile } from './src/png/index.js';
+
+const $ = (id) => document.getElementById(id);
+let file = null;
+let image = null;
+
+async function load() {
+  if (!file) return;
+  try {
+    const result = await readPngFile(file, { alpha: $('alpha').value });
+    image = result.image;
+    const { width, height, data } = image;
+    const canvas = $('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = `${width * Math.max(1, Math.floor(480 / Math.max(width, height)))}px`;
+    canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+    canvas.hidden = false;
+    $('save').disabled = false;
+
+    // 保存した結果をもう一度読み、画素が同じかを確かめる
+    const again = (await decodePng(await encodePng(image))).image.data;
+    const same = again.length === data.length && again.every((v, i) => v === data[i]);
+    const { info } = result;
+    $('message').textContent = [
+      `${file.name}: ${width}×${height}`,
+      info.hasPartialAlpha ? '半透明の画素があります。' : info.hasTransparency ? '透明な画素があります。' : '透明な画素はありません。',
+      info.reducedFrom16Bit && '16ビットの色を8ビットにしました。',
+      info.animated && 'アニメーションの最初の画像だけを読み込みました。',
+      same ? '保存して読み直しても、画素は同じです。' : '保存して読み直すと、画素が変わりました。',
+    ].filter(Boolean).join('\n');
+  } catch (error) {
+    image = null;
+    $('canvas').hidden = true;
+    $('save').disabled = true;
+    $('message').textContent = error.message;
+  }
+}
+
+$('open').addEventListener('click', async () => {
+  const picked = await pickPngFile();
+  if (picked) { file = picked; await load(); }
+});
+$('alpha').addEventListener('change', load);
+$('save').addEventListener('click', () => downloadPng(image, file.name));
+
+const stage = $('stage');
+stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('over'); });
+stage.addEventListener('dragleave', () => stage.classList.remove('over'));
+stage.addEventListener('drop', (e) => {
+  e.preventDefault();
+  stage.classList.remove('over');
+  if (e.dataTransfer.files[0]) { file = e.dataTransfer.files[0]; load(); }
+});
+</script>
+</body>
+</html>
