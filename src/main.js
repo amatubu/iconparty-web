@@ -43,6 +43,8 @@ const toolInputs = [...document.querySelectorAll('input[name="tool"]')];
 function selectTool(tool) {
   editor.tool = tool;
   for (const input of toolInputs) input.checked = input.value === tool;
+  // キーボードだけで使うときは、フォーカスの枠も選んだツールに移す
+  if (toolInputs.includes(document.activeElement)) toolInputs.find((input) => input.checked).focus();
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
   $('#opacity-options').hidden = tool !== 'pencil' && tool !== 'bucket';
@@ -737,6 +739,16 @@ const KEYS = {
  */
 let pointerUsedLast = false;
 document.addEventListener('pointerdown', () => { pointerUsedLast = true; }, { capture: true });
+
+/** 押したボタンや選んだ項目の上で意味を持つキー */
+const CONTROL_KEYS = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+
+// マウスなどで押したボタンにはフォーカスが残り、ショートカットを使うとブラウザが枠を出すので、先に外す
+document.addEventListener('keydown', (event) => {
+  if (!pointerUsedLast || CONTROL_KEYS.includes(event.key) || isTyping(event)) return;
+  const control = event.target.closest?.(':is(.toolbar, .sidebar) :is(button, input, summary)');
+  control?.blur();
+}, { capture: true });
 
 function handleTab(event) {
   if (event.shiftKey) pointerUsedLast = false;
