@@ -1,4 +1,5 @@
 import { penRect } from './drawing.js';
+import { isSelected, outlinePath } from './selection.js';
 import { isMouseWheel } from './wheel.js';
 
 export const MIN_ZOOM = 1;
@@ -27,6 +28,8 @@ export class CanvasView extends EventTarget {
   #grid;
   #penFrame;
   #selectionFrame;
+  /** 枠の線を作ったときの選択範囲 */
+  #outlined = null;
   /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
   #hover = null;
   #zoom = DEFAULT_ZOOM;
@@ -168,7 +171,15 @@ export class CanvasView extends EventTarget {
   #updateSelectionFrame() {
     const { selection } = this.#editor;
     this.#selectionFrame.hidden = !selection;
-    if (selection) this.#placeFrame(this.#selectionFrame, selection);
+    if (!selection) return;
+    this.#placeFrame(this.#selectionFrame, selection);
+    const { width, height, mask } = selection;
+    const last = this.#outlined;
+    this.#outlined = selection;
+    if (last?.mask === mask && last.width === width && last.height === height) return;
+    this.#selectionFrame.firstElementChild.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    const path = outlinePath(selection);
+    for (const line of this.#selectionFrame.querySelectorAll('path')) line.setAttribute('d', path);
   }
 
   #placeFrame({ style }, { left, top, width, height }) {
@@ -188,12 +199,7 @@ export class CanvasView extends EventTarget {
 
   #isOnSelection(event) {
     const { selection } = this.#editor;
-    if (!selection) return false;
-    const { x, y } = this.#toImage(event);
-    return (
-      x >= selection.left && x < selection.left + selection.width &&
-      y >= selection.top && y < selection.top + selection.height
-    );
+    return selection !== null && isSelected(selection, this.#toImage(event));
   }
 
   #setHover(event) {

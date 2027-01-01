@@ -209,7 +209,7 @@ function redo() {
 function updateEditButtons() {
   $('#undo').disabled = !editor.canUndo;
   $('#redo').disabled = !editor.canRedo;
-  for (const id of ['deselect', 'cut', 'copy', 'delete']) $(`#${id}`).disabled = !editor.selection;
+  for (const id of ['deselect', 'invert', 'cut', 'copy', 'delete']) $(`#${id}`).disabled = !editor.selection;
   $('#paste').disabled = !editor.canPaste;
 }
 
@@ -226,6 +226,11 @@ function selectAll() {
 
 function deselect() {
   if (!view.busy) editor.deselect();
+}
+
+/** 反転したあとの範囲に続けて描けるように、ツールは変えない。 */
+function invertSelection() {
+  if (!view.busy) editor.invertSelection();
 }
 
 function copy() {
@@ -253,6 +258,7 @@ function paste() {
 
 $('#select-all').addEventListener('click', selectAll);
 $('#deselect').addEventListener('click', deselect);
+$('#invert').addEventListener('click', invertSelection);
 $('#cut').addEventListener('click', cut);
 $('#copy').addEventListener('click', copy);
 $('#paste').addEventListener('click', paste);
@@ -375,7 +381,7 @@ document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: event.shiftKey && canOverwrite ? saveAs : save }[key]
-      ?? (event.shiftKey ? undefined : { a: selectAll, c: copy, x: cut, v: paste }[key]);
+      ?? (event.shiftKey ? { i: invertSelection } : { a: selectAll, c: copy, x: cut, v: paste })[key];
     if (!command) return;
     event.preventDefault();
     if (!event.repeat || command === undo || command === redo) command();
