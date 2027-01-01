@@ -143,7 +143,8 @@ Chrome と Edge などでは、開いたファイルや一度保存したファ�
 
 ## バージョン
 
-番号は `package.json` の `version` で決め、画面では「表示」メニューのいちばん下に出します。版ごとの内容は [CHANGELOG.md](CHANGELOG.md) にまとめます。
+画面の右下に番号を出します。版ごとの内容は [CHANGELOG.md](CHANGELOG.md) にまとめます。
+番号を変えるときは、`package.json`、`index.html`、`CHANGELOG.md` の 3 か所を直します。そろっていないとテストが失敗します。
 
 ## ライセンス
 

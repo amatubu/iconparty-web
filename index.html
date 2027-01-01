@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>IconParty</title>
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/palette.css">
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="src/main.js"></script>
@@ -49,7 +51,6 @@
           </label>
           <label><input type="checkbox" id="show-preview">プレビュー</label>
           <label><input type="checkbox" id="show-layers">レイヤー</label>
-          <p class="version" id="version" hidden></p>
         </div>
       </details>
     </header>
@@ -187,7 +188,10 @@
       </div>
     </section>
 
-    <footer id="message" role="status"></footer>
+    <footer class="status-bar">
+      <span id="message" role="status"></span>
+      <span class="version">バージョン 0.5.0</span>
+    </footer>
 
     <dialog id="new-dialog" aria-labelledby="new-title">
       <form method="dialog">

@@ -609,17 +609,6 @@ function showLayers(shown) {
 $('#show-layers').addEventListener('change', (event) => showLayers(event.target.checked));
 $('#hide-layers').addEventListener('click', () => showLayers(false));
 
-// バージョン。番号は package.json だけに書く。読めなくても、ほかの機能には影響しない
-async function showVersion() {
-  const response = await fetch(new URL('../package.json', import.meta.url));
-  if (!response.ok) return;
-  const { version } = await response.json();
-  $('#version').textContent = `IconParty Web版 ${version}`;
-  $('#version').hidden = false;
-}
-
-showVersion().catch(() => {});
-
 // 開いたメニューは、外を押すか Esc で閉じる
 document.addEventListener('pointerdown', (event) => {
   const menu = $('.menu[open]');

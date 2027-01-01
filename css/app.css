@@ -141,14 +141,6 @@ fieldset {
   white-space: nowrap;
 }
 
-.version {
-  margin: 4px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  color: #555;
-  font-size: 12px;
-}
-
 .tool-buttons {
   display: grid;
   grid-template-columns: repeat(2, 60px);
@@ -454,11 +446,19 @@ kbd {
   display: none;
 }
 
-#message {
+.status-bar {
   grid-area: message;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
   min-height: 29px;
   padding: 4px 12px;
   border-top: 1px solid var(--line);
+}
+
+.version {
+  flex: none;
+  color: #555;
 }
 
 #viewport {
