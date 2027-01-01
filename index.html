@@ -284,7 +284,14 @@
         <h2 id="reduce-title">減色</h2>
         <p class="reduce-target"></p>
         <div class="reduce-kinds" role="radiogroup" aria-label="減らしたあとの色">
-          <label><input type="radio" name="kind" value="web216"><span>216色カラー</span><kbd>6</kbd></label>
+          <p>絵に合わせて選んだ色</p>
+          <div class="reduce-adaptive">
+            <label><input type="radio" name="kind" value="adaptive256">256色</label>
+            <label><input type="radio" name="kind" value="adaptive32">32色</label>
+            <label><input type="radio" name="kind" value="adaptive16">16色</label>
+          </div>
+          <p>決まった色</p>
+          <label><input type="radio" name="kind" value="web216"><span>Webセーフカラー (216色)</span><kbd>6</kbd></label>
           <label><input type="radio" name="kind" value="appleIcon"><span>Apple Icon Colors (34色)</span><kbd>3</kbd></label>
           <label><input type="radio" name="kind" value="color16"><span>16色カラー</span><kbd>4</kbd></label>
           <label><input type="radio" name="kind" value="gray16"><span>16色グレー</span><kbd>Option / Alt + 4</kbd></label>

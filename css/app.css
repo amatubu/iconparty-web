@@ -1141,6 +1141,16 @@ dialog input[type="number"] {
   display: grid;
 }
 
+.reduce-kinds p {
+  font-weight: 600;
+}
+
+.reduce-adaptive {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 8px;
+}
+
 .reduce-kinds kbd {
   margin-left: auto;
 }

@@ -1,3 +1,4 @@
+import { choosePalette } from './adaptive-palette.js';
 import { WEB_COLORS, fromHex } from './palette/colors.js';
 
 const grays = (count) => Array.from({ length: count }, (_, i) => {
@@ -8,11 +9,14 @@ const grays = (count) => Array.from({ length: count }, (_, i) => {
 const colorsOf = (hexes) => hexes.split(' ').map(fromHex);
 
 /**
- * 減色の種類。colors は使う色、gray は先に明るさだけにすること。
- * 色は元アプリの素材 (assets/palettes.json の colorModes) と同じ。
+ * 減色の種類。max があれば、絵に合わせて max 色以下を選ぶ。なければ colors の決まった色を使う。
+ * gray は先に明るさだけにすること。決まった色は元アプリの素材 (assets/palettes.json の colorModes) と同じ。
  */
 export const REDUCTIONS = {
-  web216: { name: '216色カラー', colors: WEB_COLORS },
+  adaptive256: { name: '絵に合わせた256色', max: 256 },
+  adaptive32: { name: '絵に合わせた32色', max: 32 },
+  adaptive16: { name: '絵に合わせた16色', max: 16 },
+  web216: { name: 'Webセーフカラー', colors: WEB_COLORS },
   appleIcon: {
     name: 'Apple Icon Colors',
     colors: colorsOf(
@@ -35,7 +39,7 @@ export const REDUCTIONS = {
 /** いちばん近い色の番号を返す関数を作る。同じ色は、一度だけ調べる。 */
 function nearestIn(colors) {
   /** 色ごとの、番号に 1 を足した値。0 はまだ調べていない */
-  const known = new Uint8Array(1 << 24);
+  const known = new Uint16Array(1 << 24);
   return (r, g, b) => {
     const key = (r << 16) | (g << 8) | b;
     if (known[key] === 0) {
@@ -52,7 +56,7 @@ function nearestIn(colors) {
 }
 
 /**
- * 画素の色を、決まった色のうちいちばん近いものに替える。不透明度は変えず、透明な所はそのままにする。
+ * 画素の色を、種類ごとの色のうち、いちばん近いものに替える。不透明度は変えず、透明な所はそのままにする。
  * @param {import('./bitmap.js').Bitmap} bitmap
  * @param {Uint8Array | null} mask 1 の所だけを替える。null なら全体
  * @param {{kind: keyof typeof REDUCTIONS, dither?: boolean}} options
@@ -60,7 +64,7 @@ function nearestIn(colors) {
  *   差は、範囲の外と透明な所には配らない
  */
 export function reduceColors({ width, height, data }, mask, { kind, dither = false }) {
-  const { colors, gray = false } = REDUCTIONS[kind];
+  const { max, colors = choosePalette(data, mask, max), gray = false } = REDUCTIONS[kind];
   const nearest = nearestIn(colors);
   // 今の行と次の行に配られた差。両端に 1 画素ずつ余りを付ける
   let errors = new Float32Array((width + 2) * 3);
