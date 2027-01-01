@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>オリジナルとの違い - IconParty</title>
+    <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="stylesheet" href="manual.css">
+  </head>
+  <body>
+    <header class="page-header">
+      <img src="../assets/redrawn/ip.png" alt="" width="50" height="52">
+      <p>IconParty の使い方</p>
+      <a class="open-app" href="../">IconParty を開く</a>
+    </header>
+    <div class="layout">
+      <nav class="contents" aria-label="目次">
+        <ol>
+          <li><a href="./#first">はじめてのドット絵</a></li>
+          <li><a href="./#screen">画面の見かた</a></li>
+          <li><a href="./#draw">描く</a></li>
+          <li><a href="./#color">色を選ぶ</a></li>
+          <li><a href="./#select">選ぶ、動かす</a></li>
+          <li><a href="./#layers">レイヤー</a></li>
+          <li><a href="./#effects">文字と効果</a></li>
+          <li><a href="./#files">開く、保存する</a></li>
+          <li><a href="./#keys">キーの一覧</a></li>
+          <li><a href="./#browsers">ブラウザとタブレット</a></li>
+        </ol>
+        <ul>
+          <li><a href="differences.html" aria-current="page">オリジナルとの違い</a></li>
+        </ul>
+      </nav>
+
+      <main>
+        <h1>オリジナルとの違い</h1>
+        <p>Web版は、Mac 用の IconParty の仕様をもとに、新しく作り直したものです。オリジナルを使っていた人向けに、違う所をまとめます。オリジナルの動きは、最後の版 (1.30b3) のコードと、当時のマニュアルと履歴で調べました。</p>
+
+        <h2>変わったこと</h2>
+        <h3>絵とファイル</h3>
+        <div class="table">
+          <table class="compare">
+            <thead><tr><th></th><th>オリジナル</th><th>Web版</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">レイヤー</th><td>前景と背景の2枚</td><td>何枚でも。名前、並べ替え、不透明度がある</td></tr>
+              <tr><th scope="row">透明</th><td>透明か不透明かの2つ</td><td>半透明も使える</td></tr>
+              <tr><th scope="row">取り消し</th><td>1段階</td><td>何段階でも。やり直しもできる</td></tr>
+              <tr><th scope="row">レイヤーを残す形式</th><td>PICT</td><td>OpenRaster (.ora)</td></tr>
+              <tr><th scope="row">画像サイズ</th><td>レイヤーがあると変えられない</td><td>いつでも変えられる。2048×2048 ドットまで</td></tr>
+              <tr><th scope="row">ほかのアプリとのコピー</th><td>PICT</td><td>PNG</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>描く、選ぶ</h3>
+        <div class="table">
+          <table class="compare">
+            <thead><tr><th></th><th>オリジナル</th><th>Web版</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">不透明度を下げて描く</th><td>下の色と混ぜる</td><td>「置きかえる」で、混ぜるか半透明の色にするかを選ぶ</td></tr>
+              <tr><th scope="row">描画点</th><td><kbd>⌘</kbd> + クリックで入り、キーの操作を記録してくり返す</td><td>ドラッグで描く「くり返し線」と、「キーで打つ」に分けた</td></tr>
+              <tr><th scope="row">塗りパターン</th><td>パターンパレット</td><td>バケツを選ぶと左に出る「模様」</td></tr>
+              <tr><th scope="row"><kbd>Shift</kbd> を押しながら選ぶ</th><td>区切り線に合わせる</td><td>今の範囲に加える</td></tr>
+              <tr><th scope="row"><kbd>⌘</kbd> を押しながら囲む</th><td>外側の白を除く</td><td>外側の白と透明を除く。楕円となげなわでも使える</td></tr>
+              <tr><th scope="row">選んだ絵の「透明」</th><td>絵のマスクを変える</td><td>見え方だけを変える。選択をやめるまで戻せる</td></tr>
+              <tr><th scope="row">右クリック</th><td><kbd>Control</kbd> + クリックで「効果」メニュー</td><td>スポイト</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>効果と文字</h3>
+        <div class="table">
+          <table class="compare">
+            <thead><tr><th></th><th>オリジナル</th><th>Web版</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">減色</th><td>画像の全体にかかる</td><td>選んだ所だけにもかけられる</td></tr>
+              <tr><th scope="row">ぼかし</th><td>透明との境目は、白と混ざる</td><td>透明との境目は、半透明になる</td></tr>
+              <tr><th scope="row">風</th><td>弱い、強い</td><td>弱い、普通、強い。オリジナルの「強い」より強く流れる</td></tr>
+              <tr><th scope="row">反転と回転</th><td>1種類</td><td>「今のレイヤー」と「画像全体」に分かれる</td></tr>
+              <tr><th scope="row">効果の繰り返し</th><td>メニューにあるが、動かなかった</td><td><kbd>R</kbd> で使える</td></tr>
+              <tr><th scope="row">文字</th><td>1行。後ろは背景色</td><td>何行でも。後ろは塗るかどうかを選ぶ</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>名前やキーが変わったもの</h3>
+        <div class="table">
+          <table class="compare">
+            <thead><tr><th>したいこと</th><th>オリジナル</th><th>Web版</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">絵の中の色を置き換える</th><td>パレットの色を <kbd>⌘</kbd> + クリック</td><td><kbd>⌘</kbd> + バケツ</td></tr>
+              <tr><th scope="row">同じ色を全部選ぶ</th><td>パレットの色をダブルクリック</td><td>選び方の「同じ色」で、絵の中の色を <kbd>⌘</kbd> + クリック</td></tr>
+              <tr><th scope="row">選んだ絵を写す</th><td><kbd>⌘</kbd> + <kbd>D</kbd>、<kbd>Option</kbd> + ドラッグ</td><td><kbd>Option</kbd> + ドラッグ</td></tr>
+              <tr><th scope="row">塗りつぶす</th><td><kbd>F</kbd>、<kbd>⌘</kbd> + <kbd>F</kbd>、<kbd>Option</kbd> + <kbd>Delete</kbd></td><td><kbd>F</kbd></td></tr>
+              <tr><th scope="row">明るく、暗く</th><td><kbd>⌘</kbd> + <kbd>=</kbd>、<kbd>⌘</kbd> + <kbd>-</kbd></td><td>「効果」メニュー</td></tr>
+              <tr><th scope="row">文字を入れる</th><td>「編集」メニュー、<kbd>⌘</kbd> + <kbd>T</kbd></td><td>上の「文字」</td></tr>
+              <tr><th scope="row">図形の縁取り</th><td>「図形入力」の「縁取り」</td><td>「図形を描く」の「枠線」</td></tr>
+              <tr><th scope="row">ブレンド</th><td><kbd>B</kbd></td><td><kbd>Shift</kbd> + <kbd>B</kbd></td></tr>
+              <tr><th scope="row">選択枠を隠す</th><td><kbd>Option</kbd> + <kbd>⌘</kbd> + <kbd>H</kbd></td><td><kbd>Shift</kbd> + <kbd>H</kbd></td></tr>
+              <tr><th scope="row">下の絵と入れ替える</th><td>「フロート範囲入れ替え」</td><td>「下の絵と入れ替え」、<kbd>X</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Web版で加わったもの</h2>
+        <ul>
+          <li>楕円、なげなわ、同じ色の選び方と、範囲の追加、除外、反転、広げる、狭める</li>
+          <li>「ふちどる」</li>
+          <li>絵に合わせて色を選ぶ減色 (256色、32色、16色)</li>
+          <li>「新しいレイヤーに貼り付け」と、貼り付ける絵の縮め方を選ぶ画面</li>
+          <li>ホイールと2本指での拡大、縮小</li>
+          <li>プレビューの倍率と背景の切り替え</li>
+        </ul>
+
+        <h2>Web版にないもの</h2>
+        <ul>
+          <li>アイコンの編集。Mac のアイコンファミリ、Windows の .ico、フォルダのアイコンなど</li>
+          <li>PICT の読み書き、GIF での保存、外部エディタとの連携</li>
+          <li>筆圧で不透明度を変えること</li>
+          <li>区切り線に合わせて選んだり動かしたりすること</li>
+          <li>絵の外の、画面のどこからでも色を取ること</li>
+          <li>開いている絵の中へのドロップ。Web版では新しく開きます</li>
+          <li>グリッドの線の種類と色、カーソルの形の設定</li>
+          <li>矢印、PageUp、PageDown、Home、End のキーで表示を動かすこと</li>
+        </ul>
+      </main>
+    </div>
+  </body>
+</html>

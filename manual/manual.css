@@ -205,6 +205,111 @@ kbd {
   image-rendering: pixelated;
 }
 
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+  margin: 16px 0 24px;
+}
+
+.samples figure {
+  margin: 0;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.beside figure {
+  margin-top: 6px;
+}
+
+/* 当時のマニュアルからの引用 */
+.then {
+  margin: 0 0 20px;
+  padding: 4px 16px;
+  border-left: 4px solid var(--red);
+}
+
+.then p {
+  margin: 0;
+}
+
+.then cite {
+  color: #505762;
+  font-size: 14px;
+  font-style: normal;
+}
+
+.history {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px 24px;
+}
+
+.history dt {
+  font-weight: 600;
+}
+
+.history dt span {
+  display: block;
+  color: #505762;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.history dd {
+  margin: 0;
+}
+
+.history dd > :last-child {
+  margin-bottom: 0;
+}
+
+.history dd > p {
+  margin-bottom: 8px;
+}
+
+.table {
+  overflow-x: auto;
+  margin: 0 0 24px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare th:first-child {
+  width: 24%;
+}
+
+.compare :is(td, th:not(:first-child)) {
+  width: 38%;
+}
+
+.contents [aria-current] {
+  color: inherit;
+  font-weight: 600;
+}
+
+th[scope="row"] {
+  font-weight: 600;
+}
+
 /* 縦に持ったタブレットでは、目次を本文の上に出す */
 @media (max-width: 900px) {
   .layout {
