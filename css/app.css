@@ -666,13 +666,6 @@ kbd {
   image-rendering: pixelated;
 }
 
-/* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
-@media (pointer: fine) {
-  :is(#select-options, #selection-options) :is(button, label, select) {
-    min-height: 30px;
-  }
-}
-
 /* レイヤーの一覧。位置は src/floating-window.js が決める */
 .layers {
   --bar-height: 26px;
@@ -1030,6 +1023,13 @@ dialog input[type="number"] {
   border-radius: 3px;
   background: var(--accent);
   color: #fff;
+}
+
+/* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
+@media (pointer: fine) {
+  :is(#select-options, #selection-options) :is(button, label, select) {
+    min-height: 30px;
+  }
 }
 
 /* 指で操作する端末 */

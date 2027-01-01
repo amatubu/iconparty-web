@@ -814,3 +814,41 @@ test('ふちどりは外側だけを塗り、塗った所まで選ぶので、�
   editor.selectAll();
   assert.equal(editor.outlineSelection(), false);
 });
+
+/** 白地に、真ん中が白い輪を描いたもの */
+function ringPicture() {
+  const editor = new Editor(7, 5);
+  run(editor, [[2, 1], [4, 1], [4, 3], [2, 3], [2, 1]]);
+  return editor;
+}
+
+test('白を除いて囲むと、外側の白だけが除かれ、内側の白は残る', () => {
+  const editor = ringPicture();
+  const gesture = editor.begin({ x: 0, y: 0 }, { tool: 'select', trim: true });
+  gesture.move({ x: 6, y: 4 });
+  assert.equal(editor.selection.width, 7, '囲んでいる間は囲んだ形のまま');
+  gesture.end();
+  assert.deepEqual(dumpSelection(editor), ['.......', '..###..', '..###..', '..###..', '.......']);
+  editor.undo();
+  assert.equal(editor.selection, null);
+});
+
+test('白を除く選択は、透明も除き、白だけなら選択なしになり、どの囲み方でも使える', () => {
+  const editor = ringPicture();
+  editor.colors.back = null;
+  run(editor, [[0, 0], [0, 4]], { tool: 'eraser' });
+  editor.trimsBlank = true;
+  const trimmed = ['.......', '..###..', '..###..', '..###..', '.......'];
+  for (const shape of ['rect', 'lasso']) {
+    editor.selectShape = shape;
+    run(editor, [[0, 0], [6, 0], [6, 4], [0, 4], [0, 0], [6, 4]].slice(shape === 'rect' ? 4 : 0), { tool: 'select' });
+    assert.deepEqual(dumpSelection(editor), trimmed, shape);
+    editor.deselect();
+  }
+  editor.selectShape = 'rect';
+  run(editor, [[5, 0], [6, 4]], { tool: 'select' });
+  assert.equal(editor.selection, null);
+  run(editor, [[2, 0], [2, 4]], { tool: 'select' });
+  run(editor, [[4, 0], [5, 4]], { tool: 'select', combine: 'add' });
+  assert.deepEqual(dumpSelection(editor), ['.......', '..#.#..', '..#.#..', '..#.#..', '.......']);
+});

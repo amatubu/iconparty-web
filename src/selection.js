@@ -1,4 +1,4 @@
-import { Bitmap } from './bitmap.js';
+import { Bitmap, alphaOf, packColor } from './bitmap.js';
 import { drawLine, floodFill } from './drawing.js';
 
 /**
@@ -141,6 +141,31 @@ export function selectColor(bitmap, { x, y }, apart) {
 export function settleSelection(selection, image) {
   if (!selection.floating) return selection;
   return selectWhere(selection, image, (x, y) => isSelected(selection, { x, y }));
+}
+
+const WHITE = packColor({ r: 255, g: 255, b: 255 });
+
+/**
+ * 範囲の外側から続く白と透明を除き、絵の輪郭に沿わせる。絵に囲まれた内側の白と透明は残す。
+ * @returns {Selection | null} 白と透明だけなら null
+ */
+export function trimBlank(selection, bitmap) {
+  const { left, top, width, height } = selection;
+  // 周りに 1 ドットの余白を付けて、角から塗る。塗られた所が、除く所になる
+  const [blank, drawn, outside] = [0, 1, 2];
+  const canvas = new Bitmap(width + 2, height + 2);
+  canvas.pixels.fill(blank);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const point = { x: left + x, y: top + y };
+      if (!isSelected(selection, point)) continue;
+      const pixel = bitmap.get(point.x, point.y);
+      if (pixel !== WHITE && alphaOf(pixel) !== 0) canvas.pixels[(y + 1) * canvas.width + x + 1] = drawn;
+    }
+  }
+  floodFill(canvas, 0, 0, outside);
+  return selectWhere(selection, bitmap, (x, y) =>
+    isSelected(selection, { x, y }) && canvas.get(x - left + 1, y - top + 1) !== outside);
 }
 
 /** 同じ所を選んでいるかどうか。浮いているかどうかは比べない。 */

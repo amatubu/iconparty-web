@@ -79,6 +79,22 @@ test('レイヤーを替えると、浮いた絵は固定し、範囲の形は�
   assert.deepEqual(dump(top.bitmap), ['__RR']);
 });
 
+test('白を除いて囲むと、重ねた絵ではなく、選んでいるレイヤーの輪郭に沿う', () => {
+  const editor = twoLayers();
+  const trim = { tool: 'select', trim: true };
+  const selected = () => editor.selection && [editor.selection.left, editor.selection.width];
+  editor.selectLayer(editor.layers[0].id);
+  editor.colors.fore = BLACK;
+  run(editor, [[3, 0]]);
+  run(editor, [[0, 0], [3, 0]], trim);
+  assert.deepEqual(selected(), [3, 1]);
+  editor.selectLayer(editor.layers[1].id);
+  run(editor, [[0, 0], [3, 0]], trim);
+  assert.deepEqual(selected(), [0, 2]);
+  run(editor, [[2, 0], [3, 0]], trim);
+  assert.equal(selected(), null);
+});
+
 test('コピーした絵を、別のレイヤーに貼れる', () => {
   const editor = twoLayers();
   run(editor, [[0, 0], [1, 0]], select);
