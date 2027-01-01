@@ -111,7 +111,7 @@ test('バケツは白と透明を区別し、置き換えは離れた場所も�
 test('スポイトは色と透明を拾い、画像は変えない', () => {
   const editor = new Editor(2, 1);
   const picked = [];
-  editor.addEventListener('colorpick', ({ detail }) => picked.push(detail));
+  editor.addEventListener('colorpick', ({ detail }) => picked.push(detail.color));
   editor.colors.fore = null;
   run(editor, [[1, 0]]);
   run(editor, [[0, 0], [1, 0], [5, 0]], { tool: 'eyedropper' });

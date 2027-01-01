@@ -1,3 +1,4 @@
+import { penRect } from './drawing.js';
 import { isMouseWheel } from './wheel.js';
 
 export const MIN_ZOOM = 1;
@@ -24,12 +25,15 @@ export class CanvasView extends EventTarget {
   #stage;
   #canvas;
   #grid;
+  #penFrame;
+  /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
+  #hover = null;
   #zoom = DEFAULT_ZOOM;
   #renderRequested = false;
   #wheelDelta = 0;
   /** 直前のホイール操作。{time, isMouse, zoomedAt} */
   #wheelBurst = { time: -Infinity, isMouse: false, zoomedAt: -Infinity };
-  /** 進行中の操作。{pointerId, move, end, cancel} */
+  /** 進行中の操作。{pointerId, tool, move, end, cancel}。tool は描画のときだけ */
   #action = null;
   #touches = new Map();
   #pinch = null;
@@ -42,6 +46,7 @@ export class CanvasView extends EventTarget {
     this.#stage = viewport.querySelector('.stage');
     this.#canvas = viewport.querySelector('canvas');
     this.#grid = viewport.querySelector('.grid');
+    this.#penFrame = viewport.querySelector('.pen-frame');
 
     editor.addEventListener('change', () => this.#requestRender());
     editor.addEventListener('load', () => this.#showNewImage());
@@ -49,6 +54,8 @@ export class CanvasView extends EventTarget {
     viewport.addEventListener('pointermove', (event) => this.#pointerMove(event));
     viewport.addEventListener('pointerup', (event) => this.#pointerEnd(event, 'end'));
     viewport.addEventListener('pointercancel', (event) => this.#pointerEnd(event, 'cancel'));
+    viewport.addEventListener('pointerleave', () => this.#setHover(null));
+    viewport.addEventListener('scroll', () => this.updatePenFrame());
     viewport.addEventListener('wheel', (event) => this.#wheel(event), { passive: false });
     viewport.addEventListener('contextmenu', (event) => event.preventDefault());
 
@@ -104,6 +111,34 @@ export class CanvasView extends EventTarget {
     this.dispatchEvent(new Event('zoomchange'));
   }
 
+  /**
+   * 鉛筆と消しゴムで塗られる範囲を、マウスやペンの位置に枠で示す。
+   * ツールや太さを変えたときは外から呼ぶ。
+   */
+  updatePenFrame() {
+    const hover = this.#hover;
+    const tool = this.#action ? this.#action.tool : hover?.altKey ? 'eyedropper' : this.#editor.tool;
+    const pen = this.#editor.penSizes[tool];
+    this.#penFrame.hidden = !hover || !pen;
+    if (this.#penFrame.hidden) return;
+    const { x, y } = this.#toImage(hover);
+    const { left, top } = penRect({ x, y }, pen);
+    const { style } = this.#penFrame;
+    style.left = `${left * this.#zoom}px`;
+    style.top = `${top * this.#zoom}px`;
+    style.width = `${pen.width * this.#zoom}px`;
+    style.height = `${pen.height * this.#zoom}px`;
+  }
+
+  #setHover(event) {
+    const onImage = event && (this.#action?.tool || this.#stage.contains(event.target));
+    this.#hover =
+      onImage && event.pointerType !== 'touch'
+        ? { clientX: event.clientX, clientY: event.clientY, altKey: event.altKey }
+        : null;
+    this.updatePenFrame();
+  }
+
   #overflows() {
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.#viewport;
     return scrollWidth > clientWidth || scrollHeight > clientHeight;
@@ -120,6 +155,7 @@ export class CanvasView extends EventTarget {
     this.#stage.style.height = `${height * this.#zoom}px`;
     this.#grid.style.setProperty('--zoom', `${this.#zoom}px`);
     this.#grid.classList.toggle('too-small', this.#zoom < MIN_GRID_ZOOM);
+    this.updatePenFrame();
   }
 
   #requestRender() {
@@ -168,6 +204,7 @@ export class CanvasView extends EventTarget {
     event.preventDefault();
     this.#viewport.setPointerCapture(event.pointerId);
     this.#action = { pointerId: event.pointerId, ...action };
+    this.#setHover(event);
   }
 
   #createAction(event) {
@@ -193,6 +230,7 @@ export class CanvasView extends EventTarget {
       replace: this.#editor.replaceMode || command,
     });
     return {
+      tool,
       move: (moveEvent) => {
         const events = moveEvent.getCoalescedEvents?.() ?? [];
         for (const e of events.length > 0 ? events : [moveEvent]) gesture.move(this.#toImage(e));
@@ -221,6 +259,7 @@ export class CanvasView extends EventTarget {
       if (this.#pinch) this.#movePinch();
     }
     if (this.#action?.pointerId === event.pointerId) this.#action.move(event);
+    this.#setHover(event);
   }
 
   #pointerEnd(event, how) {
@@ -233,6 +272,7 @@ export class CanvasView extends EventTarget {
     const action = this.#action;
     this.#action = null;
     action?.[how]();
+    this.updatePenFrame();
   }
 
   #measurePinch() {

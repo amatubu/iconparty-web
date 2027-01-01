@@ -1,3 +1,11 @@
+/**
+ * ペンが (x, y) にあるときに塗る範囲の左上。
+ * 元アプリと同じく、幅と高さの半分 (切り捨て) だけ左上にずらす。
+ */
+export function penRect({ x, y }, pen) {
+  return { left: x - Math.floor(pen.width / 2), top: y - Math.floor(pen.height / 2) };
+}
+
 /** ペンの左上が (x, y) になるように矩形を塗る。画像の外は切り捨てる。 */
 function fillRect(bitmap, x, y, width, height, pixel) {
   const left = Math.max(x, 0);
@@ -9,13 +17,8 @@ function fillRect(bitmap, x, y, width, height, pixel) {
   }
 }
 
-/**
- * from から to まで、pen の大きさの線を引く。
- * ペンの中心は元アプリと同じく、幅と高さの半分 (切り捨て) だけ左上にずらす。
- */
+/** from から to まで、pen の大きさの線を引く。 */
 export function drawLine(bitmap, from, to, pen, pixel) {
-  const offsetX = Math.floor(pen.width / 2);
-  const offsetY = Math.floor(pen.height / 2);
   const dx = Math.abs(to.x - from.x);
   const dy = Math.abs(to.y - from.y);
   const stepX = from.x < to.x ? 1 : -1;
@@ -23,7 +26,8 @@ export function drawLine(bitmap, from, to, pen, pixel) {
   let { x, y } = from;
   let error = dx - dy;
   for (;;) {
-    fillRect(bitmap, x - offsetX, y - offsetY, pen.width, pen.height, pixel);
+    const { left, top } = penRect({ x, y }, pen);
+    fillRect(bitmap, left, top, pen.width, pen.height, pixel);
     if (x === to.x && y === to.y) return;
     const doubled = error * 2;
     if (doubled > -dy) {

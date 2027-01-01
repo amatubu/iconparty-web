@@ -1,6 +1,13 @@
 import { Editor } from './editor.js';
+import {
+  canOverwrite, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
+} from './file-access.js';
 import { ColorPalette } from './palette/color-palette.js';
-import { PngError, downloadPng, pickPngFile, readPngFile } from './png/index.js';
+import {
+  PngError, downloadPng, encodePng, pickPngFile, pngFileName, readPngFile,
+} from './png/index.js';
+import { loadSettings, saveSettings } from './settings.js';
+import { browserStorage } from './storage.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -23,6 +30,7 @@ function selectTool(tool) {
     $('#pen-width').value = pen.width;
     $('#pen-height').value = pen.height;
   }
+  view.updatePenFrame();
 }
 
 for (const input of toolInputs) input.addEventListener('change', () => selectTool(input.value));
@@ -47,10 +55,14 @@ for (const tab of paletteTabs) {
     for (const other of paletteTabs) other.setAttribute('aria-pressed', String(other === tab));
   });
 }
-editor.addEventListener('colorpick', ({ detail: color }) => palette.setColor('fore', color));
+editor.addEventListener('colorpick', ({ detail: { color, previous } }) => {
+  palette.setColor('fore', color, { previous });
+});
 
 // ファイル
 let fileName = '';
+/** 上書きする先。まだないときと、上書きできないブラウザでは null */
+let fileHandle = null;
 let savedRevision = editor.revision;
 
 const hasUnsavedChanges = () => editor.revision !== savedRevision;
@@ -65,7 +77,7 @@ function showPngError(error) {
   showMessage(error.message);
 }
 
-async function openFile(file) {
+async function openFile(file, handle = null) {
   let result;
   try {
     result = await readPngFile(file);
@@ -78,6 +90,7 @@ async function openFile(file) {
   view.cancelAction();
   editor.load(image);
   fileName = file.name;
+  fileHandle = handle;
   savedRevision = editor.revision;
   const note = info.hasPartialAlpha
     ? '半透明の画素はそのまま残ります。上から描くと、不透明か透明になります。'
@@ -86,31 +99,77 @@ async function openFile(file) {
 }
 
 async function open() {
-  const file = await pickPngFile();
-  if (file) await openFile(file);
+  if (canOverwrite) {
+    const handle = await pickHandleToOpen();
+    if (handle) await openFile(await handle.getFile(), handle);
+  } else {
+    const file = await pickPngFile();
+    if (file) await openFile(file);
+  }
 }
 
-async function save() {
-  if (view.busy) return;
+async function saveByDownload() {
   const { revision } = editor;
-  try {
-    fileName = await downloadPng(editor.bitmap, fileName);
-  } catch (error) {
-    showPngError(error);
-    return;
-  }
+  fileName = await downloadPng(editor.bitmap, fileName);
   savedRevision = revision;
   showMessage(`${fileName} をダウンロードしました。`);
 }
 
+/** 開いたファイルか、一度保存したファイルに上書きする。まだなければ保存先を選ぶ。 */
+async function saveToFile(chooseFile) {
+  let handle = chooseFile ? null : fileHandle;
+  if (handle) {
+    if (!(await requestWrite(handle))) {
+      showMessage(`${handle.name} への上書きが許可されませんでした。「別名で保存」なら別のファイルに保存できます。`);
+      return;
+    }
+  } else {
+    handle = await pickHandleToSave(pngFileName(fileName));
+    if (!handle) return;
+  }
+  const { revision } = editor;
+  await writeFile(handle, await encodePng(editor.bitmap));
+  fileHandle = handle;
+  fileName = handle.name;
+  savedRevision = revision;
+  showMessage(`${fileName} に保存しました。`);
+}
+
+let saving = false;
+
+async function save({ chooseFile = false } = {}) {
+  if (saving || view.busy) return;
+  saving = true;
+  try {
+    await (canOverwrite ? saveToFile(chooseFile) : saveByDownload());
+  } catch (error) {
+    // ファイルの移動、ディスクの空き不足、権限などは DOMException で届く
+    if (error instanceof DOMException) {
+      showMessage(`保存できませんでした。「別名で保存」を試してください。(${error.message})`);
+    } else {
+      showPngError(error);
+    }
+  } finally {
+    saving = false;
+  }
+}
+
+const saveAs = () => save({ chooseFile: true });
+
 $('#open').addEventListener('click', open);
-$('#save').addEventListener('click', save);
+$('#save').addEventListener('click', () => save());
+$('#save-as').addEventListener('click', saveAs);
+$('#save-as').hidden = !canOverwrite;
 
 document.addEventListener('dragover', (event) => event.preventDefault());
-document.addEventListener('drop', (event) => {
+document.addEventListener('drop', async (event) => {
   event.preventDefault();
-  const [file] = event.dataTransfer.files;
-  if (file) openFile(file);
+  const item = [...event.dataTransfer.items].find(({ kind }) => kind === 'file');
+  if (!item) return;
+  // どちらも、ドロップの処理の中ですぐに呼ばないと取り出せない
+  const file = item.getAsFile();
+  const handle = canOverwrite ? item.getAsFileSystemHandle() : null;
+  if (file) await openFile(file, await handle);
 });
 
 // 取り消し
@@ -145,9 +204,21 @@ $('#zoom-out').addEventListener('click', zoomOut);
 $('#zoom').addEventListener('change', (event) => view.setZoom(Number(event.target.value)));
 view.addEventListener('zoomchange', updateZoom);
 
-// グリッド
+// グリッド。設定はブラウザに覚えておく
+const storage = browserStorage();
+const settings = loadSettings(storage);
+$('#grid-dots').checked = settings.gridDots;
+$('#grid-guide').value = settings.gridGuide;
+
+function showGrid() {
+  view.setGrid({ dots: settings.gridDots, guide: settings.gridGuide });
+}
+
 function updateGrid() {
-  view.setGrid({ dots: $('#grid-dots').checked, guide: Number($('#grid-guide').value) });
+  settings.gridDots = $('#grid-dots').checked;
+  settings.gridGuide = Number($('#grid-guide').value);
+  saveSettings(storage, settings);
+  showGrid();
 }
 
 $('#grid-dots').addEventListener('change', updateGrid);
@@ -173,13 +244,33 @@ const KEYS = {
   '-': zoomOut,
 };
 
+/**
+ * Tab は元アプリと同じく色を戻すキーだが、ブラウザではボタン間の移動にも使う。
+ * マウスやペンを使ったあとは色を戻し、Shift + Tab を押すか、キーボードだけで使う間は移動にする。
+ */
+let tabRecallsColor = false;
+document.addEventListener('pointerdown', () => { tabRecallsColor = true; }, { capture: true });
+
+function handleTab(event) {
+  if (event.shiftKey) tabRecallsColor = false;
+  if (!tabRecallsColor) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (event.altKey) palette.blendWithPrevious();
+  else palette.recallPrevious();
+}
+
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
-    const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: save }[key];
+    const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: event.shiftKey && canOverwrite ? saveAs : save }[key];
     if (!command) return;
     event.preventDefault();
     if (!event.repeat || command === undo || command === redo) command();
+    return;
+  }
+  if (key === 'tab') {
+    handleTab(event);
     return;
   }
   if (key === 'escape') {
@@ -197,4 +288,4 @@ window.addEventListener('beforeunload', (event) => {
 selectTool(editor.tool);
 updateHistoryButtons();
 updateZoom();
-updateGrid();
+showGrid();

@@ -106,3 +106,16 @@ test('保存データが壊れているか使えないときは初期値を使�
   };
   assert.equal(new Favorites(denied).add(RED), true);
 });
+
+test('1つ前の前景色を覚え、スポイトで動かしている間は拾い始める前の色を保つ', () => {
+  const GREEN = { r: 0, g: 255, b: 0 };
+  const state = new ColorState({ fore: RED });
+  state.set('back', GREEN);
+  assert.deepEqual(state.previous, RED);
+  state.set('fore', null);
+  assert.deepEqual(state.previous, RED);
+  state.set('fore', GREEN, { previous: RED });
+  assert.deepEqual([state.fore, state.previous], [GREEN, RED]);
+  state.set('fore', state.previous);
+  assert.deepEqual([state.fore, state.previous], [RED, GREEN]);
+});

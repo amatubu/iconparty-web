@@ -273,6 +273,21 @@ kbd {
   image-rendering: pixelated;
 }
 
+/* 枠がはみ出してもスクロールバーが出ないように切り取る。2px は枠線の太さ */
+.overlay {
+  position: absolute;
+  inset: -2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* どの色の上でも見えるように、白と黒の線を重ねる */
+.pen-frame {
+  position: absolute;
+  margin: 2px;
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
+}
+
 .grid {
   --dot-line: transparent;
   --guide-line: transparent;
