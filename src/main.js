@@ -298,6 +298,7 @@ function selectShape(shape) {
     if (input.checked) $('#select-shape-name').textContent = input.getAttribute('aria-label');
   }
   $('#apart-option').hidden = shape !== 'color';
+  $('#trim-option').hidden = shape === 'color';
 }
 
 /** 選択ツールにする。もう選択ツールなら、選び方を順に切り替える。 */
@@ -321,6 +322,9 @@ function setCombineMode(mode) {
 for (const input of combineInputs) {
   input.addEventListener('change', () => setCombineMode(input.value));
 }
+$('#trim').addEventListener('change', (event) => {
+  editor.trimsBlank = event.target.checked;
+});
 $('#apart').addEventListener('change', (event) => {
   editor.selectsApart = event.target.checked;
 });

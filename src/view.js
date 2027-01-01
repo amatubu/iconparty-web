@@ -318,6 +318,7 @@ export class CanvasView extends EventTarget {
       tool,
       constrain: event.shiftKey,
       replace: command || undefined,
+      trim: command || undefined,
       duplicate: event.altKey,
       combine: event.shiftKey ? (event.altKey ? 'subtract' : 'add') : undefined,
     });

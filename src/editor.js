@@ -6,6 +6,7 @@ import { History } from './history.js';
 import {
   boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
   selectColor, selectEllipse, selectLasso, selectRect, shrinkSelection,
+  trimBlank,
 } from './selection.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
@@ -78,6 +79,8 @@ export class Editor extends EventTarget {
     this.combineMode = 'new';
     /** 同じ色を選ぶとき、つながっていない所も選ぶ */
     this.selectsApart = false;
+    /** 囲んで選ぶとき、外側の白と透明を除く (元アプリの、Command を押しながらの選択) */
+    this.trimsBlank = false;
     /** @type {Selection | null} */
     this.selection = null;
     /** なげなわで囲んでいる途中の点。囲んでいなければ null */
@@ -259,11 +262,12 @@ export class Editor extends EventTarget {
    * 選んだ絵を動かすときは、move(point, {constrain: true}) の間だけ縦か横に固定する。
    * @param {{x: number, y: number}} point 画像の座標
    * @param {{tool?: string, constrain?: boolean, replace?: boolean, duplicate?: boolean,
-   *   combine?: 'new' | 'add' | 'subtract'}} options
+   *   combine?: 'new' | 'add' | 'subtract', trim?: boolean}} options
    *   constrain は線の縦横の固定と直線 (Shift)、replace は離れた所も含めて同じ色をすべて対象にすること
    *   (Command / Ctrl。バケツと、同じ色の選択で使う)、
    *   duplicate は選んだ絵を元の場所に残して動かす (Option / Alt)、
-   *   combine は選んだ所を今の範囲にどう合わせるか (Shift で add、Shift と Option / Alt で subtract)
+   *   combine は選んだ所を今の範囲にどう合わせるか (Shift で add、Shift と Option / Alt で subtract)、
+   *   trim は囲んで選ぶときに外側の白と透明を除くこと (Command / Ctrl)
    */
   begin(
     point,
@@ -273,6 +277,7 @@ export class Editor extends EventTarget {
       replace = tool === 'select' ? this.selectsApart : this.replaceMode,
       duplicate = false,
       combine = this.combineMode,
+      trim = this.trimsBlank,
     } = {},
   ) {
     switch (tool) {
@@ -282,8 +287,8 @@ export class Editor extends EventTarget {
         }
         if (this.selectShape === 'color') return this.#beginColorSelect(point, combine, replace);
         return this.selectShape === 'lasso'
-          ? this.#beginLasso(point, combine)
-          : this.#beginMarquee(point, combine);
+          ? this.#beginLasso(point, combine, trim)
+          : this.#beginMarquee(point, combine, trim);
       case 'eyedropper':
         return this.#beginPick(point);
       case 'bucket':
@@ -371,25 +376,31 @@ export class Editor extends EventTarget {
   }
 
   /** 囲んで選ぶ。新しく選ぶときに動かさずに離すと、選択をやめるだけになる。 */
-  #beginMarquee(start, combine) {
+  #beginMarquee(start, combine, trim) {
     const transaction = this.#transaction();
     const apply = this.#combiner(combine);
     const select = this.selectShape === 'ellipse' ? selectEllipse : selectRect;
     let current = start;
+    let piece = null;
     apply(null);
     return {
       move: (point) => {
         if (point.x === current.x && point.y === current.y) return;
         current = point;
-        apply(select(boundsOf([start, point]), this.bitmap));
+        piece = select(boundsOf([start, point]), this.bitmap);
+        apply(piece);
       },
-      end: transaction.commit,
+      end: () => {
+        // 囲んでいる間は囲んだ形を見せ、離したときに輪郭に沿わせる
+        if (trim && piece) apply(trimBlank(piece, this.bitmap));
+        transaction.commit();
+      },
       cancel: transaction.rollback,
     };
   }
 
   /** なぞった線で囲んで選ぶ。囲んでいる間は lassoPoints に線を持ち、離したときに選ぶ。 */
-  #beginLasso(start, combine) {
+  #beginLasso(start, combine, trim) {
     const transaction = this.#transaction();
     const apply = this.#combiner(combine);
     const points = [start];
@@ -404,7 +415,10 @@ export class Editor extends EventTarget {
       },
       end: () => {
         this.lassoPoints = null;
-        if (points.length > 1) apply(selectLasso(points, this.bitmap));
+        if (points.length > 1) {
+          const piece = selectLasso(points, this.bitmap);
+          apply(trim && piece ? trimBlank(piece, this.bitmap) : piece);
+        }
         transaction.commit();
       },
       cancel: () => {
