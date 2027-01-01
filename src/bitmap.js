@@ -49,6 +49,14 @@ export function blendPixels(over, under) {
   return packWord[0];
 }
 
+/** 不透明度を半分にした画素 */
+export function fadePixel(pixel) {
+  packWord[0] = pixel;
+  // 切り上げて、ごく薄い色も 0 にはしない
+  packBytes[3] = Math.ceil(packBytes[3] / 2);
+  return packWord[0];
+}
+
 /** 赤、緑、青のそれぞれに amount を足した画素。不透明度は変えず、透明は透明のままにする。 */
 export function shiftPixel(pixel, amount) {
   if (alphaOf(pixel) === 0) return pixel;
