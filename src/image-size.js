@@ -18,6 +18,41 @@ export function fitTo({ width, height }, side) {
   return { width: scale(width), height: scale(height) };
 }
 
+/** 縦横の比を保ち、box からはみ出さない、いちばん大きい大きさ。box より小さければそのまま */
+export function fitInside({ width, height }, box) {
+  const ratio = Math.min(box.width / width, box.height / height, 1);
+  const scale = (length) => Math.max(Math.round(length * ratio), 1);
+  return { width: scale(width), height: scale(height) };
+}
+
+const greatestDivisor = (a, b) => {
+  while (b !== 0) [a, b] = [b, a % b];
+  return a;
+};
+
+/**
+ * ドット絵を整数倍に拡大した絵なら、その倍率。そうでなければ 1。
+ * 色の変わり目が、どれも左上から同じ間隔に並ぶことで見分ける。
+ * @param {import('./bitmap.js').Bitmap} bitmap
+ */
+export function enlargementOf({ width, height, pixels }) {
+  const found = greatestDivisor(width, height);
+  let size = found;
+  let plain = true;
+  for (let y = 0; y < height && size > 1; y++) {
+    for (let x = 0; x < width && size > 1; x++) {
+      const i = y * width + x;
+      const changesAcross = x > 0 && pixels[i] !== pixels[i - 1];
+      const changesDown = y > 0 && pixels[i] !== pixels[i - width];
+      if (!changesAcross && !changesDown) continue;
+      plain = false;
+      if (changesAcross) size = greatestDivisor(size, x);
+      if (changesDown) size = greatestDivisor(size, y);
+    }
+  }
+  return plain ? 1 : size;
+}
+
 /** 大きい画像を開くときに選べる大きさ。大きい順で、開けるならそのままの大きさも入れる。 */
 export function openingSizes({ width, height }) {
   const sizes = SHRUNK_SIDES.filter((side) => side < Math.max(width, height))

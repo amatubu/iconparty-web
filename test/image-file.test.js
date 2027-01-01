@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isAnimated } from '../src/animation.js';
 import { fileNameFor } from '../src/file-name.js';
-import { fitTo, isLarge, openingSizes } from '../src/image-size.js';
+import { Bitmap } from '../src/bitmap.js';
+import { enlargementOf, fitInside, fitTo, isLarge, openingSizes } from '../src/image-size.js';
+import { scaleImage } from '../src/resize.js';
 
 /** 1×1 の GIF。コマの前に、区切りと紛らわしい値の入った拡張を付ける */
 function makeGif(frames) {
@@ -40,4 +42,19 @@ test('多すぎる画素の画像は、そのままでは開けない', () => {
   const sides = (size) => openingSizes(size).map(({ side }) => side);
   assert.deepEqual(sides({ width: 4032, height: 3024 }), [4032, 2048, 1024, 512, 256, 128]);
   assert.deepEqual(sides({ width: 8064, height: 6048 }), [2048, 1024, 512, 256, 128]);
+});
+
+test('貼る絵を、比を保って今の画像に収める', () => {
+  assert.deepEqual(fitInside({ width: 1920, height: 1080 }, { width: 96, height: 64 }), { width: 96, height: 54 });
+  assert.deepEqual(fitInside({ width: 10, height: 1000 }, { width: 96, height: 64 }), { width: 1, height: 64 });
+  assert.deepEqual(fitInside({ width: 10, height: 10 }, { width: 96, height: 64 }), { width: 10, height: 10 });
+});
+
+test('ドット絵を整数倍に拡大した絵の、倍率を見分ける', () => {
+  const art = new Bitmap(6, 4);
+  art.pixels.set(Array.from({ length: 24 }, (_, i) => (i * 7) % 5));
+  assert.equal(enlargementOf(art), 1);
+  assert.equal(enlargementOf(scaleImage(art, { width: 48, height: 32 })), 8);
+  assert.equal(enlargementOf(scaleImage(art, { width: 50, height: 32 })), 1);
+  assert.equal(enlargementOf(new Bitmap(8, 8)), 1);
 });
