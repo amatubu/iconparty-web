@@ -18,6 +18,12 @@ const pen = (value, fallback) => ({
   height: side(value?.height, fallback.height),
 });
 
+const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
+
+/** プレビューの位置。動ける範囲の中の割合で、まだ動かしていなければ null */
+const position = (value) =>
+  isRatio(value?.x) && isRatio(value?.y) ? { x: value.x, y: value.y } : null;
+
 /** 色は '#rrggbb'、透明は null で保存する。 */
 function color(value, fallback) {
   if (value === null) return null;
@@ -43,6 +49,8 @@ export function loadSettings(storage) {
   return {
     gridDots: flag(saved?.gridDots, false),
     gridGuide: guide(saved?.gridGuide, 16),
+    preview: flag(saved?.preview, true),
+    previewPosition: position(saved?.previewPosition),
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),

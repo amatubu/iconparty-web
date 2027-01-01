@@ -17,7 +17,7 @@ const IS_MAC = /^Mac/.test(navigator.platform);
 
 /**
  * 画像の表示と、マウス、ペン、指の入力。
- * 倍率が変わると zoomchange イベントを出す。
+ * 倍率が変わると zoomchange、見えている範囲が変わると viewchange イベントを出す。
  */
 export class CanvasView extends EventTarget {
   #editor;
@@ -58,7 +58,10 @@ export class CanvasView extends EventTarget {
     viewport.addEventListener('pointerup', (event) => this.#pointerEnd(event, 'end'));
     viewport.addEventListener('pointercancel', (event) => this.#pointerEnd(event, 'cancel'));
     viewport.addEventListener('pointerleave', () => this.#setHover(null));
-    viewport.addEventListener('scroll', () => this.updatePenFrame());
+    viewport.addEventListener('scroll', () => {
+      this.updatePenFrame();
+      this.dispatchEvent(new Event('viewchange'));
+    });
     viewport.addEventListener('wheel', (event) => this.#wheel(event), { passive: false });
     viewport.addEventListener('contextmenu', (event) => event.preventDefault());
 
@@ -79,6 +82,13 @@ export class CanvasView extends EventTarget {
   /** 利用者が最後に選んだ倍率。まだなければ null。収めるための縮小では変わらない。 */
   get preferredZoom() {
     return this.#preferredZoom;
+  }
+
+  /** 表示の中央にある点。画像の座標 (端数あり) */
+  get centerInImage() {
+    const { x, y } = this.#center();
+    const { left, top } = this.#stage.getBoundingClientRect();
+    return { x: (x - left) / this.#zoom, y: (y - top) / this.#zoom };
   }
 
   /** 操作の途中かどうか。途中で取り消しなどをすると画像と履歴がずれる。 */
@@ -105,6 +115,7 @@ export class CanvasView extends EventTarget {
     this.#viewport.scrollLeft += after.left + x * zoom - anchor.x;
     this.#viewport.scrollTop += after.top + y * zoom - anchor.y;
     this.dispatchEvent(new Event('zoomchange'));
+    this.dispatchEvent(new Event('viewchange'));
   }
 
   /** @param {{dots: boolean, guide: number}} grid guide は区切り線の間隔 (ドット数)。0 はなし */

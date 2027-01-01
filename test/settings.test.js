@@ -5,6 +5,8 @@ import { loadSettings, saveSettings } from '../src/settings.js';
 const DEFAULTS = {
   gridDots: false,
   gridGuide: 16,
+  preview: true,
+  previewPosition: null,
   zoom: null,
   pencil: { width: 1, height: 1 },
   eraser: { width: 2, height: 2 },
@@ -23,6 +25,8 @@ test('保存した設定を読み戻す', () => {
   const settings = {
     gridDots: true,
     gridGuide: 0,
+    preview: false,
+    previewPosition: { x: 1, y: 0.25 },
     zoom: 16,
     pencil: { width: 3, height: 1 },
     eraser: { width: 4, height: 4 },
@@ -36,7 +40,7 @@ test('保存した設定を読み戻す', () => {
 test('壊れた設定や使えない保存先では既定値になる', () => {
   assert.deepEqual(loadSettings(memoryStorage('{')), DEFAULTS);
   assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7}')), DEFAULTS);
-  const broken = '{"zoom":3,"pencil":{"width":9},"eraser":2,"fore":"red","back":5}';
+  const broken = '{"zoom":3,"pencil":{"width":9},"eraser":2,"fore":"red","back":5,"previewPosition":{"x":2,"y":0}}';
   assert.deepEqual(loadSettings(memoryStorage(broken)), DEFAULTS);
   assert.deepEqual(loadSettings(null), DEFAULTS);
   saveSettings(null, DEFAULTS);

@@ -314,8 +314,70 @@ kbd {
   --guide-line: rgb(40 110 230 / 70%);
 }
 
+/* 実寸のプレビュー。位置は src/preview.js が決める */
+.preview {
+  --bar-height: 22px;
+  position: fixed;
+  z-index: 5;
+  border: 1px solid #50555d;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #8d939c;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 35%);
+}
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--bar-height);
+  padding-left: 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  cursor: move;
+  touch-action: none;
+}
+
+.preview-bar h2 {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.preview-bar button {
+  width: var(--bar-height);
+  height: var(--bar-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.preview-box {
+  display: flex;
+  min-width: 72px;
+  max-width: min(320px, 50vw);
+  max-height: min(320px, 40vh);
+  overflow: auto;
+}
+
+/* 透明な所は、元アプリと同じく白で見せる */
+.preview canvas {
+  flex: none;
+  margin: auto;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
 /* 指で操作する端末 */
 @media (pointer: coarse) {
+  .preview {
+    --bar-height: 36px;
+  }
+
   .toolbar :is(button, select, summary) {
     min-height: 40px;
   }

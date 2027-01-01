@@ -6,6 +6,7 @@ import { ColorPalette } from './palette/color-palette.js';
 import {
   PngError, downloadPng, encodePng, pickPngFile, pngFileName, readPngFile,
 } from './png/index.js';
+import { Preview } from './preview.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { browserStorage } from './storage.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
@@ -240,6 +241,19 @@ function updateGrid() {
 $('#grid-dots').addEventListener('change', updateGrid);
 $('#grid-guide').addEventListener('change', updateGrid);
 
+// 実寸のプレビュー
+const preview = new Preview($('.preview'), $('#viewport'), editor, view, settings.previewPosition);
+preview.addEventListener('move', () => remember({ previewPosition: preview.position }));
+
+function showPreview(shown) {
+  remember({ preview: shown });
+  $('.preview').hidden = !shown;
+  $('#show-preview').checked = shown;
+}
+
+$('#show-preview').addEventListener('change', (event) => showPreview(event.target.checked));
+$('#hide-preview').addEventListener('click', () => showPreview(false));
+
 // 開いたメニューは、外を押すか Esc で閉じる
 document.addEventListener('pointerdown', (event) => {
   const menu = $('.menu[open]');
@@ -305,3 +319,4 @@ selectTool(editor.tool);
 updateHistoryButtons();
 updateZoom();
 showGrid();
+showPreview(settings.preview);
