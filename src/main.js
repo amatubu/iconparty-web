@@ -22,8 +22,11 @@ import { PngError, decodePng, encodePng, isPng } from './png/index.js';
 import { Preview } from './preview.js';
 import { ReduceDialog } from './reduce-dialog.js';
 import { REDUCTIONS } from './reduce.js';
+import { BUILT_IN_SHAPES, MAX_SHAPES, decodeShapes, encodeShapes, readShapes, sameShape } from './repeat.js';
 import { RotateDialog } from './rotate-dialog.js';
 import { loadSettings, saveSettings } from './settings.js';
+import { ShapeDialog } from './shape-dialog.js';
+import { ShapePicker } from './shape-picker.js';
 import { ShrinkDialog } from './shrink-dialog.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
 import { browserStorage } from './storage.js';
@@ -62,6 +65,8 @@ function selectTool(tool) {
   if (toolInputs.includes(document.activeElement)) toolInputs.find((input) => input.checked).focus();
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
+  $('#line-options').hidden = !pen;
+  if (!pen) setDotMode(false);
   $('#opacity-options').hidden = tool !== 'pencil' && tool !== 'bucket';
   $('#pattern-options').hidden = tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
@@ -126,6 +131,27 @@ $('.pen-sizes').addEventListener('keydown', (event) => {
   resizePen(...step);
   penSizeCells.find(({ input }) => input.checked).input.focus();
 });
+
+// 線の形
+const shapePicker = new ShapePicker($('.line-shapes'), settings.shapes);
+shapePicker.addEventListener('change', () => { editor.repeatShape = shapePicker.shape; });
+
+function setShapes(shapes) {
+  remember({ shapes });
+  shapePicker.update(shapes);
+}
+
+// キーで打つ
+function setDotMode(on) {
+  $('#dot-mode').checked = on;
+  if (on === (editor.dotPoint !== null)) return;
+  const { x, y } = view.centerInImage;
+  editor.dotPoint = on ? { x: Math.floor(x), y: Math.floor(y) } : null;
+  // スペースやリターンが、チェックやボタンを押すキーにならないようにする
+  if (on) document.activeElement.blur();
+}
+
+$('#dot-mode').addEventListener('change', (event) => setDotMode(event.target.checked));
 
 // 不透明度。画素には 1〜255 で入れ、画面には % で見せる
 const opacityInputs = [...document.querySelectorAll('input[name="opacity"]')];
@@ -1052,6 +1078,54 @@ for (const button of document.querySelectorAll('[data-effect]')) {
   });
 }
 
+// くり返す形を作る、書き出す、読み込む
+async function exportShapes() {
+  let note;
+  await write(async () => {
+    const name = 'くり返す形.json';
+    const bytes = encodeShapes(settings.shapes);
+    if (!canOverwrite) {
+      download(bytes, name, 'shapes');
+      note = `${name} をダウンロードしました。`;
+      return;
+    }
+    const handle = await pickHandleToSave(name, 'shapes');
+    if (!handle) return;
+    await writeFile(handle, bytes);
+    note = `${handle.name} に書き出しました。`;
+  });
+  return note;
+}
+
+async function importShapes() {
+  const file = await pickFile();
+  if (!file) return '';
+  const loaded = decodeShapes(new Uint8Array(await file.arrayBuffer()));
+  if (!loaded) return `${file.name} は、くり返す形のファイルではありません。`;
+  const before = settings.shapes.length;
+  const fresh = loaded.filter((shape) => !isBuiltIn(shape));
+  setShapes(readShapes([...settings.shapes, ...fresh]));
+  const added = settings.shapes.length - before;
+  if (added === 0 && before < MAX_SHAPES) return '新しい形はありませんでした。';
+  return `${added} 個の形を加えました。${settings.shapes.length === MAX_SHAPES ? `自分の形は ${MAX_SHAPES} 個までです。` : ''}`;
+}
+
+const isBuiltIn = (shape) => BUILT_IN_SHAPES.some((each) => sameShape(each.shape, shape));
+const shapeDialog = new ShapeDialog($('#shape-dialog'), {
+  getShapes: () => settings.shapes,
+  getSelected: () => shapePicker.shape,
+  isKnown: (shape) => isBuiltIn(shape) || settings.shapes.some((each) => sameShape(each, shape)),
+  add: (shape) => {
+    setShapes([...settings.shapes, shape]);
+    shapePicker.pick(shape);
+  },
+  removeSelected: () =>
+    setShapes(settings.shapes.filter((shape) => !sameShape(shape, shapePicker.shape))),
+  exportAll: exportShapes,
+  importFile: importShapes,
+});
+$('#edit-shapes').addEventListener('click', () => { if (!view.busy) shapeDialog.open(); });
+
 // 倍率
 function updateZoom() {
   $('#zoom').value = view.zoom;
@@ -1315,6 +1389,34 @@ function handleSelectionKey(event) {
   }
 }
 
+/** キーで打つときに点を動かす向き。元アプリと同じテンキーも使える */
+const DOT_MOVES = {
+  ...ARROWS,
+  Numpad1: [-1, 1], Numpad2: [0, 1], Numpad3: [1, 1], Numpad4: [-1, 0],
+  Numpad6: [1, 0], Numpad7: [-1, -1], Numpad8: [0, -1], Numpad9: [1, -1],
+};
+
+/** キーで打つ間だけ、矢印、スペース、リターン、Esc を先に受け取る。ほかのキーはいつもどおり働く。 */
+function handleDotKey(event) {
+  if (!editor.dotPoint || isDialogOpen() || isTyping(event)) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  // メニューを開いている間と、キーボードだけで色やツールを選んでいる間は譲る
+  if ($('.menu[open]') || event.target.closest(pointerUsedLast ? 'select' : 'select, input, button, summary, #palette *')) return;
+  const move = DOT_MOVES[event.code];
+  const isDot = event.key === ' ' || event.code === 'Numpad5';
+  const isRepeat = event.key === 'Enter';
+  if (!move && !isDot && !isRepeat && event.key !== 'Escape') return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (view.busy) return;
+  if (move) editor.moveDot(...move);
+  else if (event.key === 'Escape') setDotMode(false);
+  else if (isDot && !event.repeat) editor.strokeDot();
+  else if (isRepeat && editor.repeatShape) editor.repeatDot();
+  else if (isRepeat) showMessage('左の「線の形」でくり返す形を選ぶと、リターンで続けて描けます。');
+}
+
+document.addEventListener('keydown', handleDotKey, { capture: true });
 document.addEventListener('keydown', handleSelectionKey, { capture: true });
 
 document.addEventListener('keydown', (event) => {

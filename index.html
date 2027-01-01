@@ -146,6 +146,14 @@
         <legend>大きさ <output id="pen-size-value"></output></legend>
         <div class="pen-sizes" title="[ で小さく、] で大きく"></div>
       </fieldset>
+      <fieldset id="line-options">
+        <legend>線の形</legend>
+        <div class="line-shapes">
+          <label title="ふつうの線"><input type="radio" name="line-shape" aria-label="ふつうの線" checked><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 14C6 4 9 5 10 10s4 6 7-4"/></svg></label>
+          <button type="button" id="edit-shapes" title="くり返す形を作る、消す、書き出す、読み込む" aria-label="くり返す形を作る">＋</button>
+        </div>
+        <label title="点滅する枠を矢印キーで動かし、スペースで打ちます。リターンで、選んだ形を1回くり返します"><input type="checkbox" id="dot-mode">キーで打つ</label>
+      </fieldset>
       <fieldset id="opacity-options">
         <legend>不透明度 <output id="opacity-value"></output></legend>
         <div class="opacity-buttons">
@@ -227,6 +235,7 @@
           <div class="lasso-frame" hidden><svg preserveAspectRatio="none" aria-hidden="true"><path/><path class="dashes"/></svg></div>
           <div class="ruler" hidden><div></div><div></div></div>
           <div class="pen-frame" hidden></div>
+          <div class="dot-frame" hidden></div>
         </div>
       </div>
     </main>
@@ -372,6 +381,30 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">描く</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="shape-dialog" aria-labelledby="shape-title">
+      <form method="dialog">
+        <h2 id="shape-title">くり返す形を作る</h2>
+        <div class="shape-press">
+          <label><input type="radio" name="press" value="dot" checked>点を打つ、消す</label>
+          <label><input type="radio" name="press" value="next"><span class="next-mark"></span>次の始まりを置く</label>
+        </div>
+        <div class="shape-grid"></div>
+        <canvas class="shape-sample" width="64" height="20" role="img" aria-label="くり返した見本"></canvas>
+        <p>「次の始まり」は、次の形の左端の点が来る所です。</p>
+        <div class="shape-manage">
+          <button type="button" class="clear-shape">点を全部消す</button>
+          <button type="button" class="remove-shape" title="左の「線の形」で選んでいる、自分の形を消す">選んだ形を消す</button>
+          <button type="button" class="export-shapes" title="自分の形を全部、1つのファイルに書き出す">書き出す…</button>
+          <button type="button" class="import-shapes" title="書き出したファイルの形を、今の自分の形に加える">読み込む…</button>
+        </div>
+        <output></output>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">閉じる</button>
+          <button type="submit">加えて使う</button>
         </div>
       </form>
     </dialog>

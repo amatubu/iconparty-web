@@ -271,6 +271,60 @@ fieldset {
   outline-offset: -4px;
 }
 
+/* くり返す形。大きさのマス目と同じ幅に並べる */
+.line-shapes {
+  --cell: 26px;
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 1px;
+  width: max-content;
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #8a9099;
+}
+
+.sidebar .line-shapes :is(label, button) {
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+.line-shapes canvas {
+  image-rendering: pixelated;
+}
+
+.line-shapes svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.sidebar .line-shapes label:has(:checked) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.line-shapes label:has(:checked) canvas {
+  filter: brightness(0) invert(1);
+}
+
+.line-shapes :is(label:has(:focus-visible), button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.line-shapes label:has(:checked:focus-visible) {
+  outline-color: #fff;
+}
+
 /* 中の幅が 124px まで狭くなっても、文字が折り返さないようにする */
 .sidebar input[type="checkbox"] {
   margin: 0;
@@ -494,7 +548,7 @@ kbd {
   font-size: 12px;
 }
 
-:is(.tools, .pen-sizes, .opacity-buttons, .patterns, .figure-kinds) input {
+:is(.tools, .pen-sizes, .line-shapes, .opacity-buttons, .patterns, .figure-kinds) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -588,6 +642,21 @@ kbd {
   position: absolute;
   margin: 2px;
   box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
+}
+
+/* キーで打つ点 */
+.dot-frame {
+  position: absolute;
+  margin: 2px;
+  background: rgb(255 255 255 / 55%);
+  box-shadow: 0 0 0 1px #fff, 0 0 0 2px var(--accent);
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    background: rgb(31 95 191 / 75%);
+  }
 }
 
 /* ルーラー。1 ドット分の幅の行と列を、白と黒の細い線ではさむ */
@@ -1088,6 +1157,68 @@ li:not(.hidden-layer) .closed {
   border-top-color: #d5d8dd;
 }
 
+/* くり返す形を作る画面 */
+.shape-press {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.next-mark {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #e07000;
+}
+
+.shape-grid {
+  display: grid;
+  --side: 32px;
+  grid-template-columns: repeat(8, var(--side));
+  grid-auto-rows: var(--side);
+  gap: 1px;
+  width: max-content;
+  border: 1px solid #8a9099;
+  background: #8a9099;
+}
+
+#shape-dialog .shape-grid button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+}
+
+#shape-dialog .shape-grid .filled {
+  background: #1c2026;
+}
+
+.shape-grid .next {
+  box-shadow: inset 0 0 0 4px #e07000;
+}
+
+.shape-grid button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.shape-sample {
+  width: 256px;
+  height: 80px;
+  border: 1px solid #8a9099;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.shape-manage {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+#shape-dialog output {
+  min-height: 1.4em;
+}
+
 /* 新規作成と画像サイズの画面 */
 dialog {
   width: min(400px, calc(100vw - 32px));
@@ -1448,7 +1579,7 @@ dialog textarea {
 
 /* 指で操作する端末 */
 @media (pointer: coarse) {
-  .pen-sizes {
+  :is(.pen-sizes, .line-shapes) {
     --cell: 33px;
   }
 
