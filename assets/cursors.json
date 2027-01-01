@@ -1,0 +1,77 @@
+{
+  "pencil": {
+    "resourceId": 128,
+    "hotspot": [4, 15],
+    "invertedPixels": 0
+  },
+  "eraser": {
+    "resourceId": 129,
+    "hotspot": [1, 1],
+    "invertedPixels": 0
+  },
+  "marquee": {
+    "resourceId": 130,
+    "hotspot": [7, 7],
+    "invertedPixels": 5
+  },
+  "spoit": {
+    "resourceId": 131,
+    "hotspot": [0, 15],
+    "invertedPixels": 0
+  },
+  "bucket": {
+    "resourceId": 132,
+    "hotspot": [12, 15],
+    "invertedPixels": 0
+  },
+  "hand-open": {
+    "resourceId": 133,
+    "hotspot": [8, 9],
+    "invertedPixels": 0
+  },
+  "hand-closed": {
+    "resourceId": 134,
+    "hotspot": [8, 9],
+    "invertedPixels": 0
+  },
+  "hand-open-plus": {
+    "resourceId": 135,
+    "hotspot": [8, 9],
+    "invertedPixels": 5
+  },
+  "hand-closed-plus": {
+    "resourceId": 136,
+    "hotspot": [8, 9],
+    "invertedPixels": 5
+  },
+  "dot-mode": {
+    "resourceId": 137,
+    "hotspot": [4, 15],
+    "invertedPixels": 1
+  },
+  "cursor-138": {
+    "resourceId": 138,
+    "hotspot": [4, 15],
+    "invertedPixels": 5
+  },
+  "spoit-2": {
+    "resourceId": 139,
+    "hotspot": [7, 7],
+    "invertedPixels": 9
+  },
+  "grab-open": {
+    "resourceId": 140,
+    "hotspot": [8, 9],
+    "invertedPixels": 0
+  },
+  "grab-closed": {
+    "resourceId": 141,
+    "hotspot": [8, 9],
+    "invertedPixels": 0
+  },
+  "cursor-142": {
+    "resourceId": 142,
+    "hotspot": [6, 7],
+    "invertedPixels": 0
+  }
+}
