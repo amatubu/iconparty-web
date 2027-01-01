@@ -49,6 +49,15 @@ export function blendPixels(over, under) {
   return packWord[0];
 }
 
+/** 赤、緑、青のそれぞれに amount を足した画素。不透明度は変えず、透明は透明のままにする。 */
+export function shiftPixel(pixel, amount) {
+  if (alphaOf(pixel) === 0) return pixel;
+  const [r, g, b] = packBytes;
+  // Uint8ClampedArray に入れるときに、0〜255 に収まる
+  packBytes.set([r + amount, g + amount, b + amount]);
+  return packWord[0];
+}
+
 /** 横幅 stride の画素の並びから、矩形の中を写し取る。矩形は画像の中に収まっていること。 */
 export function copyRect(pixels, stride, rect) {
   const copy = new Uint32Array(rect.width * rect.height);

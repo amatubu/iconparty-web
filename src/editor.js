@@ -1,15 +1,18 @@
 import {
-  Bitmap, alphaOf, blendPixels, copyRect, packColor, pasteRect, unpackColor,
+  Bitmap, alphaOf, blendPixels, copyRect, packColor, pasteRect, shiftPixel,
+  unpackColor,
 } from './bitmap.js';
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
 import { Composite, createLayer, flatten } from './layers.js';
+import { TONE_STEP } from './palette/colors.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
   selectColor, selectEllipse, selectLasso, selectRect, settleSelection, shrinkSelection,
   trimBlank,
 } from './selection.js';
+import { flipPicture, rotatePicture, transformBitmap } from './transform.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
 /** @typedef {import('./layers.js').Layer} Layer */
@@ -69,6 +72,8 @@ export class Editor extends EventTarget {
   #nudgeStep = null;
   /** レイヤーの不透明度などを変えた最後の段階 */
   #layerStep = null;
+  /** 最後に回した段階。{step, bitmap, before, selection, angle}。before と selection は回す前の画素と選択範囲 */
+  #rotation = null;
   /** 重ねた画像。変わったあとは、次に使うときに作り直す */
   #image = null;
   #composite = new Composite();
@@ -332,9 +337,13 @@ export class Editor extends EventTarget {
     this.#changeLayers({ layers, activeId: merged.id }, this.#settled);
   }
 
+  /** 画像の全体を選ぶ選択範囲 */
+  get #wholeArea() {
+    return selectRect({ left: 0, top: 0, width: this.bitmap.width, height: this.bitmap.height }, this.bitmap);
+  }
+
   selectAll() {
-    const { width, height } = this.bitmap;
-    this.#select({ left: 0, top: 0, width, height, mask: null, floating: null });
+    this.#select(this.#wholeArea);
   }
 
   /** 選んだ所と選んでいない所を入れ替える。浮いている絵はその場所に固定する。 */
@@ -372,6 +381,97 @@ export class Editor extends EventTarget {
     finish();
     transaction.commit();
     return true;
+  }
+
+  /**
+   * 選んだ所を 1 段階 (TONE_STEP) 明るくするか、暗くする。選んでいなければ、レイヤーの全体にかける。
+   * 透明な所は透明のままで、浮いた絵は浮いたまま変える。
+   * @param {1 | -1} direction 1 で明るく、-1 で暗く
+   * @returns {boolean} 変わったかどうか
+   */
+  shade(direction) {
+    if (!this.#canEdit()) return false;
+    const transaction = this.#transaction();
+    const { bitmap: { pixels }, mask, show, finish } = this.#paintTarget(true);
+    let changed = false;
+    for (let i = 0; i < pixels.length; i++) {
+      if (mask !== null && mask[i] === 0) continue;
+      const shaded = shiftPixel(pixels[i], direction * TONE_STEP);
+      if (shaded !== pixels[i]) changed = true;
+      pixels[i] = shaded;
+    }
+    show();
+    finish();
+    transaction.commit();
+    return changed;
+  }
+
+  /**
+   * 選んだ絵をその場で左右に、vertical なら上下に反転する。選んでいなければ、レイヤーの全体を反転する。
+   * @param {{vertical?: boolean}} options
+   * @returns {boolean} 反転したかどうか
+   */
+  flip({ vertical = false } = {}) {
+    if (!this.#canEdit()) return false;
+    const transaction = this.#transaction();
+    const before = this.selection;
+    this.selection ??= this.#wholeArea;
+    this.#transformSelected((picture) => flipPicture(picture, { vertical }));
+    if (!before) this.selection = null;
+    transaction.commit();
+    return true;
+  }
+
+  /**
+   * 選んだ絵を、その中心の周りに時計回りに回す。選んでいなければ、レイヤーの全体を回す。画像の大きさは変えない。
+   * 形が変わった絵は、選んだまま浮かせる。
+   * 続けて回すと、回す前の絵から合計の角度で作り直すので、ドットの欠けが重ならない (元アプリと同じ)。
+   * @param {number} angle 度。負なら反時計回り
+   * @returns {boolean} 回したかどうか
+   */
+  rotate(angle) {
+    if (angle % 360 === 0 || !this.#canEdit()) return false;
+    const { bitmap } = this;
+    const last = this.#rotation;
+    const continues = last !== null && last.step === this.#history.lastStep && last.bitmap === bitmap;
+    const transaction = this.#transaction();
+    const { before, selection } = continues
+      ? last
+      : { before: bitmap.pixels.slice(), selection: this.selection };
+    const total = ((continues ? last.angle : 0) + angle) % 360;
+    bitmap.pixels.set(before);
+    this.selection = selection ?? this.#wholeArea;
+    if (total !== 0) this.#transformSelected((picture) => rotatePicture(picture, total));
+    if (!selection && !this.selection.floating) this.selection = null;
+    transaction.commit();
+    this.#rotation = { step: this.#history.lastStep, bitmap, before, selection, angle: total };
+    return true;
+  }
+
+  /** 全部のレイヤーを左右に、vertical なら上下に反転する。浮いている絵はその場所に固定し、選択をやめる。 */
+  flipImage({ vertical = false } = {}) {
+    this.#transformImage((picture) => flipPicture(picture, { vertical }));
+  }
+
+  /**
+   * 全部のレイヤーを、画像の縦横ごと時計回りに回す。浮いている絵はその場所に固定し、選択をやめる。
+   * @param {number} angle 度。90 の倍数
+   */
+  rotateImage(angle) {
+    this.#transformImage((picture) => rotatePicture(picture, angle));
+  }
+
+  #transformImage(convert) {
+    const layers = this.layers.map((layer) => ({ ...layer, bitmap: transformBitmap(layer.bitmap, convert) }));
+    this.#changeLayers({ layers }, null);
+  }
+
+  /** 浮いている絵に、画像の外にはみ出した所があるか。透明な所は数えない。 */
+  get hidesFloating() {
+    if (!this.selection?.floating) return false;
+    const { left, top, width, floating } = this.selection;
+    return floating.pixels.some((pixel, i) =>
+      alphaOf(pixel) !== 0 && !this.bitmap.contains(left + (i % width), top + Math.floor(i / width)));
   }
 
   /**
@@ -580,6 +680,25 @@ export class Editor extends EventTarget {
     };
     this.bitmap.pixels.set(floating.base);
     stamp(this.bitmap, this.selection, floating.pixels);
+  }
+
+  /**
+   * 選んだ絵を、convert で作った絵に替える。範囲の形が変わるときは浮かせる。
+   * 変わらないときは画素を入れ替えるだけにして、透明な所が背景色にならないようにする。
+   * @param {(picture: import('./transform.js').Picture) => import('./transform.js').Picture} convert
+   */
+  #transformSelected(convert) {
+    const { selection, bitmap } = this;
+    const picture = convert({ ...selection, pixels: this.#selectedPixels() });
+    if (selection.floating || !sameArea(picture, selection)) {
+      const { base } = this.#lift();
+      this.#float({ pixels: picture.pixels, base }, picture);
+      return;
+    }
+    const { mask } = selection;
+    const pixels = copyRect(bitmap.pixels, bitmap.width, selection)
+      .map((pixel, i) => (mask === null || mask[i] ? picture.pixels[i] : pixel));
+    pasteRect(bitmap.pixels, bitmap.width, selection, pixels);
   }
 
   /** 今の選択範囲に、新しく選んだ所 (なければ null) を combine の方法で合わせる関数を作る。 */

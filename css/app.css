@@ -901,6 +901,54 @@ li:not(.hidden-layer) .closed {
   grid-column: span 3;
 }
 
+/* メニューの中のボタン */
+.menu-items button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+}
+
+.menu-items button:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.menu-items [role="group"] {
+  display: grid;
+}
+
+.menu-items p {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.menu-items small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* 低い画面では、メニューの中をスクロールする */
+#effects .menu-items {
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+}
+
+.menu-items hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 /* 新規作成と画像サイズの画面 */
 dialog {
   width: min(400px, calc(100vw - 32px));
@@ -959,6 +1007,19 @@ dialog input[type="number"] {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+}
+
+.angle-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.angle-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
 
 .resize-methods {
@@ -1042,7 +1103,8 @@ dialog input[type="number"] {
 
 /* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
 @media (pointer: fine) {
-  :is(#select-options, #selection-options) :is(button, label, select) {
+  :is(#select-options, #selection-options) :is(button, label, select),
+  .menu-items button {
     min-height: 30px;
   }
 }

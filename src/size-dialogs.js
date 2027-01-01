@@ -4,7 +4,7 @@ import { MAX_IMAGE_SIDE, fromDots, isValidSide, toDots } from './resize.js';
 const PRESETS = [16, 32, 48, 64, 128, 256];
 
 /** 開いている間に初めの欄へ数を打てるようにする。指の端末では、画面のキーボードが出るので選ばない。 */
-function show(dialog, input) {
+export function showDialog(dialog, input) {
   dialog.showModal();
   if (matchMedia('(pointer: fine)').matches) input.select();
 }
@@ -17,7 +17,7 @@ function checkSide(input, side, current) {
   );
 }
 
-function setUpCancel(dialog) {
+export function setUpCancel(dialog) {
   dialog.querySelector('.cancel').addEventListener('click', () => dialog.close());
 }
 
@@ -59,7 +59,7 @@ export class NewImageDialog {
 
   open() {
     this.#check();
-    show(this.#dialog, this.#fields.width);
+    showDialog(this.#dialog, this.#fields.width);
   }
 
   #check() {
@@ -104,7 +104,7 @@ export class ResizeDialog {
     this.#setSide('width', width);
     this.#setSide('height', height);
     this.#update();
-    show(this.#dialog, this.#form.elements.width);
+    showDialog(this.#dialog, this.#form.elements.width);
   }
 
   get #scales() {

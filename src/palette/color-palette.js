@@ -71,6 +71,16 @@ export class ColorPalette extends EventTarget {
     this.#pick('fore', this.#state.blend.mix[2]);
   }
 
+  // 前景色を1段階明るくする。元のアプリと同じく、ブレンドパレットの隣の色を選ぶ。
+  lighten() {
+    this.#pick('fore', this.#state.blend.tones[1]);
+  }
+
+  // 前景色を1段階暗くする。
+  darken() {
+    this.#pick('fore', this.#state.blend.tones[3]);
+  }
+
   #copy(target) {
     const color = this.#state[target];
     return color && { ...color };
