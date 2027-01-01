@@ -1,0 +1,40 @@
+/**
+ * 色は {r, g, b} (各 0〜255 の整数)。透明は null。
+ * @typedef {{r: number, g: number, b: number} | null} Color
+ */
+
+const packBytes = new Uint8ClampedArray(4);
+const packWord = new Uint32Array(packBytes.buffer);
+
+/** 色を 1 画素分の値にする。透明は元アプリと同じく 1 ビットで、0,0,0,0 にそろえる。 */
+export function packColor(color) {
+  if (color) packBytes.set([color.r, color.g, color.b, 255]);
+  else packBytes.fill(0);
+  return packWord[0];
+}
+
+/** @returns {Color} */
+export function unpackColor(pixel) {
+  packWord[0] = pixel;
+  const [r, g, b, a] = packBytes;
+  return a === 0 ? null : { r, g, b };
+}
+
+/** ImageData と同じ並び (RGBA、乗算なし) の画像。pixels は同じ領域を 1 画素 1 要素で見たもの。 */
+export class Bitmap {
+  constructor(width, height, color = null) {
+    this.width = width;
+    this.height = height;
+    this.data = new Uint8ClampedArray(width * height * 4);
+    this.pixels = new Uint32Array(this.data.buffer);
+    this.pixels.fill(packColor(color));
+  }
+
+  contains(x, y) {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height;
+  }
+
+  get(x, y) {
+    return this.pixels[y * this.width + x];
+  }
+}

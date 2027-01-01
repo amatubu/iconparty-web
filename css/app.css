@@ -1,0 +1,170 @@
+:root {
+  color-scheme: light;
+  --line: #b9bec6;
+  --panel: #eef0f3;
+  --accent: #1f5fbf;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 176px minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  background: var(--panel);
+  color: #1c2026;
+  font: 14px/1.4 system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button,
+select,
+label {
+  min-height: 36px;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.group label + label {
+  margin-left: 10px;
+}
+
+.group button {
+  min-width: 36px;
+}
+
+.sidebar {
+  overflow-y: auto;
+  padding: 8px;
+  border-right: 1px solid var(--line);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 4px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.tools label {
+  display: flex;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 4px;
+}
+
+.tools label:has(:checked) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.tools label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tools input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.color-row input[type="color"] {
+  width: 40px;
+  height: 32px;
+  padding: 2px;
+}
+
+#viewport {
+  display: flex;
+  overflow: auto;
+  padding: 24px;
+  background: #8d939c;
+  touch-action: none;
+}
+
+/* margin: auto なら、はみ出したときも左上までスクロールできる */
+.stage {
+  position: relative;
+  flex: none;
+  margin: auto;
+  background: repeating-conic-gradient(#d5d8dd 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  box-shadow: 0 0 0 1px #50555d;
+  cursor: crosshair;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.grid {
+  --dot-line: transparent;
+  --guide-line: transparent;
+  --guide-size: calc(var(--zoom) * var(--guide));
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--guide-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--guide-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--dot-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--dot-line) 1px, transparent 1px);
+  background-size:
+    var(--guide-size) var(--guide-size),
+    var(--guide-size) var(--guide-size),
+    var(--zoom) var(--zoom),
+    var(--zoom) var(--zoom);
+}
+
+.grid.show-dots:not(.too-small) {
+  --dot-line: rgb(128 128 128 / 45%);
+}
+
+.grid.show-guide {
+  --guide-line: rgb(40 110 230 / 70%);
+}
