@@ -1,6 +1,7 @@
-import { Bitmap, packColor } from './bitmap.js';
+import { Bitmap, blendPixels, fadePixel, packColor } from './bitmap.js';
 
 const TRANSPARENT = packColor(null);
+const WHITE = packColor({ r: 255, g: 255, b: 255 });
 
 /**
  * ペンが (x, y) にあるときに塗る範囲の左上。
@@ -21,14 +22,19 @@ function fillRect(bitmap, x, y, width, height, fillRow) {
   }
 }
 
-/** 矩形の画素 (width × height) を重ねる。透明な所は下を残し、画像の外は切り捨てる。 */
-export function stamp(bitmap, { left, top, width, height }, pixels) {
+/**
+ * 矩形の画素 (width × height) を重ねる。透明な所は下を残し、画像の外は切り捨てる。
+ * @param {Partial<import('./selection.js').Overlay>} overlay 重ね方
+ */
+export function stamp(bitmap, { left, top, width, height }, pixels, { clearsWhite = false, blends = false } = {}) {
   const right = Math.min(width, bitmap.width - left);
   const bottom = Math.min(height, bitmap.height - top);
   for (let y = Math.max(-top, 0); y < bottom; y++) {
     for (let x = Math.max(-left, 0); x < right; x++) {
       const pixel = pixels[y * width + x];
-      if (pixel !== TRANSPARENT) bitmap.pixels[(top + y) * bitmap.width + left + x] = pixel;
+      if (pixel === TRANSPARENT || (clearsWhite && pixel === WHITE)) continue;
+      const at = (top + y) * bitmap.width + left + x;
+      bitmap.pixels[at] = blends ? blendPixels(fadePixel(pixel), bitmap.pixels[at]) : pixel;
     }
   }
 }

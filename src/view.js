@@ -44,6 +44,7 @@ export class CanvasView extends EventTarget {
   #touches = new Map();
   #pinch = null;
   #penSeen = false;
+  #showsSelection = true;
 
   /** @param {{zoom?: number | null}} options zoom は前回使った倍率 */
   constructor(viewport, editor, { zoom = null } = {}) {
@@ -97,6 +98,17 @@ export class CanvasView extends EventTarget {
     const { x, y } = this.#center();
     const { left, top } = this.#stage.getBoundingClientRect();
     return { x: (x - left) / this.#zoom, y: (y - top) / this.#zoom };
+  }
+
+  /** 選択範囲の枠を見せるかどうか */
+  get showsSelection() {
+    return this.#showsSelection;
+  }
+
+  set showsSelection(shown) {
+    if (shown === this.#showsSelection) return;
+    this.#showsSelection = shown;
+    this.#updateSelectionFrame();
   }
 
   /** 画像の中の見えている範囲。端の欠けたドットも含む。 */
@@ -188,8 +200,8 @@ export class CanvasView extends EventTarget {
       const line = lassoPoints.map(({ x, y }) => `${x + 0.5} ${y + 0.5}`).join('L');
       this.#drawOutline(this.#lassoFrame, bitmap, `M${line}`);
     }
-    this.#selectionFrame.hidden = !selection;
-    if (!selection) return;
+    this.#selectionFrame.hidden = !selection || !this.#showsSelection;
+    if (this.#selectionFrame.hidden) return;
     this.#placeFrame(this.#selectionFrame, selection);
     const { width, height, mask } = selection;
     const last = this.#outlined;

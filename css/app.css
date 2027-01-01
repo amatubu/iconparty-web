@@ -994,6 +994,7 @@ li:not(.hidden-layer) .closed {
   border-radius: 3px;
   background: none;
   color: inherit;
+  text-align: left;
 }
 
 .menu-items button:is(:hover, :focus-visible) {
@@ -1015,6 +1016,11 @@ li:not(.hidden-layer) .closed {
   display: block;
   font-size: 11px;
   font-weight: 400;
+}
+
+/* 「編集」と「表示」の、選ぶ項目。キーは右端にそろえる */
+.menu-items label kbd {
+  margin-left: auto;
 }
 
 /* 低い画面では、メニューの中をスクロールする。高さと左右の位置は、開いたときに src/main.js が画面に合わせる */
@@ -1087,6 +1093,10 @@ dialog input[type="number"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+#new-from-clipboard {
+  width: 100%;
 }
 
 .size-presets {

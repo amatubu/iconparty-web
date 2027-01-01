@@ -27,6 +27,9 @@ const PASTE_OFFSET = 3;
 
 const TRANSPARENT = packColor(null);
 
+/** 選んだばかりの絵の重ね方 */
+const OPAQUE = { clearsWhite: false, blends: false };
+
 /** 何もしない操作 */
 const NO_ACTION = { move() {}, end() {}, cancel() {} };
 
@@ -152,10 +155,6 @@ export class Editor extends EventTarget {
   /** 消した所の画素。いちばん下のレイヤーでは背景色、その上のレイヤーでは下の絵が見えるように透明にする。 */
   get #erasedPixel() {
     return this.#activeIndex === 0 ? packColor(this.colors.back) : TRANSPARENT;
-  }
-
-  get canPaste() {
-    return this.#clipboard !== null;
   }
 
   get canUndo() {
@@ -569,6 +568,75 @@ export class Editor extends EventTarget {
     if (this.selection) this.#select(null);
   }
 
+  /**
+   * 選んだ絵の重ね方を変える。浮いている絵にはすぐに効き、浮いていなければ、動かしたときから効く。
+   * 元の絵は変えないので、選択をやめるまでは何度でも変えられる。
+   * @param {Partial<import('./selection.js').Overlay>} changes
+   */
+  setOverlay(changes) {
+    if (!this.selection || !this.#canEdit()) return;
+    const overlay = { ...this.overlay, ...changes };
+    const transaction = this.#transaction();
+    this.selection = { ...this.selection, overlay };
+    if (this.selection.floating) this.#float(this.selection.floating, this.selection);
+    transaction.commit();
+  }
+
+  /** 選んだ絵の重ね方 @returns {import('./selection.js').Overlay} */
+  get overlay() {
+    return this.selection?.overlay ?? OPAQUE;
+  }
+
+  /**
+   * 浮いている絵と、その下の絵を入れ替える。画像からはみ出した所は変えない (元アプリの「フロート範囲入れ替え」)。
+   * @returns {boolean} 入れ替えたかどうか。浮いている絵がなければ、何もせずに false を返す
+   */
+  exchange() {
+    if (!this.selection?.floating || !this.#canEdit()) return false;
+    const { left, top, width, mask, floating } = this.selection;
+    const transaction = this.#transaction();
+    const pixels = floating.pixels.slice();
+    const base = floating.base.slice();
+    for (let i = 0; i < pixels.length; i++) {
+      const x = left + (i % width);
+      const y = top + Math.floor(i / width);
+      if ((mask !== null && mask[i] === 0) || !this.bitmap.contains(x, y)) continue;
+      const at = y * this.bitmap.width + x;
+      [pixels[i], base[at]] = [base[at], pixels[i]];
+    }
+    this.#float({ pixels, base }, this.selection);
+    transaction.commit();
+    return true;
+  }
+
+  /**
+   * 選んだ所を消す。選んでいなければ、レイヤーの全体を消す (元アプリの、消しゴムのダブルクリック)。
+   * 消した所は消しゴムと同じ色になり、選択範囲は残る。
+   * @returns {boolean} 消したかどうか
+   */
+  eraseAll() {
+    if (!this.#canEdit()) return false;
+    const transaction = this.#transaction();
+    const { bitmap: { pixels }, mask, show, finish } = this.#paintTarget(true);
+    const back = this.#erasedPixel;
+    for (let i = 0; i < pixels.length; i++) {
+      if (mask === null || mask[i] === 1) pixels[i] = back;
+    }
+    show();
+    finish();
+    transaction.commit();
+    return true;
+  }
+
+  /** コピーした絵。なければ null @returns {Bitmap | null} */
+  get copied() {
+    if (!this.#clipboard) return null;
+    const { width, height, pixels } = this.#clipboard;
+    const bitmap = new Bitmap(width, height);
+    bitmap.pixels.set(pixels);
+    return bitmap;
+  }
+
   /** 選んだ絵を、あとで貼り付けるために写し取る。 */
   copySelection() {
     if (!this.selection) return;
@@ -590,10 +658,17 @@ export class Editor extends EventTarget {
   /**
    * コピーした絵を、コピーした位置に浮かせて貼る。今の選択範囲とぴったり重なるときは少しずらす。
    * @param {{left: number, top: number, width: number, height: number}} visible
-   *   画像の中の見えている範囲。コピーした位置がここから外れていれば、この中央に貼る
+   *   画像の中の見えている範囲。コピーした位置がここから外れていれば、この中央に貼る。
+   *   中央に収まらない絵は、左上をそろえる
+   * @param {Bitmap | null} picture ほかのアプリでコピーした絵。あれば、コピーした絵の代わりに中央に貼る
    */
-  paste(visible) {
-    if (!this.#clipboard || !this.#canEdit()) return;
+  paste(visible, picture = null) {
+    if ((!this.#clipboard && !picture) || !this.#canEdit()) return;
+    if (picture) {
+      const { width, height, pixels } = picture;
+      // 見えている範囲と重ならない位置にして、中央に置く
+      this.#clipboard = { left: -width, top: -height, width, height, mask: null, pixels };
+    }
     const { width, height, mask, pixels } = this.#clipboard;
     let { left, top } = this.#clipboard;
     const current = this.selection;
@@ -602,8 +677,8 @@ export class Editor extends EventTarget {
       top += PASTE_OFFSET;
     }
     if (!rectsOverlap({ left, top, width, height }, visible)) {
-      left = Math.floor(visible.left + (visible.width - width) / 2);
-      top = Math.floor(visible.top + (visible.height - height) / 2);
+      left = visible.left + Math.max(Math.floor((visible.width - width) / 2), 0);
+      top = visible.top + Math.max(Math.floor((visible.height - height) / 2), 0);
     }
     const transaction = this.#transaction();
     this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height, mask });
@@ -739,7 +814,7 @@ export class Editor extends EventTarget {
   }
 
   /** 浮いた絵を、選択範囲と同じ形の area の位置に重ねる。矩形の 1 ドットは画像の中に残す。 */
-  #float(floating, { left, top, width, height, mask }) {
+  #float(floating, { left, top, width, height, mask, overlay = OPAQUE }) {
     this.selection = {
       left: clamp(left, 1 - width, this.bitmap.width - 1),
       top: clamp(top, 1 - height, this.bitmap.height - 1),
@@ -747,9 +822,10 @@ export class Editor extends EventTarget {
       height,
       mask,
       floating,
+      overlay,
     };
     this.bitmap.pixels.set(floating.base);
-    stamp(this.bitmap, this.selection, floating.pixels);
+    stamp(this.bitmap, this.selection, floating.pixels, overlay);
   }
 
   /**
@@ -762,7 +838,7 @@ export class Editor extends EventTarget {
     const picture = convert({ ...selection, pixels: this.#selectedPixels() });
     if (selection.floating || !sameArea(picture, selection)) {
       const { base } = this.#lift();
-      this.#float({ pixels: picture.pixels, base }, picture);
+      this.#float({ pixels: picture.pixels, base }, { ...picture, overlay: selection.overlay });
       return;
     }
     const { mask } = selection;

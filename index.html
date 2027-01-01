@@ -43,6 +43,21 @@
         </select>
         <button type="button" id="zoom-in" title="拡大 (+)" aria-label="拡大">＋</button>
       </div>
+      <details class="menu" id="edit-menu" name="menu">
+        <summary>編集</summary>
+        <div class="menu-items">
+          <div role="group" aria-labelledby="overlay">
+            <p id="overlay">選んだ絵の重ね方<small>動かした絵と、貼り付けた絵に効く</small></p>
+            <label><input type="radio" name="clears-white" value="false" checked><span>不透明</span><kbd>O</kbd></label>
+            <label><input type="radio" name="clears-white" value="true"><span>透明<small>白い所で下の絵を見せる</small></span><kbd>T</kbd></label>
+            <label><input type="checkbox" id="blends"><span>ブレンド<small>下の絵と半分ずつ混ぜる</small></span><kbd>Shift+B</kbd></label>
+          </div>
+          <hr>
+          <button type="button" id="exchange" title="選んだ絵の下に隠れた絵を浮かせて、選んだ絵をその下に置く">下の絵と入れ替え<kbd>X</kbd></button>
+          <hr>
+          <button type="button" id="erase-all" title="マウスでは、消しゴムのダブルクリックでも使えます"><span>全消去<small>選んでいれば、その中だけ</small></span></button>
+        </div>
+      </details>
       <details class="menu" id="effects" name="menu">
         <summary>効果</summary>
         <div class="menu-items">
@@ -84,6 +99,7 @@
               <option value="32">32ドット</option>
             </select>
           </label>
+          <label title="隠しても、選択をやめると元に戻ります (Shift + H)"><input type="checkbox" id="show-selection" checked>選択枠<kbd>Shift+H</kbd></label>
           <label><input type="checkbox" id="show-preview">プレビュー</label>
           <label><input type="checkbox" id="show-layers">レイヤー</label>
         </div>
@@ -96,7 +112,7 @@
         <legend>ツール</legend>
         <div class="tool-buttons">
           <label><input type="radio" name="tool" value="pencil"><img src="assets/images/tools/ja/pencil.png" alt="" width="58" height="44"><span>鉛筆 <kbd>P</kbd></span></label>
-          <label><input type="radio" name="tool" value="eraser"><img src="assets/images/tools/ja/eraser.png" alt="" width="58" height="44"><span>消しゴム <kbd>E</kbd></span></label>
+          <label title="ダブルクリックで全消去。選んでいれば、その中だけを消す"><input type="radio" name="tool" value="eraser"><img src="assets/images/tools/ja/eraser.png" alt="" width="58" height="44"><span>消しゴム <kbd>E</kbd></span></label>
           <label><input type="radio" name="tool" value="eyedropper"><img src="assets/images/tools/ja/spoit.png" alt="" width="58" height="44"><span>スポイト <kbd>I</kbd></span></label>
           <label><input type="radio" name="tool" value="bucket"><img src="assets/images/tools/ja/bucket.png" alt="" width="58" height="44"><span>バケツ <kbd>K</kbd></span></label>
           <label title="選んだ所の中をドラッグで移動、Option / Alt も押すとコピー"><input type="radio" name="tool" value="select"><img src="assets/images/tools/ja/marquee.png" alt="" width="58" height="44"><span>選択 <kbd>M</kbd></span></label>
@@ -238,6 +254,7 @@
       <form method="dialog">
         <h2 id="new-title">新規作成</h2>
         <div class="size-presets"></div>
+        <button type="button" id="new-from-clipboard" title="ほかのアプリでコピーした絵を、その大きさのまま開く (Shift + Ctrl / ⌘ + O)">クリップボードの絵から作る</button>
         <div class="size-fields">
           <label>幅 <input type="number" name="width" min="1" step="1" inputmode="numeric" required></label>
           <span>×</span>
