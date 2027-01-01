@@ -59,6 +59,9 @@ function shift(color, amount) {
   return mapChannels((k) => Math.min(255, Math.max(0, color[k] + amount)));
 }
 
+// 明るさの 1 段階。画像を明るく、暗くするときにも使う。
+export const TONE_STEP = 0x22;
+
 // ブレンドパレットの中身。tones は明暗5段階、mix は current から previous への5段階。
 // 元のアプリと同じく、透明は白として混ぜ、16ビットで平均してから8ビットに切り捨てる。
 export function blendTiles(current, previous) {
@@ -69,7 +72,7 @@ export function blendTiles(current, previous) {
   const narrow = (c) => mapChannels((k) => c[k] >> 8);
   const middle = half(wide(cur), wide(prev));
   return {
-    tones: [0x44, 0x22, 0, -0x22, -0x44].map((n) => shift(cur, n)),
+    tones: [2, 1, 0, -1, -2].map((n) => shift(cur, n * TONE_STEP)),
     mix: [
       { ...cur },
       narrow(half(middle, wide(cur))),

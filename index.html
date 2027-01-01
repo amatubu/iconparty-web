@@ -36,7 +36,22 @@
         </select>
         <button type="button" id="zoom-in" title="拡大 (+)" aria-label="拡大">＋</button>
       </div>
-      <details class="menu">
+      <details class="menu" id="effects" name="menu">
+        <summary>効果</summary>
+        <div class="menu-items">
+          <button type="button" data-effect="flipHorizontal" title="選んだ所を反転する。選んでいなければ、今のレイヤーの全体">左右反転<kbd>H</kbd></button>
+          <button type="button" data-effect="flipVertical" title="選んだ所を反転する。選んでいなければ、今のレイヤーの全体">上下反転<kbd>V</kbd></button>
+          <hr>
+          <button type="button" data-effect="rotateRight" title="選んだ所を回す。選んでいなければ、画像の縦横ごと全部のレイヤーを回す">右に90°回転</button>
+          <button type="button" data-effect="rotateLeft" title="選んだ所を回す。選んでいなければ、画像の縦横ごと全部のレイヤーを回す">左に90°回転</button>
+          <button type="button" data-effect="rotateHalf" title="選んだ所を回す。選んでいなければ、全部のレイヤーを回す">180°回転</button>
+          <button type="button" data-effect="rotateFreely" title="選んだ所を回す。選んでいなければ、今のレイヤーの全体">角度を決めて回転…</button>
+          <hr>
+          <button type="button" data-effect="lighten" title="選んだ所を1段階明るくする。選んでいなければ、今のレイヤーの全体">明るく</button>
+          <button type="button" data-effect="darken" title="選んだ所を1段階暗くする。選んでいなければ、今のレイヤーの全体">暗く</button>
+        </div>
+      </details>
+      <details class="menu" name="menu">
         <summary>表示</summary>
         <div class="menu-items">
           <label title="400% 以上で表示 (G)"><input type="checkbox" id="grid-dots">1ドットごとの線<kbd>G</kbd></label>
@@ -208,6 +223,23 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">作成</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="rotate-dialog" aria-labelledby="rotate-title">
+      <form method="dialog">
+        <h2 id="rotate-title">角度を決めて回転</h2>
+        <div class="angle-presets"></div>
+        <div class="angle-fields">
+          <label>角度 <input type="number" name="angle" value="45" min="1" max="359" step="1" inputmode="numeric" required> 度</label>
+          <label><input type="radio" name="direction" value="right" checked>右回り</label>
+          <label><input type="radio" name="direction" value="left">左回り</label>
+        </div>
+        <p>色は混ぜないので、にじみません。90°の倍数でない角度では、線がぎざぎざになります。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">回転</button>
         </div>
       </form>
     </dialog>

@@ -10,6 +10,7 @@ import { ColorPalette } from './palette/color-palette.js';
 import { WHITE } from './palette/colors.js';
 import { PngError, decodePng, encodePng } from './png/index.js';
 import { Preview } from './preview.js';
+import { RotateDialog } from './rotate-dialog.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
 import { browserStorage } from './storage.js';
@@ -531,6 +532,50 @@ $('#copy').addEventListener('click', copy);
 $('#paste').addEventListener('click', paste);
 $('#delete').addEventListener('click', deleteSelection);
 
+// 効果。選んだ所か、選んでいなければ絵の全体にかける
+function flip(vertical) {
+  if (!view.busy) editor.flip({ vertical });
+}
+
+function rotate(angle) {
+  if (view.busy) return;
+  const { selection, layers } = editor;
+  if (!editor.rotate(angle)) return;
+  if (!selection && !editor.selection) {
+    showMessage(layers.length > 1 ? '全部のレイヤーを回しました。1枚だけを回すには、先に「全体」を選びます。' : '');
+  } else if (!selection) {
+    // 回した絵をすぐに動かせるようにする
+    selectTool('select');
+    setCombineMode('new');
+  }
+}
+
+function shade(direction) {
+  if (view.busy || !canEdit()) return;
+  const changed = editor.shade(direction);
+  showMessage(changed ? '' : `これ以上は${direction > 0 ? '明るく' : '暗く'}できません。`);
+}
+
+const rotateDialog = new RotateDialog($('#rotate-dialog'), rotate);
+const EFFECTS = {
+  flipHorizontal: () => flip(false),
+  flipVertical: () => flip(true),
+  rotateRight: () => rotate(90),
+  rotateLeft: () => rotate(-90),
+  rotateHalf: () => rotate(180),
+  rotateFreely: () => { if (!view.busy && canEdit()) rotateDialog.open(); },
+  lighten: () => shade(1),
+  darken: () => shade(-1),
+};
+for (const button of document.querySelectorAll('[data-effect]')) {
+  button.addEventListener('click', () => {
+    $('#effects').open = false;
+    // メニューに残ったままだと、Enter が選択をやめるキーではなく、メニューを開くキーになる
+    document.activeElement.blur();
+    EFFECTS[button.dataset.effect]();
+  });
+}
+
 // 倍率
 function updateZoom() {
   $('#zoom').value = view.zoom;
@@ -630,6 +675,10 @@ const KEYS = {
   b: () => selectTool('bucket'),
   m: selectToolOrNextShape,
   f: fill,
+  h: EFFECTS.flipHorizontal,
+  v: EFFECTS.flipVertical,
+  l: () => palette.lighten(),
+  d: () => palette.darken(),
   g: () => $('#grid-dots').click(),
   '+': zoomIn,
   '=': zoomIn,
