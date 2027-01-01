@@ -1,3 +1,5 @@
+import { copyRect } from './bitmap.js';
+
 const MAX_STEPS = 200;
 const MAX_BYTES = 64 * 1024 * 1024;
 
@@ -19,15 +21,6 @@ function changedRect(before, after, width) {
   return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-function copyRect(pixels, stride, rect) {
-  const copy = new Uint32Array(rect.width * rect.height);
-  for (let row = 0; row < rect.height; row++) {
-    const start = (rect.top + row) * stride + rect.left;
-    copy.set(pixels.subarray(start, start + rect.width), row * rect.width);
-  }
-  return copy;
-}
-
 function pasteRect(pixels, stride, rect, source) {
   for (let row = 0; row < rect.height; row++) {
     const line = source.subarray(row * rect.width, (row + 1) * rect.width);
@@ -35,7 +28,10 @@ function pasteRect(pixels, stride, rect, source) {
   }
 }
 
-/** 多段の取り消しとやり直し。変わった矩形だけを覚える。 */
+/**
+ * 多段の取り消しとやり直し。画像は変わった矩形だけを覚える。
+ * 選択範囲 (Editor の selection) も一緒に戻す。中身は変えないので、参照だけを持つ。
+ */
 export class History {
   #undoSteps = [];
   #redoSteps = [];
@@ -55,22 +51,33 @@ export class History {
     return this.#redoSteps.length > 0;
   }
 
-  /** 今の状態を表す目印。同じ状態に戻ると同じ値になる。 */
-  get revision() {
-    return this.#undoSteps.at(-1) ?? this.#base;
+  /** 最後の段階。なければ undefined */
+  get lastStep() {
+    return this.#undoSteps.at(-1);
   }
 
-  /** before (操作前の全画素) から今の画像への変化を 1 段階として記録する。 */
-  record(before) {
+  /** 今の画像を表す目印。同じ画像に戻ると同じ値になり、選択範囲だけの変化では変わらない。 */
+  get revision() {
+    return this.lastStep?.revision ?? this.#base;
+  }
+
+  /**
+   * 操作前から今への変化を 1 段階として記録する。
+   * @param {Uint32Array} before 操作前の全画素
+   * @param {{before: object | null, after: object | null}} selection 操作前と今の選択範囲
+   */
+  record(before, selection) {
     const { pixels, width } = this.bitmap;
     const rect = changedRect(before, pixels, width);
-    if (!rect) return;
+    if (!rect && selection.before === selection.after) return;
     for (const step of this.#redoSteps) this.#bytes -= sizeOf(step);
     this.#redoSteps = [];
     const step = {
       rect,
-      before: copyRect(before, width, rect),
-      after: copyRect(pixels, width, rect),
+      before: rect && copyRect(before, width, rect),
+      after: rect && copyRect(pixels, width, rect),
+      selection,
+      revision: rect ? {} : this.revision,
     };
     this.#undoSteps.push(step);
     this.#bytes += sizeOf(step);
@@ -78,26 +85,37 @@ export class History {
       this.#undoSteps.length > MAX_STEPS ||
       (this.#bytes > MAX_BYTES && this.#undoSteps.length > 1)
     ) {
-      this.#base = this.#undoSteps.shift();
-      this.#bytes -= sizeOf(this.#base);
+      const dropped = this.#undoSteps.shift();
+      this.#base = dropped.revision;
+      this.#bytes -= sizeOf(dropped);
     }
   }
 
+  /** 1 段階戻し、戻した段階を返す。なければ undefined */
   undo() {
     const step = this.#undoSteps.pop();
-    if (!step) return;
-    pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.before);
+    if (!step) return undefined;
+    if (step.rect) pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.before);
     this.#redoSteps.push(step);
+    return step;
   }
 
+  /** 1 段階進め、進めた段階を返す。なければ undefined */
   redo() {
     const step = this.#redoSteps.pop();
-    if (!step) return;
-    pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.after);
+    if (!step) return undefined;
+    if (step.rect) pasteRect(this.bitmap.pixels, this.bitmap.width, step.rect, step.after);
     this.#undoSteps.push(step);
+    return step;
   }
 }
 
-function sizeOf(step) {
-  return step.before.byteLength + step.after.byteLength;
+function sizeOf({ rect, before, after, selection }) {
+  let bytes = rect ? before.byteLength + after.byteLength : 0;
+  // 浮いた絵は、同じものを持つ段階が続くので、現れた段階だけで数える
+  const floating = selection.after?.floating;
+  if (floating && floating !== selection.before?.floating) {
+    bytes += floating.pixels.byteLength + floating.base.byteLength;
+  }
+  return bytes;
 }

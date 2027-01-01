@@ -173,6 +173,17 @@ fieldset {
   outline-offset: 2px;
 }
 
+.selection-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.selection-buttons button {
+  padding: 0;
+  white-space: nowrap;
+}
+
 kbd {
   padding: 0 5px;
   border: 1px solid currentcolor;
@@ -286,6 +297,47 @@ kbd {
   position: absolute;
   margin: 2px;
   box-shadow: 0 0 0 1px #fff, 0 0 0 2px #000;
+}
+
+/* 選択範囲。選んだドットを隠さないように、すぐ外側に流れる破線を描く */
+.selection-frame {
+  position: absolute;
+  box-sizing: content-box;
+  margin: 1px;
+  padding: 1px;
+  background:
+    repeating-linear-gradient(90deg, #000 0 4px, #fff 4px 8px) 0 0 / calc(100% + 8px) 1px,
+    repeating-linear-gradient(90deg, #000 0 4px, #fff 4px 8px) 0 100% / calc(100% + 8px) 1px,
+    repeating-linear-gradient(#000 0 4px, #fff 4px 8px) 0 0 / 1px calc(100% + 8px),
+    repeating-linear-gradient(#000 0 4px, #fff 4px 8px) 100% 0 / 1px calc(100% + 8px);
+  background-repeat: no-repeat;
+  animation: marching-ants 0.6s linear infinite;
+}
+
+@keyframes marching-ants {
+  from {
+    background-position: -8px 0, 0 100%, 0 0, 100% -8px;
+  }
+
+  to {
+    background-position: 0 0, -8px 100%, 0 -8px, 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selection-frame {
+    animation: none;
+  }
+}
+
+#viewport.on-selection,
+.on-selection .stage {
+  cursor: move;
+}
+
+#viewport.duplicates,
+.duplicates .stage {
+  cursor: copy;
 }
 
 .grid {

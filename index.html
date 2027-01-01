@@ -55,8 +55,9 @@
           <label><input type="radio" name="tool" value="eraser"><img src="assets/images/tools/ja/eraser.png" alt="" width="58" height="44"><span>消しゴム <kbd>E</kbd></span></label>
           <label><input type="radio" name="tool" value="eyedropper"><img src="assets/images/tools/ja/spoit.png" alt="" width="58" height="44"><span>スポイト <kbd>I</kbd></span></label>
           <label><input type="radio" name="tool" value="bucket"><img src="assets/images/tools/ja/bucket.png" alt="" width="58" height="44"><span>バケツ <kbd>K</kbd></span></label>
+          <label><input type="radio" name="tool" value="select"><img src="assets/images/tools/ja/marquee.png" alt="" width="58" height="44"><span>選択 <kbd>M</kbd></span></label>
         </div>
-        <p class="hint">右クリックか、<kbd>Option</kbd> / <kbd>Alt</kbd> を押している間はスポイト</p>
+        <p class="hint" id="eyedropper-hint">右クリックか、<kbd>Option</kbd> / <kbd>Alt</kbd> を押している間はスポイト</p>
       </fieldset>
       <fieldset id="pen-options">
         <legend>大きさ</legend>
@@ -71,13 +72,25 @@
         <legend>塗り方</legend>
         <label title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">同じ色をすべて置き換え</label>
       </fieldset>
+      <fieldset id="select-options">
+        <legend>選択範囲</legend>
+        <div class="selection-buttons">
+          <button type="button" id="select-all" title="Ctrl / ⌘ + A">全体</button>
+          <button type="button" id="deselect" title="Enter か Esc">解除</button>
+          <button type="button" id="cut" title="Ctrl / ⌘ + X">切り取り</button>
+          <button type="button" id="copy" title="Ctrl / ⌘ + C">コピー</button>
+          <button type="button" id="paste" title="Ctrl / ⌘ + V">貼り付け</button>
+          <button type="button" id="delete" title="Delete">削除</button>
+        </div>
+        <p class="hint">中をドラッグで移動、<kbd>Option</kbd> / <kbd>Alt</kbd> + ドラッグでコピー</p>
+      </fieldset>
     </aside>
 
     <main id="viewport">
       <div class="stage">
         <canvas aria-label="キャンバス"></canvas>
         <div class="grid"></div>
-        <div class="overlay"><div class="pen-frame" hidden></div></div>
+        <div class="overlay"><div class="selection-frame" hidden></div><div class="pen-frame" hidden></div></div>
       </div>
     </main>
 

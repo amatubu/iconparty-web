@@ -26,6 +26,7 @@ export class CanvasView extends EventTarget {
   #canvas;
   #grid;
   #penFrame;
+  #selectionFrame;
   /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
   #hover = null;
   #zoom = DEFAULT_ZOOM;
@@ -50,6 +51,7 @@ export class CanvasView extends EventTarget {
     this.#canvas = viewport.querySelector('canvas');
     this.#grid = viewport.querySelector('.grid');
     this.#penFrame = viewport.querySelector('.pen-frame');
+    this.#selectionFrame = viewport.querySelector('.selection-frame');
 
     editor.addEventListener('change', () => this.#requestRender());
     editor.addEventListener('load', () => this.#showNewImage());
@@ -89,6 +91,18 @@ export class CanvasView extends EventTarget {
     const { x, y } = this.#center();
     const { left, top } = this.#stage.getBoundingClientRect();
     return { x: (x - left) / this.#zoom, y: (y - top) / this.#zoom };
+  }
+
+  /** 画像の中の見えている範囲。端の欠けたドットも含む。 */
+  get visibleRect() {
+    const area = this.#viewport.getBoundingClientRect();
+    const image = this.#stage.getBoundingClientRect();
+    const { width, height } = this.#editor.bitmap;
+    const left = Math.max(Math.floor((area.left - image.left) / this.#zoom), 0);
+    const top = Math.max(Math.floor((area.top - image.top) / this.#zoom), 0);
+    const right = Math.min(Math.ceil((area.right - image.left) / this.#zoom), width);
+    const bottom = Math.min(Math.ceil((area.bottom - image.top) / this.#zoom), height);
+    return { left, top, width: right - left, height: bottom - top };
   }
 
   /** 操作の途中かどうか。途中で取り消しなどをすると画像と履歴がずれる。 */
@@ -147,13 +161,39 @@ export class CanvasView extends EventTarget {
     const pen = this.#editor.penSizes[tool];
     this.#penFrame.hidden = !hover || !pen;
     if (this.#penFrame.hidden) return;
-    const { x, y } = this.#toImage(hover);
-    const { left, top } = penRect({ x, y }, pen);
-    const { style } = this.#penFrame;
+    this.#placeFrame(this.#penFrame, { ...penRect(this.#toImage(hover), pen), ...pen });
+  }
+
+  /** 選択範囲を枠で示す。 */
+  #updateSelectionFrame() {
+    const { selection } = this.#editor;
+    this.#selectionFrame.hidden = !selection;
+    if (selection) this.#placeFrame(this.#selectionFrame, selection);
+  }
+
+  #placeFrame({ style }, { left, top, width, height }) {
     style.left = `${left * this.#zoom}px`;
     style.top = `${top * this.#zoom}px`;
-    style.width = `${pen.width * this.#zoom}px`;
-    style.height = `${pen.height * this.#zoom}px`;
+    style.width = `${width * this.#zoom}px`;
+    style.height = `${height * this.#zoom}px`;
+  }
+
+  /** 選択ツールで選択範囲の中にあるときは、動かせることをカーソルで示す。 */
+  #updateCursor(event) {
+    if (this.#action) return;
+    const grabs = this.#editor.tool === 'select' && this.#isOnSelection(event);
+    this.#viewport.classList.toggle('on-selection', grabs);
+    this.#viewport.classList.toggle('duplicates', grabs && event.altKey);
+  }
+
+  #isOnSelection(event) {
+    const { selection } = this.#editor;
+    if (!selection) return false;
+    const { x, y } = this.#toImage(event);
+    return (
+      x >= selection.left && x < selection.left + selection.width &&
+      y >= selection.top && y < selection.top + selection.height
+    );
   }
 
   #setHover(event) {
@@ -182,6 +222,7 @@ export class CanvasView extends EventTarget {
     this.#grid.style.setProperty('--zoom', `${this.#zoom}px`);
     this.#grid.classList.toggle('too-small', this.#zoom < MIN_GRID_ZOOM);
     this.updatePenFrame();
+    this.#updateSelectionFrame();
   }
 
   #requestRender() {
@@ -195,6 +236,7 @@ export class CanvasView extends EventTarget {
         this.#canvas.height = height;
       }
       this.#canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0);
+      this.#updateSelectionFrame();
     });
   }
 
@@ -245,15 +287,19 @@ export class CanvasView extends EventTarget {
     if (pans) return this.#panAction(event);
     // Mac では Control + クリックも右クリックになる
     const isRightClick = event.button === 2 || (IS_MAC && event.button === 0 && event.ctrlKey);
-    if (!onImage || (event.button !== 0 && !isRightClick && !isPenEraser)) return null;
+    if (event.button !== 0 && !isRightClick && !isPenEraser) return null;
 
     let tool = this.#editor.tool;
     if (isPenEraser) tool = 'eraser';
-    else if (event.altKey || isRightClick) tool = 'eyedropper';
+    // 選択ツールの Alt は、絵を残して動かすために使う
+    else if (isRightClick || (event.altKey && tool !== 'select')) tool = 'eyedropper';
+    // 端まで選びやすいように、選択だけは画像の外からも始められる
+    if (!onImage && tool !== 'select') return null;
     const gesture = this.#editor.begin(this.#toImage(event), {
       tool,
       constrain: event.shiftKey,
       replace: this.#editor.replaceMode || command,
+      duplicate: event.altKey,
     });
     return {
       tool,
@@ -286,6 +332,7 @@ export class CanvasView extends EventTarget {
     }
     if (this.#action?.pointerId === event.pointerId) this.#action.move(event);
     this.#setHover(event);
+    this.#updateCursor(event);
   }
 
   #pointerEnd(event, how) {
