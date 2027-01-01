@@ -3,7 +3,9 @@ import {
 } from './bitmap.js';
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
-import { invertSelection, isSelected } from './selection.js';
+import {
+  boundsOf, invertSelection, isSelected, sameArea, selectColor, selectEllipse, selectLasso, selectRect,
+} from './selection.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
 
@@ -69,8 +71,14 @@ export class Editor extends EventTarget {
     this.replaceMode = false;
     /** 選択範囲があるとき、その中だけに描く (元アプリの selectionMasking)。false なら、描くと選択をやめる */
     this.masksToSelection = true;
+    /** 選択ツールの選び方。'rect' (四角)、'ellipse' (楕円)、'lasso' (なげなわ)、'color' (同じ色) */
+    this.selectShape = 'rect';
+    /** 同じ色を選ぶとき、つながっていない所も選ぶ */
+    this.selectsApart = false;
     /** @type {Selection | null} */
     this.selection = null;
+    /** なげなわで囲んでいる途中の点。囲んでいなければ null */
+    this.lassoPoints = null;
   }
 
   get canPaste() {
@@ -126,7 +134,7 @@ export class Editor extends EventTarget {
   /** 選んだ所と選んでいない所を入れ替える。浮いている絵はその場所に固定する。 */
   invertSelection() {
     if (!this.selection) return;
-    this.#select(invertSelection(this.selection, this.bitmap.width, this.bitmap.height));
+    this.#select(invertSelection(this.selection, this.bitmap));
   }
 
   /** 選択をやめる。浮いている絵はその場所に固定する。 */
@@ -199,18 +207,26 @@ export class Editor extends EventTarget {
    * 返す操作は move(point) と end() で進め、cancel() で始める前に戻す。
    * @param {{x: number, y: number}} point 画像の座標
    * @param {{tool?: string, constrain?: boolean, replace?: boolean, duplicate?: boolean}} options
-   *   constrain は縦横の固定と直線 (Shift)、replace は同じ色の置き換え (Command / Ctrl)、
+   *   constrain は縦横の固定と直線 (Shift)、replace は離れた所も含めて同じ色をすべて対象にすること
+   *   (Command / Ctrl。バケツと、同じ色の選択で使う)、
    *   duplicate は選んだ絵を元の場所に残して動かす (Option / Alt)
    */
   begin(
     point,
-    { tool = this.tool, constrain = false, replace = this.replaceMode, duplicate = false } = {},
+    {
+      tool = this.tool,
+      constrain = false,
+      replace = tool === 'select' ? this.selectsApart : this.replaceMode,
+      duplicate = false,
+    } = {},
   ) {
     switch (tool) {
       case 'select':
-        return this.selection && isSelected(this.selection, point)
-          ? this.#beginMove(point, constrain, duplicate)
-          : this.#beginMarquee(point);
+        if (this.selection && isSelected(this.selection, point)) {
+          return this.#beginMove(point, constrain, duplicate, replace);
+        }
+        if (this.selectShape === 'color') return this.#beginColorSelect(point, replace);
+        return this.selectShape === 'lasso' ? this.#beginLasso(point) : this.#beginMarquee(point);
       case 'eyedropper':
         return this.#beginPick(point);
       case 'bucket':
@@ -287,18 +303,10 @@ export class Editor extends EventTarget {
     stamp(this.bitmap, this.selection, floating.pixels);
   }
 
-  /** a と b を角とする矩形。両端を含み、画像の外は切り捨てる。空なら null */
-  #rectBetween(a, b) {
-    const left = Math.max(Math.min(a.x, b.x), 0);
-    const top = Math.max(Math.min(a.y, b.y), 0);
-    const width = Math.min(Math.max(a.x, b.x) + 1, this.bitmap.width) - left;
-    const height = Math.min(Math.max(a.y, b.y) + 1, this.bitmap.height) - top;
-    return width > 0 && height > 0 ? { left, top, width, height, mask: null, floating: null } : null;
-  }
-
   /** 囲んで選ぶ。動かさずに離すと、選択をやめるだけになる。 */
   #beginMarquee(start) {
     const transaction = this.#transaction();
+    const select = this.selectShape === 'ellipse' ? selectEllipse : selectRect;
     let current = start;
     this.selection = null;
     this.#changed();
@@ -306,7 +314,7 @@ export class Editor extends EventTarget {
       move: (point) => {
         if (point.x === current.x && point.y === current.y) return;
         current = point;
-        this.selection = this.#rectBetween(start, point);
+        this.selection = select(boundsOf([start, point]), this.bitmap);
         this.#changed();
       },
       end: transaction.commit,
@@ -314,7 +322,43 @@ export class Editor extends EventTarget {
     };
   }
 
-  #beginMove(start, constrain, duplicate) {
+  /** なぞった線で囲んで選ぶ。囲んでいる間は lassoPoints に線を持ち、離したときに選ぶ。 */
+  #beginLasso(start) {
+    const transaction = this.#transaction();
+    const points = [start];
+    this.selection = null;
+    this.lassoPoints = points;
+    this.#changed();
+    return {
+      move: (point) => {
+        const last = points.at(-1);
+        if (point.x === last.x && point.y === last.y) return;
+        points.push(point);
+        this.#changed();
+      },
+      end: () => {
+        this.lassoPoints = null;
+        if (points.length > 1) this.selection = selectLasso(points, this.bitmap);
+        transaction.commit();
+      },
+      cancel: () => {
+        this.lassoPoints = null;
+        transaction.rollback();
+      },
+    };
+  }
+
+  /** 押した点と同じ色の所を選ぶ。画像の外なら、選択をやめるだけになる。 */
+  #beginColorSelect(point, apart) {
+    const transaction = this.#transaction();
+    this.selection = this.bitmap.contains(point.x, point.y)
+      ? selectColor(this.bitmap, point, apart)
+      : null;
+    this.#changed();
+    return { move() {}, end: transaction.commit, cancel: transaction.rollback };
+  }
+
+  #beginMove(start, constrain, duplicate, apart) {
     const transaction = this.#transaction();
     const origin = this.selection;
     const lock = constrain ? axisLock(start) : (point) => point;
@@ -332,13 +376,20 @@ export class Editor extends EventTarget {
         this.#changed();
       },
       end: () => {
+        // 同じ色を選ぶときは、選んだ所の中でも、押すだけで選び直せる
+        const reselected =
+          this.selectShape === 'color' && !origin.floating && !floating &&
+          this.bitmap.contains(start.x, start.y)
+            ? selectColor(this.bitmap, start, apart)
+            : origin;
         // 全体を選ぶと外側を押せないので、中を押すだけで選択をやめる
         const { width, height } = this.bitmap;
         const coversAll =
           origin.mask === null &&
           origin.left <= 0 && origin.top <= 0 &&
           origin.left + origin.width >= width && origin.top + origin.height >= height;
-        if (!floating && coversAll) this.selection = null;
+        if (!sameArea(reselected, origin)) this.selection = reselected;
+        else if (!floating && coversAll) this.selection = null;
         transaction.commit();
       },
       cancel: transaction.rollback,

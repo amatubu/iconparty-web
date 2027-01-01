@@ -44,6 +44,7 @@ function selectTool(tool) {
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
   $('#select-options').hidden = tool !== 'select';
+  $('#selection-options').hidden = tool !== 'select';
   // 選択ツールでは、Option はコピーのキーになる
   $('#eyedropper-hint').hidden = tool === 'select';
   if (pen) {
@@ -246,6 +247,32 @@ $('#redo').addEventListener('click', redo);
 editor.addEventListener('change', updateEditButtons);
 
 // 選択範囲
+const shapeInputs = [...document.querySelectorAll('input[name="select-shape"]')];
+
+function selectShape(shape) {
+  editor.selectShape = shape;
+  for (const input of shapeInputs) {
+    input.checked = input.value === shape;
+    if (input.checked) $('#select-shape-name').textContent = input.getAttribute('aria-label');
+  }
+  $('#apart-option').hidden = shape !== 'color';
+}
+
+/** 選択ツールにする。もう選択ツールなら、選び方を順に切り替える。 */
+function selectToolOrNextShape() {
+  if (editor.tool !== 'select') {
+    selectTool('select');
+    return;
+  }
+  const next = shapeInputs.findIndex((input) => input.checked) + 1;
+  selectShape(shapeInputs[next % shapeInputs.length].value);
+}
+
+for (const input of shapeInputs) input.addEventListener('change', () => selectShape(input.value));
+$('#apart').addEventListener('change', (event) => {
+  editor.selectsApart = event.target.checked;
+});
+
 function selectAll() {
   if (view.busy) return;
   selectTool('select');
@@ -355,7 +382,7 @@ const KEYS = {
   i: () => selectTool('eyedropper'),
   k: () => selectTool('bucket'),
   b: () => selectTool('bucket'),
-  m: () => selectTool('select'),
+  m: selectToolOrNextShape,
   g: () => $('#grid-dots').click(),
   '+': zoomIn,
   '=': zoomIn,
@@ -435,6 +462,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 selectTool(editor.tool);
+selectShape(editor.selectShape);
 showOpacity();
 updateEditButtons();
 updateZoom();

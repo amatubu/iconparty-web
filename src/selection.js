@@ -1,3 +1,6 @@
+import { Bitmap } from './bitmap.js';
+import { drawLine, floodFill } from './drawing.js';
+
 /**
  * 選択範囲。作ったあとは中身を変えず、変えるときは新しく作る。
  *
@@ -17,32 +20,136 @@ export function isSelected({ left, top, width, height, mask }, { x, y }) {
   return mask === null || mask[row * width + column] === 1;
 }
 
+/** すべての点を含む矩形。両端を含む。 */
+export function boundsOf(points) {
+  let { x: left, y: top } = points[0];
+  let [right, bottom] = [left, top];
+  for (const { x, y } of points) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  return { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
+/** 矩形を、画像 (width と height を持つもの) の中に切り取る。重ならなければ null */
+function clip(area, image) {
+  const left = Math.max(area.left, 0);
+  const top = Math.max(area.top, 0);
+  const width = Math.min(area.left + area.width, image.width) - left;
+  const height = Math.min(area.top + area.height, image.height) - top;
+  return width > 0 && height > 0 ? { left, top, width, height } : null;
+}
+
+/** @returns {Selection | null} */
+export function selectRect(area, image) {
+  const rect = clip(area, image);
+  return rect && { ...rect, mask: null, floating: null };
+}
+
 /**
- * 幅 width、高さ height の画像で、選んだ所と選んでいない所を入れ替える。浮いた絵は固定する。
+ * area の中で、test(x, y) が真になる所を選ぶ。画像の外は切り捨てる。
+ * @returns {Selection | null} 選ぶ所がなければ null
+ */
+export function selectWhere(area, image, test) {
+  const rect = clip(area, image);
+  if (!rect) return null;
+  const points = [];
+  const selected = new Uint8Array(rect.width * rect.height);
+  for (let row = 0; row < rect.height; row++) {
+    let first = -1;
+    let last = -1;
+    for (let column = 0; column < rect.width; column++) {
+      if (!test(rect.left + column, rect.top + row)) continue;
+      selected[row * rect.width + column] = 1;
+      if (first < 0) first = column;
+      last = column;
+    }
+    if (first >= 0) points.push({ x: first, y: row }, { x: last, y: row });
+  }
+  if (points.length === 0) return null;
+  const { left, top, width, height } = boundsOf(points);
+  const mask = new Uint8Array(width * height);
+  for (let row = 0; row < height; row++) {
+    const start = (top + row) * rect.width + left;
+    mask.set(selected.subarray(start, start + width), row * width);
+  }
+  return {
+    left: rect.left + left,
+    top: rect.top + top,
+    width,
+    height,
+    mask: mask.includes(0) ? mask : null,
+    floating: null,
+  };
+}
+
+/** area に内接する楕円を選ぶ。ドットの中心が楕円の中にあれば選ぶ。 */
+export function selectEllipse(area, image) {
+  const radiusX = area.width / 2;
+  const radiusY = area.height / 2;
+  return selectWhere(area, image, (x, y) => {
+    const dx = (x + 0.5 - area.left) / radiusX - 1;
+    const dy = (y + 0.5 - area.top) / radiusY - 1;
+    return dx * dx + dy * dy <= 1;
+  });
+}
+
+const DOT = { width: 1, height: 1 };
+
+/** 点を順につなぎ、終わりと始めを直線で結んで、囲んだ所を選ぶ。線の上のドットも含む。 */
+export function selectLasso(points, image) {
+  const area = boundsOf(points);
+  // 周りに 1 ドットの余白を付けて、角から線の外側を塗る。塗られなかった所が、線の上と内側になる
+  const [inside, line, outside] = [0, 1, 2];
+  const canvas = new Bitmap(area.width + 2, area.height + 2);
+  const toCanvas = ({ x, y }) => ({ x: x - area.left + 1, y: y - area.top + 1 });
+  canvas.pixels.fill(inside);
+  const fillLine = (from, to) => canvas.pixels.fill(line, from, to);
+  points.forEach((point, i) => {
+    drawLine(canvas, toCanvas(points.at(i - 1)), toCanvas(point), DOT, fillLine);
+  });
+  floodFill(canvas, 0, 0, outside);
+  return selectWhere(area, image, (x, y) => {
+    const at = toCanvas({ x, y });
+    return canvas.get(at.x, at.y) !== outside;
+  });
+}
+
+/**
+ * 画像の点と同じ色の所を選ぶ。点は画像の中にあること。
+ * @param {boolean} apart 真なら離れた所も選び、偽なら上下左右につながった所だけを選ぶ
+ */
+export function selectColor(bitmap, { x, y }, apart) {
+  const color = bitmap.get(x, y);
+  const area = { left: 0, top: 0, width: bitmap.width, height: bitmap.height };
+  if (apart) return selectWhere(area, bitmap, (px, py) => bitmap.get(px, py) === color);
+  const filled = new Bitmap(bitmap.width, bitmap.height);
+  filled.pixels.set(bitmap.pixels);
+  const marker = (color ^ 1) >>> 0;
+  floodFill(filled, x, y, marker);
+  return selectWhere(
+    area, bitmap, (px, py) => bitmap.get(px, py) === color && filled.get(px, py) === marker,
+  );
+}
+
+/** 同じ所を選んでいるかどうか。浮いているかどうかは比べない。 */
+export function sameArea(a, b) {
+  return (
+    a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height &&
+    (a.mask === b.mask ||
+      (a.mask !== null && b.mask !== null && a.mask.every((value, i) => value === b.mask[i])))
+  );
+}
+
+/**
+ * 画像の中で、選んだ所と選んでいない所を入れ替える。浮いた絵は固定する。
  * @returns {Selection | null} 何も残らなければ null
  */
-export function invertSelection(selection, width, height) {
-  let left = width;
-  let right = -1;
-  let top = -1;
-  let bottom = -1;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (isSelected(selection, { x, y })) continue;
-      if (x < left) left = x;
-      if (x > right) right = x;
-      if (top < 0) top = y;
-      bottom = y;
-    }
-  }
-  if (right < 0) return null;
-  const area = { left, top, width: right - left + 1, height: bottom - top + 1 };
-  const mask = Uint8Array.from({ length: area.width * area.height }, (_, i) => {
-    const column = i % area.width;
-    const point = { x: left + column, y: top + (i - column) / area.width };
-    return isSelected(selection, point) ? 0 : 1;
-  });
-  return { ...area, mask: mask.includes(0) ? mask : null, floating: null };
+export function invertSelection(selection, image) {
+  const area = { left: 0, top: 0, width: image.width, height: image.height };
+  return selectWhere(area, image, (x, y) => !isSelected(selection, { x, y }));
 }
 
 /** 範囲の境目を表す SVG のパス。座標は矩形の左上が原点で、1 ドットが 1 */
