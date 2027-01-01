@@ -70,22 +70,55 @@ test('形が変わる範囲の反転は、範囲も反転して浮かせる', ()
   assert.deepEqual(dump(editor.bitmap), ['aab', 'abb']);
 });
 
-test('選ばずに 90 度回すと、全部のレイヤーと画像の縦横が回り、取り消せる', () => {
+test('画像全体の回転は、全部のレイヤーと画像の縦横を回し、取り消せる', () => {
   const editor = editorWith(['abc', 'def']);
   editor.addLayer();
+  select(editor, [0, 0], [1, 0]);
   let resized = 0;
   editor.addEventListener('resize', () => { resized += 1; });
-  editor.rotate(90);
+  editor.rotateImage(90);
   assert.deepEqual(dump(editor.layers[0].bitmap), ['da', 'eb', 'fc']);
-  assert.deepEqual([editor.bitmap.width, editor.bitmap.height, resized], [2, 3, 1]);
-  editor.rotate(180);
+  assert.deepEqual([editor.bitmap.width, editor.bitmap.height, resized, editor.selection], [2, 3, 1, null]);
+  editor.rotateImage(180);
   assert.deepEqual(dump(editor.layers[0].bitmap), ['cf', 'be', 'ad']);
+  editor.rotateImage(-270);
+  assert.deepEqual(dump(editor.layers[0].bitmap), ['abc', 'def']);
+  editor.undo();
+  editor.undo();
+  editor.undo();
+  assert.deepEqual(dump(editor.layers[0].bitmap), ['abc', 'def']);
+});
+
+test('画像全体の反転は、隠れたレイヤーも反転する', () => {
+  const editor = editorWith(['ab', 'cd']);
+  editor.updateLayer(editor.activeLayer.id, { visible: false });
+  editor.addLayer();
+  editor.bitmap.pixels.set(bitmapOf(['e_', '__']).pixels);
+  editor.flipImage();
+  assert.deepEqual(editor.layers.map(({ bitmap }) => dump(bitmap)), [['ba', 'dc'], ['_e', '__']]);
+  editor.flipImage({ vertical: true });
+  assert.deepEqual(editor.layers.map(({ bitmap }) => dump(bitmap)), [['dc', 'ba'], ['__', '_e']]);
+});
+
+test('選ばずに回すと今のレイヤーだけが回り、形が変わらなければ選ばないままにする', () => {
+  const editor = editorWith(['ab', 'cd']);
+  editor.duplicateLayer();
   editor.rotate(90);
-  assert.deepEqual(dump(editor.layers[0].bitmap), ['abc', 'def']);
-  editor.undo();
-  editor.undo();
-  editor.undo();
-  assert.deepEqual(dump(editor.layers[0].bitmap), ['abc', 'def']);
+  assert.deepEqual(editor.layers.map(({ bitmap }) => dump(bitmap)), [['ab', 'cd'], ['ca', 'db']]);
+  assert.equal(editor.selection, null);
+});
+
+test('縦横の違うレイヤーを 90 度回すと、はみ出した所は浮いている間は残る', () => {
+  const editor = editorWith(['abcd', 'efgh']);
+  editor.rotate(90);
+  assert.deepEqual(dump(editor.bitmap), ['.fb.', '.gc.']);
+  assert.equal(editor.hidesFloating, true);
+  editor.nudge(0, 1);
+  assert.deepEqual(dump(editor.bitmap), ['.ea.', '.fb.']);
+  editor.nudge(0, -1);
+  editor.rotate(-90);
+  assert.deepEqual(dump(editor.bitmap), ['abcd', 'efgh']);
+  assert.equal(editor.hidesFloating, false);
 });
 
 test('選んだ絵は中心の周りに回り、2 回で上下左右が逆になり、4 回で元に戻る', () => {

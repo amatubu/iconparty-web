@@ -920,6 +920,28 @@ li:not(.hidden-layer) .closed {
   color: #fff;
 }
 
+.menu-items [role="group"] {
+  display: grid;
+}
+
+.menu-items p {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.menu-items small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* 低い画面では、メニューの中をスクロールする */
+#effects .menu-items {
+  max-height: calc(100dvh - 76px);
+  overflow-y: auto;
+}
+
 .menu-items hr {
   width: 100%;
   margin: 0;
@@ -1081,7 +1103,8 @@ dialog input[type="number"] {
 
 /* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
 @media (pointer: fine) {
-  :is(#select-options, #selection-options) :is(button, label, select) {
+  :is(#select-options, #selection-options) :is(button, label, select),
+  .menu-items button {
     min-height: 30px;
   }
 }

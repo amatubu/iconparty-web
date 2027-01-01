@@ -94,10 +94,10 @@ function rotateFreely(picture, angle) {
   return remap(picture, rect, (x, y) => from(x + inner.left, y + inner.top));
 }
 
-/** 画像の全体を、時計回りに angle 度 (90 の倍数) だけ回した新しい画像を返す。 */
-export function rotateBitmap({ width, height, pixels }, angle) {
-  const rotated = rotatePicture({ left: 0, top: 0, width, height, mask: null, pixels }, angle);
-  const bitmap = new Bitmap(rotated.width, rotated.height);
-  bitmap.pixels.set(rotated.pixels);
+/** 画像の全体を convert (flipPicture か rotatePicture を使う関数) で変えた、新しい画像を返す。 */
+export function transformBitmap({ width, height, pixels }, convert) {
+  const picture = convert({ left: 0, top: 0, width, height, mask: null, pixels });
+  const bitmap = new Bitmap(picture.width, picture.height);
+  bitmap.pixels.set(picture.pixels);
   return bitmap;
 }

@@ -532,22 +532,34 @@ $('#copy').addEventListener('click', copy);
 $('#paste').addEventListener('click', paste);
 $('#delete').addEventListener('click', deleteSelection);
 
-// 効果。選んだ所か、選んでいなければ絵の全体にかける
+// 効果。選んだ所か、選んでいなければ今のレイヤーの全体にかける。image で始まるものは全部のレイヤーにかける
 function flip(vertical) {
   if (!view.busy) editor.flip({ vertical });
 }
 
+const OVERFLOWING = '画像からはみ出した所があります。選択をやめるまでは残っていて、動かすと見えます。';
+
 function rotate(angle) {
   if (view.busy) return;
-  const { selection, layers } = editor;
+  const hadSelection = editor.selection !== null;
   if (!editor.rotate(angle)) return;
-  if (!selection && !editor.selection) {
-    showMessage(layers.length > 1 ? '全部のレイヤーを回しました。1枚だけを回すには、先に「全体」を選びます。' : '');
-  } else if (!selection) {
+  if (!hadSelection && editor.selection) {
     // 回した絵をすぐに動かせるようにする
     selectTool('select');
     setCombineMode('new');
   }
+  showMessage(editor.hidesFloating ? OVERFLOWING : '');
+}
+
+editor.addEventListener('change', () => {
+  if ($('#message').textContent === OVERFLOWING && !editor.hidesFloating) showMessage('');
+});
+
+/** 全部のレイヤーにかける。 */
+function transformImage(action) {
+  if (view.busy) return;
+  action();
+  showMessage('');
 }
 
 function shade(direction) {
@@ -566,6 +578,11 @@ const EFFECTS = {
   rotateFreely: () => { if (!view.busy && canEdit()) rotateDialog.open(); },
   lighten: () => shade(1),
   darken: () => shade(-1),
+  imageFlipHorizontal: () => transformImage(() => editor.flipImage()),
+  imageFlipVertical: () => transformImage(() => editor.flipImage({ vertical: true })),
+  imageRotateRight: () => transformImage(() => editor.rotateImage(90)),
+  imageRotateLeft: () => transformImage(() => editor.rotateImage(-90)),
+  imageRotateHalf: () => transformImage(() => editor.rotateImage(180)),
 };
 for (const button of document.querySelectorAll('[data-effect]')) {
   button.addEventListener('click', () => {

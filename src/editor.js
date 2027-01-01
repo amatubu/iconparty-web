@@ -12,7 +12,7 @@ import {
   selectColor, selectEllipse, selectLasso, selectRect, settleSelection, shrinkSelection,
   trimBlank,
 } from './selection.js';
-import { flipPicture, rotateBitmap, rotatePicture } from './transform.js';
+import { flipPicture, rotatePicture, transformBitmap } from './transform.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
 /** @typedef {import('./layers.js').Layer} Layer */
@@ -423,35 +423,55 @@ export class Editor extends EventTarget {
   }
 
   /**
-   * 選んだ絵を、その中心の周りに時計回りに回す。
-   * 選んでいないとき、90 度の倍数なら、画像の縦横ごと全部のレイヤーを回す。それ以外の角度なら、元アプリと同じく、
-   * レイヤーの全体を選んで回す。
+   * 選んだ絵を、その中心の周りに時計回りに回す。選んでいなければ、レイヤーの全体を回す。画像の大きさは変えない。
+   * 形が変わった絵は、選んだまま浮かせる。
    * 続けて回すと、回す前の絵から合計の角度で作り直すので、ドットの欠けが重ならない (元アプリと同じ)。
    * @param {number} angle 度。負なら反時計回り
    * @returns {boolean} 回したかどうか
    */
   rotate(angle) {
-    if (angle % 360 === 0) return false;
-    if (!this.selection && angle % 90 === 0) {
-      const layers = this.layers.map((layer) => ({ ...layer, bitmap: rotateBitmap(layer.bitmap, angle) }));
-      this.#changeLayers({ layers }, null);
-      return true;
-    }
-    if (!this.#canEdit()) return false;
+    if (angle % 360 === 0 || !this.#canEdit()) return false;
     const { bitmap } = this;
     const last = this.#rotation;
     const continues = last !== null && last.step === this.#history.lastStep && last.bitmap === bitmap;
     const transaction = this.#transaction();
     const { before, selection } = continues
       ? last
-      : { before: bitmap.pixels.slice(), selection: this.selection ?? this.#wholeArea };
+      : { before: bitmap.pixels.slice(), selection: this.selection };
     const total = ((continues ? last.angle : 0) + angle) % 360;
     bitmap.pixels.set(before);
-    this.selection = selection;
+    this.selection = selection ?? this.#wholeArea;
     if (total !== 0) this.#transformSelected((picture) => rotatePicture(picture, total));
+    if (!selection && !this.selection.floating) this.selection = null;
     transaction.commit();
     this.#rotation = { step: this.#history.lastStep, bitmap, before, selection, angle: total };
     return true;
+  }
+
+  /** 全部のレイヤーを左右に、vertical なら上下に反転する。浮いている絵はその場所に固定し、選択をやめる。 */
+  flipImage({ vertical = false } = {}) {
+    this.#transformImage((picture) => flipPicture(picture, { vertical }));
+  }
+
+  /**
+   * 全部のレイヤーを、画像の縦横ごと時計回りに回す。浮いている絵はその場所に固定し、選択をやめる。
+   * @param {number} angle 度。90 の倍数
+   */
+  rotateImage(angle) {
+    this.#transformImage((picture) => rotatePicture(picture, angle));
+  }
+
+  #transformImage(convert) {
+    const layers = this.layers.map((layer) => ({ ...layer, bitmap: transformBitmap(layer.bitmap, convert) }));
+    this.#changeLayers({ layers }, null);
+  }
+
+  /** 浮いている絵に、画像の外にはみ出した所があるか。透明な所は数えない。 */
+  get hidesFloating() {
+    if (!this.selection?.floating) return false;
+    const { left, top, width, floating } = this.selection;
+    return floating.pixels.some((pixel, i) =>
+      alphaOf(pixel) !== 0 && !this.bitmap.contains(left + (i % width), top + Math.floor(i / width)));
   }
 
   /**
