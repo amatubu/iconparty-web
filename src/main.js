@@ -13,6 +13,8 @@ import { PatternPicker } from './pattern-picker.js';
 import { isSolid } from './patterns.js';
 import { PngError, decodePng, encodePng } from './png/index.js';
 import { Preview } from './preview.js';
+import { ReduceDialog } from './reduce-dialog.js';
+import { REDUCTIONS } from './reduce.js';
 import { RotateDialog } from './rotate-dialog.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
@@ -581,22 +583,46 @@ $('#paste').addEventListener('click', paste);
 $('#delete').addEventListener('click', deleteSelection);
 
 // 効果。選んだ所か、選んでいなければ今のレイヤーの全体にかける。image で始まるものは全部のレイヤーにかける
-function flip(vertical) {
-  if (!view.busy) editor.flip({ vertical });
+
+/** 最後にかけた効果。まだなければ null。{name, apply} */
+let lastEffect = null;
+
+/**
+ * 効果をかけて、「効果の繰り返し」でもう一度かけられるように覚える。
+ * @param {string} name メニューに出す名前
+ * @param {() => boolean | void} apply かけられなかったときは false を返す
+ */
+function runEffect(name, apply) {
+  if (view.busy || apply() === false) return;
+  lastEffect = { name, apply };
+  $('#repeat-effect').disabled = false;
+  $('#last-effect').textContent = name;
 }
+
+function repeatEffect() {
+  if (lastEffect) runEffect(lastEffect.name, lastEffect.apply);
+}
+
+const flip = (vertical) =>
+  runEffect(vertical ? '上下反転' : '左右反転', () => editor.flip({ vertical }));
 
 const OVERFLOWING = '画像からはみ出した所があります。選択をやめるまでは残っていて、動かすと見えます。';
 
-function rotate(angle) {
-  if (view.busy) return;
+function applyRotation(angle) {
   const hadSelection = editor.selection !== null;
-  if (!editor.rotate(angle)) return;
+  if (!editor.rotate(angle)) return false;
   if (!hadSelection && editor.selection) {
     // 回した絵をすぐに動かせるようにする
     selectTool('select');
     setCombineMode('new');
   }
   showMessage(editor.hidesFloating ? OVERFLOWING : '');
+  return true;
+}
+
+function rotate(angle) {
+  const name = angle === 180 ? '180°回転' : `${angle > 0 ? '右' : '左'}に${Math.abs(angle)}°回転`;
+  runEffect(name, () => applyRotation(angle));
 }
 
 editor.addEventListener('change', () => {
@@ -604,24 +630,61 @@ editor.addEventListener('change', () => {
 });
 
 /** 全部のレイヤーにかける。 */
-function transformImage(action) {
-  if (view.busy) return;
-  action();
-  showMessage('');
+function transformImage(name, action) {
+  runEffect(name, () => {
+    action();
+    showMessage('');
+  });
+}
+
+/** 今のレイヤーの色を変える。describe(変わったかどうか) が、知らせる文を返す。 */
+function runFilter(name, filter, describe) {
+  runEffect(name, () => {
+    if (!canEdit()) return false;
+    showMessage(describe(filter()));
+    return true;
+  });
 }
 
 function shade(direction) {
-  if (view.busy || !canEdit()) return;
-  const changed = editor.shade(direction);
-  showMessage(changed ? '' : `これ以上は${direction > 0 ? '明るく' : '暗く'}できません。`);
+  const name = direction > 0 ? '明るく' : '暗く';
+  runFilter(name, () => editor.shade(direction), (changed) => (changed ? '' : `これ以上は${name}できません。`));
 }
 
-function drawFigure({ kind, name, dots, opacity, replaces }) {
+function blur() {
+  runFilter('ぼかし', () => editor.blur(), (changed) => (changed ? '' : 'ぼかしても変わる所がありません。'));
+}
+
+function reduceColors({ kind, dither }) {
+  const { name: colors, max } = REDUCTIONS[kind];
+  const name = `${colors}${dither ? ' (ディザ)' : ''}`;
+  const unchanged = max ? `もう${max}色以下なので、色は変わりません。` : `もう${colors}に収まっています。`;
+  runFilter(name, () => editor.reduceColors({ kind, dither }), (changed) =>
+    (changed ? `${name}に減らしました。` : unchanged));
+}
+
+const reduceDialog = new ReduceDialog($('#reduce-dialog'), settings.reduce, (reduce) => {
+  remember({ reduce });
+  reduceColors(reduce);
+});
+
+function openReduceDialog() {
+  if (view.busy || !canEdit()) return;
+  reduceDialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}の色を、減らします。`);
+}
+
+function applyFigure({ kind, name, dots }) {
+  if (!editor.drawFigure(kind, { dots })) return false;
+  showMessage(`${name}を${opacityNote()}${dots}ドットの太さで描きました。`);
+  return true;
+}
+
+function drawFigure({ opacity, replaces, ...figure }) {
+  const { kind, name, dots } = figure;
   if (opacity !== null) setOpacity(opacity);
   setBlends(!replaces);
   remember({ figure: { kind, dots } });
-  if (!editor.drawFigure(kind, { dots })) return;
-  showMessage(`${name}を${opacityNote()}${dots}ドットの太さで描きました。`);
+  runEffect(`${name}を描く (${dots}ドット)`, () => applyFigure(figure));
 }
 
 const figureDialog = new FigureDialog($('#figure-dialog'), settings.figure, drawFigure);
@@ -640,6 +703,7 @@ function openFigureDialog() {
 
 const rotateDialog = new RotateDialog($('#rotate-dialog'), rotate);
 const EFFECTS = {
+  repeat: repeatEffect,
   flipHorizontal: () => flip(false),
   flipVertical: () => flip(true),
   rotateRight: () => rotate(90),
@@ -649,11 +713,13 @@ const EFFECTS = {
   drawFigure: openFigureDialog,
   lighten: () => shade(1),
   darken: () => shade(-1),
-  imageFlipHorizontal: () => transformImage(() => editor.flipImage()),
-  imageFlipVertical: () => transformImage(() => editor.flipImage({ vertical: true })),
-  imageRotateRight: () => transformImage(() => editor.rotateImage(90)),
-  imageRotateLeft: () => transformImage(() => editor.rotateImage(-90)),
-  imageRotateHalf: () => transformImage(() => editor.rotateImage(180)),
+  blur,
+  reduceColors: openReduceDialog,
+  imageFlipHorizontal: () => transformImage('画像を左右反転', () => editor.flipImage()),
+  imageFlipVertical: () => transformImage('画像を上下反転', () => editor.flipImage({ vertical: true })),
+  imageRotateRight: () => transformImage('画像を右に90°回転', () => editor.rotateImage(90)),
+  imageRotateLeft: () => transformImage('画像を左に90°回転', () => editor.rotateImage(-90)),
+  imageRotateHalf: () => transformImage('画像を180°回転', () => editor.rotateImage(180)),
 };
 for (const button of document.querySelectorAll('[data-effect]')) {
   button.addEventListener('click', () => {
@@ -783,6 +849,8 @@ const KEYS = {
   b: () => selectTool('bucket'),
   m: selectToolOrNextShape,
   f: fill,
+  a: blur,
+  r: repeatEffect,
   s: autoSelect,
   h: EFFECTS.flipHorizontal,
   v: EFFECTS.flipVertical,
@@ -795,6 +863,18 @@ const KEYS = {
   '[': () => resizePen(-1, -1),
   ']': () => resizePen(1, 1),
 };
+
+/**
+ * 減色のキー。元アプリと同じく、Shift でディザ、Option + 4 で 16 色グレーになる。
+ * Shift や Option を押すと入る文字が変わるので、文字ではなくキーの位置で調べる。
+ * @returns {{kind: string, dither: boolean} | null}
+ */
+function reductionFor({ code, altKey, shiftKey }) {
+  const kind = altKey
+    ? { Digit4: 'gray16' }[code]
+    : { Digit1: 'mono', Digit3: 'appleIcon', Digit4: 'color16', Digit6: 'web216' }[code];
+  return kind ? { kind, dither: shiftKey } : null;
+}
 
 /**
  * Tab は元アプリと同じく色を戻すキーだが、ブラウザではボタン間の移動にも使う。
@@ -872,7 +952,14 @@ document.addEventListener('keydown', (event) => {
   }
   // ボタンなどの上の Enter は、それを押すキーのままにする
   if (key === 'enter' && !event.target.closest('button, summary, select')) deselect();
-  if (event.repeat || event.altKey || event.target instanceof HTMLSelectElement) return;
+  if (event.repeat || event.target instanceof HTMLSelectElement) return;
+  const reduction = reductionFor(event);
+  if (reduction) {
+    event.preventDefault();
+    reduceColors(reduction);
+    return;
+  }
+  if (event.altKey) return;
   KEYS[key]?.();
 });
 

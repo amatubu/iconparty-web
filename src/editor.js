@@ -2,12 +2,14 @@ import {
   Bitmap, alphaOf, blendPixels, copyRect, packColor, pasteRect, shiftPixel,
   unpackColor,
 } from './bitmap.js';
+import { blur } from './blur.js';
 import { drawLine, markSameColor, stamp } from './drawing.js';
 import { figureMarks } from './figure.js';
 import { History } from './history.js';
 import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
 import { SOLID, isForeAt } from './patterns.js';
+import { reduceColors } from './reduce.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, cropToSelection, expandSelection, invertSelection, isSelected, sameArea,
@@ -460,16 +462,42 @@ export class Editor extends EventTarget {
    * @returns {boolean} 変わったかどうか
    */
   shade(direction) {
+    return this.#filter(({ pixels }, mask) => {
+      for (let i = 0; i < pixels.length; i++) {
+        if (mask === null || mask[i] === 1) pixels[i] = shiftPixel(pixels[i], direction * TONE_STEP);
+      }
+    });
+  }
+
+  /**
+   * 選んだ所を上下左右の隣と混ぜてぼかす。範囲の外の色は混ぜない。選んでいなければ、レイヤーの全体にかける。
+   * @returns {boolean} 変わったかどうか
+   */
+  blur() {
+    return this.#filter(blur);
+  }
+
+  /**
+   * 選んだ所の色を、決まった色だけに減らす。選んでいなければ、レイヤーの全体にかける。
+   * @param {{kind: string, dither?: boolean}} options reduceColors と同じ
+   * @returns {boolean} 変わったかどうか
+   */
+  reduceColors(options) {
+    return this.#filter((bitmap, mask) => reduceColors(bitmap, mask, options));
+  }
+
+  /**
+   * 選んだ所か、選んでいなければレイヤーの全体の色を変える。浮いた絵は浮いたまま変える。
+   * @param {(bitmap: Bitmap, mask: Uint8Array | null) => void} convert mask が 0 の所は変えないこと
+   * @returns {boolean} 変わったかどうか
+   */
+  #filter(convert) {
     if (!this.#canEdit()) return false;
     const transaction = this.#transaction();
-    const { bitmap: { pixels }, mask, show, finish } = this.#paintTarget(true);
-    let changed = false;
-    for (let i = 0; i < pixels.length; i++) {
-      if (mask !== null && mask[i] === 0) continue;
-      const shaded = shiftPixel(pixels[i], direction * TONE_STEP);
-      if (shaded !== pixels[i]) changed = true;
-      pixels[i] = shaded;
-    }
+    const { bitmap, mask, show, finish } = this.#paintTarget(true);
+    const before = bitmap.pixels.slice();
+    convert(bitmap, mask);
+    const changed = bitmap.pixels.some((pixel, i) => pixel !== before[i]);
     show();
     finish();
     transaction.commit();
