@@ -12,10 +12,21 @@ import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
 
+// 前回の設定。変わるたびにブラウザへ保存する
+const storage = browserStorage();
+const settings = loadSettings(storage);
+
+function remember(changes) {
+  Object.assign(settings, changes);
+  saveSettings(storage, settings);
+}
+
 const editor = new Editor();
+editor.colors = { fore: settings.fore, back: settings.back };
+editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
 const palette = new ColorPalette($('#palette'), editor.colors);
 // 画面に収まる倍率を決めるので、パレットを置いたあとに作る
-const view = new CanvasView($('#viewport'), editor);
+const view = new CanvasView($('#viewport'), editor, { zoom: settings.zoom });
 
 // ツール
 const toolInputs = [...document.querySelectorAll('input[name="tool"]')];
@@ -37,6 +48,7 @@ for (const input of toolInputs) input.addEventListener('change', () => selectToo
 for (const side of ['width', 'height']) {
   $(`#pen-${side}`).addEventListener('change', (event) => {
     editor.penSizes[editor.tool][side] = Number(event.target.value);
+    remember({ [editor.tool]: editor.penSizes[editor.tool] });
   });
 }
 $('#replace').addEventListener('change', (event) => {
@@ -46,6 +58,7 @@ $('#replace').addEventListener('change', (event) => {
 // 色
 palette.addEventListener('colorchange', ({ detail: { target, color } }) => {
   editor.colors[target] = color;
+  remember({ [target]: color });
 });
 // 幅が足りないときは、お気に入りと RGB とグレーを切り替えて見せる
 const paletteTabs = [...document.querySelectorAll('[data-palette]')];
@@ -57,6 +70,7 @@ for (const tab of paletteTabs) {
 }
 editor.addEventListener('colorpick', ({ detail: { color, previous } }) => {
   palette.setColor('fore', color, { previous });
+  remember({ fore: color });
 });
 
 // ファイル
@@ -202,11 +216,12 @@ const zoomOut = () => view.setZoom(view.zoom / 2);
 $('#zoom-in').addEventListener('click', zoomIn);
 $('#zoom-out').addEventListener('click', zoomOut);
 $('#zoom').addEventListener('change', (event) => view.setZoom(Number(event.target.value)));
-view.addEventListener('zoomchange', updateZoom);
+view.addEventListener('zoomchange', () => {
+  updateZoom();
+  remember({ zoom: view.preferredZoom });
+});
 
-// グリッド。設定はブラウザに覚えておく
-const storage = browserStorage();
-const settings = loadSettings(storage);
+// グリッド
 $('#grid-dots').checked = settings.gridDots;
 $('#grid-guide').value = settings.gridGuide;
 
@@ -215,9 +230,10 @@ function showGrid() {
 }
 
 function updateGrid() {
-  settings.gridDots = $('#grid-dots').checked;
-  settings.gridGuide = Number($('#grid-guide').value);
-  saveSettings(storage, settings);
+  remember({
+    gridDots: $('#grid-dots').checked,
+    gridGuide: Number($('#grid-guide').value),
+  });
   showGrid();
 }
 
