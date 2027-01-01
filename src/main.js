@@ -676,9 +676,11 @@ function blur() {
 }
 
 function reduceColors({ kind, dither }) {
-  const name = `${REDUCTIONS[kind].name}${dither ? ' (ディザ)' : ''}`;
+  const { name: colors, max } = REDUCTIONS[kind];
+  const name = `${colors}${dither ? ' (ディザ)' : ''}`;
+  const unchanged = max ? `もう${max}色以下なので、色は変わりません。` : `もう${colors}に収まっています。`;
   runFilter(name, () => editor.reduceColors({ kind, dither }), (changed) =>
-    (changed ? `${name}に減らしました。` : `もう${REDUCTIONS[kind].name}に収まっています。`));
+    (changed ? `${name}に減らしました。` : unchanged));
 }
 
 const reduceDialog = new ReduceDialog($('#reduce-dialog'), settings.reduce, (reduce) => {
@@ -688,7 +690,7 @@ const reduceDialog = new ReduceDialog($('#reduce-dialog'), settings.reduce, (red
 
 function openReduceDialog() {
   if (view.busy || !canEdit()) return;
-  reduceDialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}の色を、次の色だけに減らします。`);
+  reduceDialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}の色を、減らします。`);
 }
 
 function pointillize(options) {

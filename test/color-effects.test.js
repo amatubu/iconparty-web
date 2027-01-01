@@ -112,3 +112,46 @@ test('隠れているレイヤーは減色もぼかしもしない', () => {
   assert.equal(editor.reduceColors({ kind: 'mono' }), false);
   assert.deepEqual(reds(editor), [0, 100]);
 });
+
+const colorsIn = (editor) => new Set(Array.from(editor.bitmap.pixels)
+  .filter((pixel) => alphaOf(pixel) > 0).map((pixel) => toHex(unpackColor(pixel))));
+const gradient = (x, y) => packColor({ r: x * 4, g: y * 4, b: (x ^ y) * 4 });
+
+test('絵に合わせた減色は、元の絵にある色だけを色数いっぱいまで使い、いつも同じ結果になる', () => {
+  for (const [kind, max] of [['adaptive256', 256], ['adaptive32', 32], ['adaptive16', 16]]) {
+    for (const dither of [false, true]) {
+      const editor = editorWith(64, 64, gradient);
+      const before = colorsIn(editor);
+      assert.equal(editor.reduceColors({ kind, dither }), true);
+      const after = colorsIn(editor);
+      assert.ok(after.size <= max && after.size > max * 0.9, `${kind} ${after.size}`);
+      assert.ok([...after].every((color) => before.has(color)));
+      const again = editorWith(64, 64, gradient);
+      again.reduceColors({ kind, dither });
+      assert.deepEqual(again.bitmap.pixels, editor.bitmap.pixels);
+      assert.equal(editor.reduceColors({ kind, dither }), false);
+    }
+  }
+});
+
+test('色数がもう少ない絵は変えず、透明な所は色数に数えず、不透明度だけの違いも数えない', () => {
+  const editor = editorWith(20, 2, (x, y) => (x < 16 ? packColor(gray(x * 3), y ? 90 : 255) : packColor(null)));
+  for (const dither of [false, true]) {
+    assert.equal(editor.reduceColors({ kind: 'adaptive16', dither }), false);
+  }
+  assert.equal(editorWith(3, 3, () => packColor(null)).reduceColors({ kind: 'adaptive16' }), false);
+});
+
+test('絵に合わせた減色は、範囲の中の色だけで決め、少ししかない目立つ色も残す', () => {
+  const editor = editorWith(64, 32, (x, y) =>
+    packColor(x === 5 && y === 5 ? { r: 255, g: 0, b: 0 } : x < 32 ? gray(x * 2 + y * 4) : { r: 0, g: x * 4, b: y * 8 }));
+  select(editor, { x: 0, y: 0 }, { x: 31, y: 31 });
+  const outside = (x, y) => editor.bitmap.get(x, y);
+  const before = [outside(32, 0), outside(63, 31)];
+  editor.reduceColors({ kind: 'adaptive16' });
+  assert.equal(toHex(unpackColor(editor.bitmap.get(5, 5))), '#ff0000');
+  assert.deepEqual([outside(32, 0), outside(63, 31)], before);
+  const inside = new Set();
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) inside.add(editor.bitmap.get(x, y));
+  assert.equal(inside.size, 16);
+});
