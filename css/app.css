@@ -147,6 +147,7 @@ fieldset {
   top: calc(100% + 4px);
   left: 0;
   display: grid;
+  width: max-content;
   gap: 4px;
   padding: 8px 12px;
   border: 1px solid var(--line);
@@ -454,6 +455,16 @@ fieldset {
 .reshape select {
   flex: 1;
   min-width: 0;
+}
+
+#auto-select {
+  margin-bottom: 6px;
+  width: 100%;
+  padding: 0;
+}
+
+#auto-select kbd {
+  margin-left: 6px;
 }
 
 .reshape-buttons {

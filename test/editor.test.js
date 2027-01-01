@@ -852,3 +852,73 @@ test('白を除く選択は、透明も除き、白だけなら選択なしに�
   run(editor, [[4, 0], [5, 4]], { tool: 'select', combine: 'add' });
   assert.deepEqual(dumpSelection(editor), ['.......', '..#.#..', '..#.#..', '..#.#..', '.......']);
 });
+
+test('自動選択は直前に描いた所を選び、動かすと描く前の絵が元のまま残る', () => {
+  const editor = new Editor(4, 2);
+  run(editor, [[0, 0], [3, 0]]);
+  editor.colors.fore = RED;
+  run(editor, [[1, 0], [1, 1]]);
+  const painted = dump(editor);
+  assert.equal(editor.autoSelect(), 'painted');
+  assert.deepEqual(dumpSelection(editor), ['.#..', '.#..']);
+  assert.deepEqual(dump(editor), painted);
+  editor.nudge(1, 0);
+  assert.deepEqual(dump(editor), ['##*#', '..*.']);
+  editor.undo();
+  editor.undo();
+  assert.equal(editor.selection, null);
+  assert.equal(editor.autoSelect(), 'painted', '取り消して描いた直後に戻ると、また選べる');
+});
+
+test('自動選択は、同じ色の上に描いた所も含め、バケツと、選択範囲の中に描いた所も選ぶ', () => {
+  const editor = new Editor(4, 1);
+  run(editor, [[1, 0], [1, 0]]);
+  editor.penSizes.pencil = { width: 1, height: 2 };
+  run(editor, [[0, 0], [2, 0]]);
+  editor.autoSelect();
+  assert.deepEqual(dumpSelection(editor), ['###.']);
+  editor.load({ width: 4, height: 1, data: new Uint8ClampedArray(16).fill(255) });
+  editor.selection = selectRect({ left: 1, top: 0, width: 2, height: 1 }, editor.bitmap);
+  run(editor, [[1, 0]], { tool: 'bucket' });
+  editor.deselect();
+  editor.undo();
+  editor.autoSelect();
+  assert.deepEqual(dumpSelection(editor), ['.##.']);
+});
+
+test('自動選択は、透明に消した所を選んでも絵を変えない', () => {
+  const editor = new Editor(3, 1);
+  editor.fill();
+  editor.colors.back = null;
+  run(editor, [[1, 0]], { tool: 'eraser' });
+  const before = dump(editor);
+  editor.autoSelect();
+  assert.deepEqual(dump(editor), before);
+  assert.equal(editor.selection.floating, null);
+});
+
+test('描いた直後でなければ、自動選択は外側の白を除き、白だけなら変えない', () => {
+  const editor = ringPicture();
+  editor.selectAll();
+  assert.equal(editor.autoSelect(), 'trimmed');
+  assert.deepEqual(dumpSelection(editor), ['.......', '..###..', '..###..', '..###..', '.......']);
+  const { selection } = editor;
+  assert.equal(editor.autoSelect(), 'trimmed');
+  assert.equal(editor.selection, selection);
+  assert.equal(new Editor(2, 2).autoSelect(), null);
+});
+
+test('選んだ所だけの画像は、囲む矩形の大きさで、外は透明になり、見えているレイヤーを重ねる', () => {
+  const editor = ringPicture();
+  editor.selectShape = 'ellipse';
+  editor.addLayer();
+  editor.colors.fore = RED;
+  run(editor, [[3, 2]]);
+  run(editor, [[2, 1], [4, 3]], { tool: 'select', trim: false });
+  editor.selection = { ...editor.selection, left: 1, top: 1, width: 3, height: 2, mask: Uint8Array.of(0, 1, 1, 0, 1, 1) };
+  const image = editor.cropSelected();
+  assert.deepEqual([image.width, image.height], [3, 2]);
+  assert.deepEqual(dump({ bitmap: image }), ['_##', '_#*']);
+  editor.deselect();
+  assert.equal(editor.cropSelected(), null);
+});
