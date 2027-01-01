@@ -25,6 +25,8 @@ function remember(changes) {
 const editor = new Editor();
 editor.colors = { fore: settings.fore, back: settings.back };
 editor.masksToSelection = settings.masksToSelection;
+editor.alpha = settings.alpha;
+editor.blends = settings.blends;
 editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
 const palette = new ColorPalette($('#palette'), editor.colors);
 // 画面に収まる倍率を決めるので、パレットを置いたあとに作る
@@ -38,6 +40,7 @@ function selectTool(tool) {
   for (const input of toolInputs) input.checked = input.value === tool;
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
+  $('#opacity-options').hidden = tool !== 'pencil' && tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
   $('#select-options').hidden = tool !== 'select';
@@ -57,6 +60,30 @@ for (const side of ['width', 'height']) {
     remember({ [editor.tool]: editor.penSizes[editor.tool] });
   });
 }
+
+// 不透明度。画素には 1〜255 で入れ、画面には % で見せる
+const opacityInputs = [...document.querySelectorAll('input[name="opacity"]')];
+
+function showOpacity() {
+  const { alpha } = editor;
+  // ほとんど透明や、ほとんど不透明な色を、0% や 100% とは見せない
+  const percent = alpha === 255 ? 100 : Math.min(Math.max(Math.round(alpha / 2.55), 1), 99);
+  $('#opacity-value').textContent = `${percent}%`;
+  for (const input of opacityInputs) input.checked = Number(input.value) === percent;
+}
+
+for (const input of opacityInputs) {
+  input.addEventListener('change', () => {
+    editor.alpha = Math.round((Number(input.value) * 255) / 100);
+    remember({ alpha: editor.alpha });
+    showOpacity();
+  });
+}
+$('#replaces-color').checked = !editor.blends;
+$('#replaces-color').addEventListener('change', (event) => {
+  editor.blends = !event.target.checked;
+  remember({ blends: editor.blends });
+});
 $('#replace').addEventListener('change', (event) => {
   editor.replaceMode = event.target.checked;
 });
@@ -79,9 +106,10 @@ for (const tab of paletteTabs) {
     for (const other of paletteTabs) other.setAttribute('aria-pressed', String(other === tab));
   });
 }
-editor.addEventListener('colorpick', ({ detail: { color, previous } }) => {
+editor.addEventListener('colorpick', ({ detail: { color, alpha, previous } }) => {
   palette.setColor('fore', color, { previous });
-  remember({ fore: color });
+  remember({ fore: color, alpha });
+  showOpacity();
 });
 
 // ファイル
@@ -118,7 +146,7 @@ async function openFile(file, handle = null) {
   fileHandle = handle;
   savedRevision = editor.revision;
   const note = info.hasPartialAlpha
-    ? '半透明の画素はそのまま残ります。上から描くと、不透明か透明になります。'
+    ? '半透明の画素があります。スポイトで色と不透明度を拾えます。'
     : '';
   showMessage(`${file.name} (${image.width}×${image.height}) を開きました。${note}`);
 }
@@ -407,6 +435,7 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 selectTool(editor.tool);
+showOpacity();
 updateEditButtons();
 updateZoom();
 showGrid();

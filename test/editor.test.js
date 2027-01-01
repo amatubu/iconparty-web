@@ -166,7 +166,7 @@ test('開いた画像の半透明の画素は、上から描いた所だけが�
   assert.deepEqual(editor.colors.fore, RED);
   editor.colors.fore = BLACK;
   run(editor, [[0, 0]], { tool: 'bucket' });
-  assert.deepEqual([...editor.bitmap.data], [0, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 128]);
+  assert.deepEqual([...editor.bitmap.data], [0, 0, 0, 128, 255, 0, 0, 255, 255, 0, 0, 128]);
   editor.undo();
   assert.deepEqual(editor.bitmap.data, data);
 });
@@ -519,4 +519,70 @@ test('範囲の境目は、続く所を1本の線にまとめる', () => {
     outlinePath(selection),
     'M0 0h4M1 1h2M1 2h2M0 3h4' + 'M0 0v3M1 1v1M3 1v1M4 0v3',
   );
+});
+
+/** 画素を [r, g, b, a] で返す */
+const rgba = ({ bitmap }, x, y = 0) =>
+  [...bitmap.data.subarray((y * bitmap.width + x) * 4, (y * bitmap.width + x) * 4 + 4)];
+
+function translucentEditor({ blends }) {
+  const editor = new Editor(4, 1);
+  editor.colors = { fore: RED, back: null };
+  run(editor, [[0, 0]], { tool: 'eraser' });
+  Object.assign(editor, { alpha: 128, blends });
+  return editor;
+}
+
+test('半透明の色は、下の色を置き換え、何度塗っても変わらない', () => {
+  const editor = translucentEditor({ blends: false });
+  for (let i = 0; i < 2; i++) {
+    run(editor, [[0, 0], [3, 0]]);
+    assert.deepEqual(rgba(editor, 0), [255, 0, 0, 128]);
+    assert.deepEqual(rgba(editor, 3), [255, 0, 0, 128]);
+  }
+});
+
+test('混ぜて塗ると、ドラッグの中では濃くならず、塗り重ねると濃くなる', () => {
+  const editor = translucentEditor({ blends: true });
+  run(editor, [[0, 0], [3, 0], [0, 0]]);
+  assert.deepEqual(rgba(editor, 0), [255, 0, 0, 128]);
+  assert.deepEqual(rgba(editor, 3), [255, 127, 127, 255]);
+  run(editor, [[0, 0]]);
+  assert.deepEqual(rgba(editor, 0), [255, 0, 0, 192]);
+
+  // 半透明どうしは、濃さに応じて色が混ざる
+  editor.colors.fore = { r: 0, g: 0, b: 255 };
+  run(editor, [[0, 0]]);
+  assert.deepEqual(rgba(editor, 0), [109, 0, 146, 224]);
+
+  editor.colors.fore = null;
+  run(editor, [[3, 0]]);
+  assert.deepEqual(rgba(editor, 3), [0, 0, 0, 0]);
+});
+
+test('バケツにも不透明度が効き、選択範囲の外には出ない', () => {
+  const editor = new Editor(4, 1);
+  Object.assign(editor, { alpha: 128, blends: true });
+  run(editor, [[1, 0], [2, 0]], { tool: 'select' });
+  run(editor, [[1, 0]], { tool: 'bucket' });
+  assert.deepEqual([0, 1, 2, 3].map((x) => rgba(editor, x)[0]), [255, 127, 127, 255]);
+  run(editor, [[1, 0]], { tool: 'pencil' });
+  assert.deepEqual([0, 1, 2, 3].map((x) => rgba(editor, x)[0]), [255, 63, 127, 255]);
+  editor.blends = false;
+  run(editor, [[2, 0]], { tool: 'bucket' });
+  assert.deepEqual(rgba(editor, 2), [0, 0, 0, 128]);
+});
+
+test('スポイトは不透明度も拾い、透明を拾ったときと中止したときは変えない', () => {
+  const editor = new Editor(3, 1);
+  editor.bitmap.pixels.set([packColor(RED, 94), packColor(null), packColor(BLACK)]);
+  editor.alpha = 200;
+  const picks = [];
+  editor.addEventListener('colorpick', ({ detail }) => picks.push([detail.color, detail.alpha]));
+  const gesture = editor.begin({ x: 0, y: 0 }, { tool: 'eyedropper' });
+  gesture.move({ x: 1, y: 0 });
+  gesture.move({ x: 2, y: 0 });
+  gesture.cancel();
+  assert.deepEqual(picks, [[RED, 94], [null, 200], [BLACK, 255], [BLACK, 200]]);
+  assert.equal(editor.alpha, 200);
 });
