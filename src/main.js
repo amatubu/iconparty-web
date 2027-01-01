@@ -1,13 +1,16 @@
+import { Bitmap } from './bitmap.js';
 import { Editor } from './editor.js';
 import {
   canOverwrite, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
 } from './file-access.js';
 import { ColorPalette } from './palette/color-palette.js';
+import { WHITE } from './palette/colors.js';
 import {
   PngError, downloadPng, encodePng, pickPngFile, pngFileName, readPngFile,
 } from './png/index.js';
 import { Preview } from './preview.js';
 import { loadSettings, saveSettings } from './settings.js';
+import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
 import { browserStorage } from './storage.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 
@@ -163,6 +166,10 @@ let savedRevision = editor.revision;
 
 const hasUnsavedChanges = () => editor.revision !== savedRevision;
 
+/** 保存していない絵があれば、捨ててよいか確かめる。 */
+const confirmDiscard = (question) =>
+  !hasUnsavedChanges() || confirm(`今の絵は保存されていません。${question}`);
+
 function showMessage(text) {
   $('#message').textContent = text;
 }
@@ -181,7 +188,7 @@ async function openFile(file, handle = null) {
     showPngError(error);
     return;
   }
-  if (hasUnsavedChanges() && !confirm('今の絵は保存されていません。破棄して開きますか?')) return;
+  if (!confirmDiscard('破棄して開きますか?')) return;
   const { image, info } = result;
   view.cancelAction();
   editor.load(image);
@@ -257,9 +264,47 @@ $('#save').addEventListener('click', () => save());
 $('#save-as').addEventListener('click', saveAs);
 $('#save-as').hidden = !canOverwrite;
 
+// 新規作成と画像サイズ
+const fillColor = (fill) => ({ white: WHITE, transparent: null, back: editor.colors.back })[fill];
+
+function createImage({ width, height, fill }) {
+  if (!confirmDiscard('破棄して新しく作りますか?')) return false;
+  editor.load(new Bitmap(width, height, fillColor(fill)));
+  fileName = '';
+  fileHandle = null;
+  savedRevision = editor.revision;
+  remember({ newImage: { width, height, fill } });
+  showMessage(`${width}×${height} の新しい絵を作りました。`);
+  return true;
+}
+
+const newImageDialog = new NewImageDialog($('#new-dialog'), settings.newImage, createImage);
+const resizeDialog = new ResizeDialog($('#resize-dialog'), ({ fill, ...options }) => {
+  editor.resize({ ...options, fill: fillColor(fill) });
+});
+
+// 保存の途中で別の絵に替えると、前の絵のファイルに上書きしてしまう
+$('#new').addEventListener('click', () => {
+  if (!view.busy && !saving) newImageDialog.open();
+});
+$('#resize').addEventListener('click', () => {
+  if (!view.busy) resizeDialog.open(editor.bitmap);
+});
+
+function showImageSize() {
+  $('#image-size').textContent = `${editor.bitmap.width}×${editor.bitmap.height}`;
+}
+
+editor.addEventListener('load', showImageSize);
+editor.addEventListener('resize', showImageSize);
+
+/** 新規作成などの画面が開いている間は、後ろの絵を変えない。 */
+const isDialogOpen = () => $('dialog[open]') !== null;
+
 document.addEventListener('dragover', (event) => event.preventDefault());
 document.addEventListener('drop', async (event) => {
   event.preventDefault();
+  if (isDialogOpen()) return;
   const item = [...event.dataTransfer.items].find(({ kind }) => kind === 'file');
   if (!item) return;
   // どちらも、ドロップの処理の中ですぐに呼ばないと取り出せない
@@ -531,6 +576,7 @@ const ARROWS = {
  * お気に入りの色を消すキーなどより先に調べる。ただし、キーボードだけで色やツールを選んでいる間は譲る。
  */
 function handleSelectionKey(event) {
+  if (isDialogOpen()) return;
   const arrow = ARROWS[event.key];
   const deletes = event.key === 'Delete' || event.key === 'Backspace';
   if (!editor.selection || !(arrow || deletes) || event.metaKey || event.ctrlKey) return;
@@ -549,6 +595,7 @@ function handleSelectionKey(event) {
 document.addEventListener('keydown', handleSelectionKey, { capture: true });
 
 document.addEventListener('keydown', (event) => {
+  if (isDialogOpen()) return;
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: event.shiftKey && canOverwrite ? saveAs : save }[key]
@@ -583,5 +630,6 @@ setCombineMode(editor.combineMode);
 showOpacity();
 updateEditButtons();
 updateZoom();
+showImageSize();
 showGrid();
 showPreview(settings.preview);
