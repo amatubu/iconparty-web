@@ -4,12 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>IconParty</title>
+    <link rel="stylesheet" href="css/palette.css">
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
     <header class="toolbar">
       <h1>IconParty</h1>
+      <div class="group">
+        <button type="button" id="open" title="PNG を開く (Ctrl / ⌘ + O)">開く</button>
+        <button type="button" id="save" title="PNG で保存 (Ctrl / ⌘ + S)">保存</button>
+      </div>
       <div class="group">
         <button type="button" id="undo" title="取り消し (Ctrl / ⌘ + Z)">取り消し</button>
         <button type="button" id="redo" title="やり直し (Shift + Ctrl / ⌘ + Z)">やり直し</button>
@@ -40,10 +45,11 @@
     <aside class="sidebar">
       <fieldset class="tools">
         <legend>ツール</legend>
-        <label title="鉛筆 (P)"><input type="radio" name="tool" value="pencil">鉛筆</label>
-        <label title="消しゴム (E)"><input type="radio" name="tool" value="eraser">消しゴム</label>
-        <label title="スポイト (I、または Alt / Option を押しながら)"><input type="radio" name="tool" value="eyedropper">スポイト</label>
-        <label title="バケツ (B)"><input type="radio" name="tool" value="bucket">バケツ</label>
+        <label><input type="radio" name="tool" value="pencil">鉛筆<kbd>P</kbd></label>
+        <label><input type="radio" name="tool" value="eraser">消しゴム<kbd>E</kbd></label>
+        <label><input type="radio" name="tool" value="eyedropper">スポイト<kbd>I</kbd></label>
+        <label><input type="radio" name="tool" value="bucket">バケツ<kbd>K</kbd></label>
+        <p class="hint">右クリックか、<kbd>Option</kbd> / <kbd>Alt</kbd> を押している間はスポイト</p>
       </fieldset>
       <fieldset id="pen-options">
         <legend>太さ</legend>
@@ -58,9 +64,6 @@
         <legend>塗り方</legend>
         <label title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">同じ色をすべて置き換え</label>
       </fieldset>
-      <fieldset id="colors">
-        <legend>色</legend>
-      </fieldset>
     </aside>
 
     <main id="viewport">
@@ -69,5 +72,11 @@
         <div class="grid"></div>
       </div>
     </main>
+
+    <aside class="palette-panel" aria-label="パレット">
+      <div id="palette"></div>
+    </aside>
+
+    <footer id="message" role="status"></footer>
   </body>
 </html>

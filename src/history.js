@@ -40,6 +40,8 @@ export class History {
   #undoSteps = [];
   #redoSteps = [];
   #bytes = 0;
+  /** 取り消せる最初の段階より前の状態を表す目印 */
+  #base = {};
 
   constructor(bitmap) {
     this.bitmap = bitmap;
@@ -51,6 +53,11 @@ export class History {
 
   get canRedo() {
     return this.#redoSteps.length > 0;
+  }
+
+  /** 今の状態を表す目印。同じ状態に戻ると同じ値になる。 */
+  get revision() {
+    return this.#undoSteps.at(-1) ?? this.#base;
   }
 
   /** before (操作前の全画素) から今の画像への変化を 1 段階として記録する。 */
@@ -71,7 +78,8 @@ export class History {
       this.#undoSteps.length > MAX_STEPS ||
       (this.#bytes > MAX_BYTES && this.#undoSteps.length > 1)
     ) {
-      this.#bytes -= sizeOf(this.#undoSteps.shift());
+      this.#base = this.#undoSteps.shift();
+      this.#bytes -= sizeOf(this.#base);
     }
   }
 
