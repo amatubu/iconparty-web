@@ -502,6 +502,7 @@ kbd {
   --bar-height: 22px;
   --background: #fff;
   position: fixed;
+  width: max-content;
   z-index: 5;
   border: 1px solid #50555d;
   border-radius: 5px;
@@ -571,9 +572,13 @@ kbd {
 .preview-box {
   display: flex;
   min-width: calc(76px + 2 * var(--bar-height));
+  overflow: auto;
+}
+
+/* 絵の全体が画面に収まらないときは、編集の邪魔にならない大きさにしてスクロールする */
+.preview.too-large .preview-box {
   max-width: min(400px, 50vw);
   max-height: min(400px, 40vh);
-  overflow: auto;
 }
 
 /* canvas に直接付けた背景は、単色から市松模様に変えても Chrome が描き直さないので、外側に付ける */
