@@ -269,17 +269,16 @@ async function saveToFile(format, chooseFile) {
   showMessage(`${fileName} に保存しました。`);
 }
 
-/** 1 枚にまとめた PNG を作る。編集中の絵は、保存していないままにする。 */
-async function exportToPng() {
-  const name = fileNameFor(fileName, 'png');
+/** 画像を別の PNG に書き出す。編集中の絵は、保存していないままにする。 */
+async function exportToPng(image, name) {
   if (!canOverwrite) {
-    download(await encodeAs('png'), name, 'png');
+    download(await encodePng(image), name, 'png');
     showMessage(`${name} をダウンロードしました。`);
     return;
   }
   const handle = await pickHandleToSave(name, 'png');
   if (!handle) return;
-  await writeFile(handle, await encodeAs('png'));
+  await writeFile(handle, await encodePng(image));
   showMessage(`${handle.name} に書き出しました。`);
 }
 
@@ -306,15 +305,28 @@ async function write(action) {
 const save = ({ chooseFile = false } = {}) =>
   write(() => (canOverwrite ? saveToFile(saveFormat(), chooseFile) : saveByDownload(saveFormat())));
 const saveAs = () => save({ chooseFile: true });
-const exportPng = () => write(exportToPng);
+const exportPng = () => write(() => exportToPng(editor.image, fileNameFor(fileName, 'png')));
+const exportSelection = () => write(async () => {
+  const image = editor.cropSelected();
+  if (!image) {
+    showMessage('画像の中に、選んだ所がありません。');
+    return;
+  }
+  const whole = fileNameFor(fileName, 'png');
+  await exportToPng(image, whole.replace(/\.png$/, '-選択部分.png'));
+});
 
 $('#open').addEventListener('click', open);
 $('#save').addEventListener('click', () => save());
 $('#save-as').addEventListener('click', saveAs);
 $('#save-as').hidden = !canOverwrite;
-$('#export').addEventListener('click', exportPng);
-// PNG で保存する間は、書き出しても同じになるので出さない
-editor.addEventListener('change', () => { $('#export').hidden = saveFormat() === 'png'; });
+for (const [id, action] of [['export', exportPng], ['export-selection', exportSelection]]) {
+  $(`#${id}`).addEventListener('click', () => {
+    $('#export-menu').open = false;
+    document.activeElement.blur();
+    action();
+  });
+}
 
 // 新規作成と画像サイズ
 const fillColor = (fill) => ({ white: WHITE, transparent: null, back: editor.colors.back })[fill];
@@ -380,7 +392,7 @@ function redo() {
 function updateEditButtons() {
   $('#undo').disabled = !editor.canUndo;
   $('#redo').disabled = !editor.canRedo;
-  for (const id of ['deselect', 'invert', 'cut', 'copy', 'delete', 'fill', 'outline', 'expand', 'shrink', 'border']) $(`#${id}`).disabled = !editor.selection;
+  for (const id of ['deselect', 'invert', 'cut', 'copy', 'delete', 'fill', 'outline', 'expand', 'shrink', 'border', 'export-selection']) $(`#${id}`).disabled = !editor.selection;
   $('#paste').disabled = !editor.canPaste;
 }
 
@@ -437,6 +449,19 @@ function selectAll() {
 
 function deselect() {
   if (!view.busy) editor.deselect();
+}
+
+/** 選んだ絵をすぐに動かせるように、選択ツールにする。 */
+function autoSelect() {
+  if (view.busy) return;
+  const selected = editor.autoSelect();
+  if (!selected) {
+    showMessage('白と透明のほかに、選ぶ所がありません。');
+    return;
+  }
+  selectTool('select');
+  setCombineMode('new');
+  showMessage(selected === 'painted' ? '直前に描いた所を選びました。' : '外側の白と透明を除いて選びました。');
 }
 
 /** 反転したあとの範囲に続けて描けるように、ツールは変えない。 */
@@ -520,6 +545,7 @@ function paste() {
 }
 
 $('#select-all').addEventListener('click', selectAll);
+$('#auto-select').addEventListener('click', autoSelect);
 $('#deselect').addEventListener('click', deselect);
 $('#invert').addEventListener('click', invertSelection);
 for (const kind of ['expand', 'shrink', 'border']) {
@@ -692,6 +718,7 @@ const KEYS = {
   b: () => selectTool('bucket'),
   m: selectToolOrNextShape,
   f: fill,
+  s: autoSelect,
   h: EFFECTS.flipHorizontal,
   v: EFFECTS.flipVertical,
   l: () => palette.lighten(),

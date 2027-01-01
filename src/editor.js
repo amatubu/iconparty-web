@@ -8,9 +8,9 @@ import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
-  boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
-  selectColor, selectEllipse, selectLasso, selectRect, settleSelection, shrinkSelection,
-  trimBlank,
+  boundsOf, combineSelections, cropToSelection, expandSelection, invertSelection, isSelected, sameArea,
+  selectBorder, selectColor, selectEllipse, selectLasso, selectRect, selectWhere, settleSelection,
+  shrinkSelection, trimBlank,
 } from './selection.js';
 import { flipPicture, rotatePicture, transformBitmap } from './transform.js';
 
@@ -74,6 +74,11 @@ export class Editor extends EventTarget {
   #layerStep = null;
   /** 最後に回した段階。{step, bitmap, before, selection, angle}。before と selection は回す前の画素と選択範囲 */
   #rotation = null;
+  /**
+   * 最後に鉛筆、消しゴム、バケツで描いた段階と、そのレイヤーの画像と、描いた所。
+   * {step, bitmap, area}。area は浮いていない選択範囲
+   */
+  #painted = null;
   /** 重ねた画像。変わったあとは、次に使うときに作り直す */
   #image = null;
   #composite = new Composite();
@@ -344,6 +349,46 @@ export class Editor extends EventTarget {
 
   selectAll() {
     this.#select(this.#wholeArea);
+  }
+
+  /**
+   * 元アプリの「自動選択」。直前に鉛筆、消しゴム、バケツで描いていれば、描いた所を選ぶ。
+   * その絵は下の絵から浮かせるので、動かすと、描く前の絵が元のまま見える。
+   * そうでなければ、選択範囲か画像の全体から、外側の白と透明を除いて選ぶ。
+   * @returns {'painted' | 'trimmed' | null} 何をもとに選んだか。選ぶ所がなければ、変えずに null を返す
+   */
+  autoSelect() {
+    const { bitmap } = this;
+    const { lastStep } = this.#history;
+    if (this.#painted && this.#painted.step === lastStep && this.#painted.bitmap === bitmap) {
+      const { area } = this.#painted;
+      const { mask } = area;
+      const pixels = copyRect(bitmap.pixels, bitmap.width, area)
+        .map((pixel, i) => (mask === null || mask[i] ? pixel : TRANSPARENT));
+      // 透明に塗った所は、浮かせると描く前の絵が見えてしまうので、範囲を選ぶだけにする
+      const erased = pixels.some((pixel, i) => (mask === null || mask[i]) && alphaOf(pixel) === 0);
+      if (erased) {
+        this.#select(area);
+      } else {
+        const base = bitmap.pixels.slice();
+        if (lastStep.rect) pasteRect(base, bitmap.width, lastStep.rect, lastStep.before);
+        this.#select({ ...area, floating: { pixels, base } });
+      }
+      return 'painted';
+    }
+    const from = this.selection ?? this.#wholeArea;
+    const trimmed = trimBlank(from, bitmap);
+    if (!trimmed) return null;
+    if (!this.selection || !sameArea(trimmed, from)) this.#select(trimmed);
+    return 'trimmed';
+  }
+
+  /**
+   * 見えている絵から、選んだ所を切り抜いた画像。選んでいない所は透明になる。
+   * @returns {Bitmap | null} 画像の中に選んだ所がなければ null
+   */
+  cropSelected() {
+    return this.selection && cropToSelection(this.image, this.selection);
   }
 
   /** 選んだ所と選んでいない所を入れ替える。浮いている絵はその場所に固定する。 */
@@ -893,7 +938,12 @@ export class Editor extends EventTarget {
   #beginStroke(start, tool, constrain) {
     const transaction = this.#transaction();
     const target = this.#paintTarget();
-    const fillRow = this.#strokeFill(target.bitmap, start, tool);
+    const fill = this.#strokeFill(target.bitmap, start, tool);
+    const painted = new Uint8Array(target.bitmap.pixels.length);
+    const fillRow = (from, to) => {
+      fill(from, to);
+      painted.fill(1, from, to);
+    };
     const pen = { ...this.penSizes[tool] };
     const lock = constrain ? axisLock(start) : (point) => point;
     let current = start;
@@ -920,7 +970,7 @@ export class Editor extends EventTarget {
         if (constrain && !moved && this.#lastPoint) lineTo(this.#lastPoint, start);
         this.#lastPoint = current;
         target.finish();
-        transaction.commit();
+        this.#commitPainted(transaction, target, (i) => painted[i] === 1);
       },
       cancel: transaction.rollback,
     };
@@ -930,6 +980,7 @@ export class Editor extends EventTarget {
     const transaction = this.#transaction();
     const target = this.#paintTarget();
     const [targetX, targetY] = [x - target.left, y - target.top];
+    const original = target.bitmap.pixels.slice();
     // 浮いた絵は画像の外にも続くので、押した点が画像の中にあることも確かめる
     if (this.bitmap.contains(x, y) && target.accepts({ x, y })) {
       // 塗る所は全部同じ色なので、混ぜた結果も 1 色になる
@@ -943,10 +994,26 @@ export class Editor extends EventTarget {
       move() {},
       end: () => {
         target.finish();
-        transaction.commit();
+        this.#commitPainted(transaction, target, (i) => target.bitmap.pixels[i] !== original[i]);
       },
       cancel: transaction.rollback,
     };
+  }
+
+  /**
+   * 描いた段階を確定し、自動選択のために描いた所を覚える。
+   * @param {(index: number) => boolean} isPainted 描く先の画素の番号が、描いた所かどうか
+   */
+  #commitPainted(transaction, { bitmap: { width, height }, left, top, mask }, isPainted) {
+    const { lastStep } = this.#history;
+    transaction.commit();
+    // 何も変わらなければ段階ができないので、前に描いた所を覚えたままにする
+    if (this.#history.lastStep === lastStep) return;
+    const area = selectWhere({ left, top, width, height }, this.bitmap, (x, y) => {
+      const i = (y - top) * width + x - left;
+      return isPainted(i) && (mask === null || mask[i] === 1);
+    });
+    this.#painted = area && { step: this.#history.lastStep, bitmap: this.bitmap, area };
   }
 
   #beginPick(start) {
