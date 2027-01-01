@@ -1,5 +1,6 @@
 import { FIGURE_KINDS, MAX_FIGURE_DOTS } from './figure.js';
 import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
+import { MARK_KINDS } from './palette/marks.js';
 import { REDUCTIONS } from './reduce.js';
 import { isValidSide } from './resize.js';
 
@@ -33,6 +34,7 @@ const imageSide = (value, fallback) => (isValidSide(value) ? value : fallback);
 const imageFill = oneOf(['white', 'transparent', 'back']);
 
 const patternSet = oneOf(['standard', 'hyperCard']);
+const paletteMark = oneOf(MARK_KINDS);
 const figureKind = oneOf(FIGURE_KINDS);
 const figureDots = (value, fallback) =>
   (Number.isInteger(value) && value >= 1 && value <= MAX_FIGURE_DOTS ? value : fallback);
@@ -70,6 +72,8 @@ export function loadSettings(storage) {
   return {
     gridDots: flag(saved?.gridDots, false),
     gridGuide: guide(saved?.gridGuide, 16),
+    ruler: flag(saved?.ruler, false),
+    paletteMark: paletteMark(saved?.paletteMark, 'none'),
     preview: flag(saved?.preview, true),
     previewPosition: position(saved?.previewPosition),
     previewZoom: previewZoom(saved?.previewZoom, 1),

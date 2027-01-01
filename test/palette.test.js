@@ -3,8 +3,12 @@ import { test } from 'node:test';
 import {
   BASIC_COLORS, BLACK, WEB_COLORS, WHITE, blendTiles, fromHex, toHex,
 } from '../src/palette/colors.js';
+import { Bitmap } from '../src/bitmap.js';
+import { FileError } from '../src/file-error.js';
+import { decodeBlend, encodeBlend } from '../src/palette/blend-file.js';
 import { ColorState } from '../src/palette/color-state.js';
 import { DEFAULT_FAVORITES, Favorites, MAX_FAVORITES } from '../src/palette/favorites.js';
+import { FIXED_MARKS, usedMarks } from '../src/palette/marks.js';
 
 const RED = { r: 255, g: 0, b: 0 };
 const BLUE = { r: 0, g: 0, b: 255 };
@@ -118,4 +122,43 @@ test('1つ前の前景色を覚え、スポイトで動かしている間は拾�
   assert.deepEqual([state.fore, state.previous], [GREEN, RED]);
   state.set('fore', state.previous);
   assert.deepEqual([state.fore, state.previous], [RED, GREEN]);
+});
+
+test('保存したブレンドを読み込むとロックされ、前景色は変わらない', () => {
+  const saved = new ColorState({ fore: RED });
+  saved.set('fore', BLUE);
+  const { blend } = saved;
+  saved.setLocked(true);
+  saved.set('fore', WHITE);
+
+  const state = new ColorState({ fore: BLACK });
+  state.loadBlend(decodeBlend(encodeBlend(saved.blendSource)));
+  assert.deepEqual(state.blend, blend);
+  assert.equal(state.locked, true);
+  assert.deepEqual(state.fore, BLACK);
+  state.set('fore', RED);
+  assert.deepEqual(state.blend, blend);
+});
+
+test('ブレンドのファイルは透明も残し、ほかの JSON は断る', () => {
+  const source = { current: null, previous: RED };
+  assert.deepEqual(decodeBlend(encodeBlend(source)), source);
+  for (const text of ['{', '{}', '{"kind":"IconParty blend palette","current":"red","previous":null}']) {
+    assert.throws(() => decodeBlend(new TextEncoder().encode(text)), FileError);
+  }
+});
+
+test('使っている色に印を付ける', () => {
+  const bitmap = new Bitmap(4, 1, RED);
+  const used = usedMarks(bitmap);
+  assert.deepEqual([RED, BLUE, null].map(used.has), [true, false, false]);
+  bitmap.data.set([0, 0, 255, 100, 0, 0, 0, 0], 4);
+  assert.deepEqual([RED, BLUE, null, BLACK].map(usedMarks(bitmap).has), [true, true, true, false]);
+});
+
+test('決まった色の印は、元の色の数だけある', () => {
+  const count = ({ has }, colors) => colors.filter(has).length;
+  assert.equal(count(FIXED_MARKS.appleIcon, DEFAULT_FAVORITES), 34);
+  const all = [...new Set([...WEB_COLORS, ...BASIC_COLORS.filter(Boolean)].map(toHex))].map(fromHex);
+  assert.equal(count(FIXED_MARKS.color16, all), 16);
 });

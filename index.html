@@ -14,7 +14,7 @@
       <h1><img src="assets/redrawn/ip.png" alt="IconParty" title="IconParty" width="50" height="52"></h1>
       <div class="group">
         <button type="button" id="new" title="大きさを決めて、新しい絵を作る">新規</button>
-        <button type="button" id="open" title="PNG か、レイヤー付きの OpenRaster (.ora) を開く (Ctrl / ⌘ + O)">開く</button>
+        <button type="button" id="open" title="PNG、JPEG などの画像、レイヤー付きの OpenRaster (.ora)、ブレンドパレットを開く (Ctrl / ⌘ + O)">開く</button>
         <button type="button" id="save" title="保存 (Ctrl / ⌘ + S)">保存</button>
         <button type="button" id="save-as" title="別のファイルに保存 (Shift + Ctrl / ⌘ + S)" hidden>別名で保存</button>
         <details class="menu" id="export-menu" name="menu">
@@ -22,6 +22,8 @@
           <div class="menu-items">
             <button type="button" id="export" title="見えているとおりに 1 枚にまとめた PNG を作る。レイヤーは編集中の絵に残る">全体を PNG で</button>
             <button type="button" id="export-selection" title="見えている絵から選んだ所を切り抜いて、PNG を作る。選んでいない所は透明になる">選択部分を PNG で</button>
+            <hr>
+            <button type="button" id="export-blend" title="ブレンドパレットの色をファイルに残す。「開く」で読み込める">ブレンドパレット</button>
           </div>
         </details>
       </div>
@@ -86,6 +88,15 @@
               <option value="0">なし</option>
               <option value="16" selected>16ドット</option>
               <option value="32">32ドット</option>
+            </select>
+          </label>
+          <label title="マウスやペンのあるドットの行と列を、絵の端まで線で示す"><input type="checkbox" id="ruler">ルーラー</label>
+          <label title="パレットの色に付ける印">色の印
+            <select id="palette-mark">
+              <option value="none">なし</option>
+              <option value="used">使っている色</option>
+              <option value="appleIcon">Apple Icon Colors</option>
+              <option value="color16">16色カラー</option>
             </select>
           </label>
           <label><input type="checkbox" id="show-preview">プレビュー</label>
@@ -190,6 +201,7 @@
         <div class="overlay">
           <div class="selection-frame" hidden><svg preserveAspectRatio="none" aria-hidden="true"><path/><path class="dashes"/></svg></div>
           <div class="lasso-frame" hidden><svg preserveAspectRatio="none" aria-hidden="true"><path/><path class="dashes"/></svg></div>
+          <div class="ruler" hidden><div></div><div></div></div>
           <div class="pen-frame" hidden></div>
         </div>
       </div>
@@ -334,6 +346,18 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">描く</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="shrink-dialog" aria-labelledby="shrink-title">
+      <form method="dialog">
+        <h2 id="shrink-title">大きい画像を開く</h2>
+        <p>元の大きさは <span class="original-size"></span> ドットです。大きいままだと、描くのが遅くなることがあります。</p>
+        <label>開く大きさ <select></select></label>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit" value="open">開く</button>
         </div>
       </form>
     </dialog>
