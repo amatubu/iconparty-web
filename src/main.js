@@ -1,13 +1,14 @@
 import { Bitmap } from './bitmap.js';
 import { Editor } from './editor.js';
 import {
-  canOverwrite, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
+  canOverwrite, download, pickFile, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
 } from './file-access.js';
+import { fileNameFor } from './file-name.js';
+import { LayerPanel } from './layer-panel.js';
+import { OraError, decodeOra, encodeOra, isZip } from './ora/index.js';
 import { ColorPalette } from './palette/color-palette.js';
 import { WHITE } from './palette/colors.js';
-import {
-  PngError, downloadPng, encodePng, pickPngFile, pngFileName, readPngFile,
-} from './png/index.js';
+import { PngError, decodePng, encodePng } from './png/index.js';
 import { Preview } from './preview.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
@@ -174,31 +175,49 @@ function showMessage(text) {
   $('#message').textContent = text;
 }
 
-/** PNG の失敗を画面に出す。それ以外は不具合なので隠さない。 */
-function showPngError(error) {
-  if (!(error instanceof PngError)) throw error;
+/** ファイルの中身による失敗を画面に出す。それ以外は不具合なので隠さない。 */
+function showFileError(error) {
+  if (!(error instanceof PngError || error instanceof OraError)) throw error;
   showMessage(error.message);
 }
 
+/** 中身を読み、絵を差し替える関数と、知らせることを返す。 */
+async function decodeFile(bytes) {
+  if (isZip(bytes)) {
+    const { layers, active, simplified } = await decodeOra(bytes);
+    return {
+      size: active.bitmap,
+      load: () => editor.loadLayers(layers, active),
+      note: simplified
+        ? 'グループや重ね方など、IconParty で扱えない情報は省きました。上書きすると失われます。'
+        : '',
+    };
+  }
+  const { image, info } = await decodePng(bytes);
+  return {
+    size: image,
+    load: () => editor.load(image),
+    note: info.hasPartialAlpha ? '半透明の画素があります。スポイトで色と不透明度を拾えます。' : '',
+  };
+}
+
 async function openFile(file, handle = null) {
-  let result;
+  let opened;
   try {
-    result = await readPngFile(file);
+    opened = await decodeFile(new Uint8Array(await file.arrayBuffer()));
   } catch (error) {
-    showPngError(error);
+    showFileError(error);
     return;
   }
   if (!confirmDiscard('破棄して開きますか?')) return;
-  const { image, info } = result;
+  const { size, load, note } = opened;
   view.cancelAction();
-  editor.load(image);
+  // 名前で保存の形式を決めるので、絵より先に替える
   fileName = file.name;
   fileHandle = handle;
+  load();
   savedRevision = editor.revision;
-  const note = info.hasPartialAlpha
-    ? '半透明の画素があります。スポイトで色と不透明度を拾えます。'
-    : '';
-  showMessage(`${file.name} (${image.width}×${image.height}) を開きました。${note}`);
+  showMessage(`${file.name} (${size.width}×${size.height}) を開きました。${note}`);
 }
 
 async function open() {
@@ -206,72 +225,104 @@ async function open() {
     const handle = await pickHandleToOpen();
     if (handle) await openFile(await handle.getFile(), handle);
   } else {
-    const file = await pickPngFile();
+    const file = await pickFile();
     if (file) await openFile(file);
   }
 }
 
-async function saveByDownload() {
+const isOra = (name) => /\.ora$/i.test(name);
+
+/** レイヤーが 2 枚以上あるか、.ora を開いていれば、レイヤーを残す形式で保存する。 */
+const saveFormat = () => (editor.layers.length > 1 || isOra(fileName) ? 'ora' : 'png');
+
+const encodeAs = (format) =>
+  (format === 'ora' ? encodeOra(editor.layers, editor.activeLayer) : encodePng(editor.image));
+
+async function saveByDownload(format) {
   const { revision } = editor;
-  fileName = await downloadPng(editor.bitmap, fileName);
+  const name = fileNameFor(fileName, format);
+  download(await encodeAs(format), name, format);
+  fileName = name;
   savedRevision = revision;
   showMessage(`${fileName} をダウンロードしました。`);
 }
 
-/** 開いたファイルか、一度保存したファイルに上書きする。まだなければ保存先を選ぶ。 */
-async function saveToFile(chooseFile) {
-  let handle = chooseFile ? null : fileHandle;
+/** 開いたファイルか、一度保存したファイルに上書きする。まだないか、形式が違えば保存先を選ぶ。 */
+async function saveToFile(format, chooseFile) {
+  const canReuse = fileHandle && isOra(fileHandle.name) === (format === 'ora');
+  let handle = chooseFile || !canReuse ? null : fileHandle;
   if (handle) {
     if (!(await requestWrite(handle))) {
       showMessage(`${handle.name} への上書きが許可されませんでした。「別名で保存」なら別のファイルに保存できます。`);
       return;
     }
   } else {
-    handle = await pickHandleToSave(pngFileName(fileName));
+    handle = await pickHandleToSave(fileNameFor(fileName, format), format);
     if (!handle) return;
   }
   const { revision } = editor;
-  await writeFile(handle, await encodePng(editor.bitmap));
+  await writeFile(handle, await encodeAs(format));
   fileHandle = handle;
   fileName = handle.name;
   savedRevision = revision;
   showMessage(`${fileName} に保存しました。`);
 }
 
+/** 1 枚にまとめた PNG を作る。編集中の絵は、保存していないままにする。 */
+async function exportToPng() {
+  const name = fileNameFor(fileName, 'png');
+  if (!canOverwrite) {
+    download(await encodeAs('png'), name, 'png');
+    showMessage(`${name} をダウンロードしました。`);
+    return;
+  }
+  const handle = await pickHandleToSave(name, 'png');
+  if (!handle) return;
+  await writeFile(handle, await encodeAs('png'));
+  showMessage(`${handle.name} に書き出しました。`);
+}
+
 let saving = false;
 
-async function save({ chooseFile = false } = {}) {
+/** 保存や書き出しを、重ならないように行い、失敗を画面に出す。 */
+async function write(action) {
   if (saving || view.busy) return;
   saving = true;
   try {
-    await (canOverwrite ? saveToFile(chooseFile) : saveByDownload());
+    await action();
   } catch (error) {
     // ファイルの移動、ディスクの空き不足、権限などは DOMException で届く
     if (error instanceof DOMException) {
-      showMessage(`保存できませんでした。「別名で保存」を試してください。(${error.message})`);
+      showMessage(`保存できませんでした。別のファイルを選んで試してください。(${error.message})`);
     } else {
-      showPngError(error);
+      showFileError(error);
     }
   } finally {
     saving = false;
   }
 }
 
+const save = ({ chooseFile = false } = {}) =>
+  write(() => (canOverwrite ? saveToFile(saveFormat(), chooseFile) : saveByDownload(saveFormat())));
 const saveAs = () => save({ chooseFile: true });
+const exportPng = () => write(exportToPng);
 
 $('#open').addEventListener('click', open);
 $('#save').addEventListener('click', () => save());
 $('#save-as').addEventListener('click', saveAs);
 $('#save-as').hidden = !canOverwrite;
+$('#export').addEventListener('click', exportPng);
+// PNG で保存する間は、書き出しても同じになるので出さない
+editor.addEventListener('change', () => { $('#export').hidden = saveFormat() === 'png'; });
 
 // 新規作成と画像サイズ
 const fillColor = (fill) => ({ white: WHITE, transparent: null, back: editor.colors.back })[fill];
 
 function createImage({ width, height, fill }) {
   if (!confirmDiscard('破棄して新しく作りますか?')) return false;
-  editor.load(new Bitmap(width, height, fillColor(fill)));
   fileName = '';
   fileHandle = null;
+  editor.load(new Bitmap(width, height, fillColor(fill)));
   savedRevision = editor.revision;
   remember({ newImage: { width, height, fill } });
   showMessage(`${width}×${height} の新しい絵を作りました。`);
@@ -300,6 +351,9 @@ editor.addEventListener('resize', showImageSize);
 
 /** 新規作成などの画面が開いている間は、後ろの絵を変えない。 */
 const isDialogOpen = () => $('dialog[open]') !== null;
+
+/** 文字を打っている間は、キーをショートカットに使わない。 */
+const isTyping = (event) => event.target.matches?.('input[type="text"]') ?? false;
 
 document.addEventListener('dragover', (event) => event.preventDefault());
 document.addEventListener('drop', async (event) => {
@@ -415,12 +469,21 @@ const opacityNote = () =>
 
 function fill() {
   if (view.busy) return;
-  editor.fill();
+  if (!editor.fill()) return;
   showMessage(`${editor.selection ? '選んだ所' : '絵の全体'}を${opacityNote()}塗りました。`);
 }
 
+/** 隠れているレイヤーなら、変えられないことを知らせて false を返す。 */
+function canEdit() {
+  const { name, visible } = editor.activeLayer;
+  if (!visible) showMessage(`「${name}」は隠れているので変えられません。レイヤーの一覧で、目の印を押すと表示されます。`);
+  return visible;
+}
+
+editor.addEventListener('blocked', canEdit);
+
 function outline() {
-  if (view.busy) return;
+  if (view.busy || !canEdit()) return;
   const options = reshapeOptions();
   const painted = editor.outlineSelection(options);
   showMessage(painted ? `${opacityNote()}${options.dots}ドットの太さでふちどりました。` : NO_OUTSIDE);
@@ -521,6 +584,27 @@ function showPreview(shown) {
 $('#show-preview').addEventListener('change', (event) => showPreview(event.target.checked));
 $('#hide-preview').addEventListener('click', () => showPreview(false));
 
+// レイヤー
+const layerPanel = new LayerPanel($('.layers'), $('#viewport'), $('.preview'), editor, {
+  position: settings.layersPosition,
+  // 縦に持ったタブレットなどでは、絵に重なるので、初めはたたんでおく
+  collapsed: settings.layersCollapsed ?? matchMedia('(max-width: 999px)').matches,
+  isBusy: () => view.busy,
+});
+layerPanel.addEventListener('change', () => remember({
+  layersPosition: layerPanel.position,
+  layersCollapsed: layerPanel.collapsed,
+}));
+
+function showLayers(shown) {
+  remember({ layers: shown });
+  $('.layers').hidden = !shown;
+  $('#show-layers').checked = shown;
+}
+
+$('#show-layers').addEventListener('change', (event) => showLayers(event.target.checked));
+$('#hide-layers').addEventListener('click', () => showLayers(false));
+
 // 開いたメニューは、外を押すか Esc で閉じる
 document.addEventListener('pointerdown', (event) => {
   const menu = $('.menu[open]');
@@ -576,7 +660,7 @@ const ARROWS = {
  * お気に入りの色を消すキーなどより先に調べる。ただし、キーボードだけで色やツールを選んでいる間は譲る。
  */
 function handleSelectionKey(event) {
-  if (isDialogOpen()) return;
+  if (isDialogOpen() || isTyping(event)) return;
   const arrow = ARROWS[event.key];
   const deletes = event.key === 'Delete' || event.key === 'Backspace';
   if (!editor.selection || !(arrow || deletes) || event.metaKey || event.ctrlKey) return;
@@ -595,7 +679,7 @@ function handleSelectionKey(event) {
 document.addEventListener('keydown', handleSelectionKey, { capture: true });
 
 document.addEventListener('keydown', (event) => {
-  if (isDialogOpen()) return;
+  if (isDialogOpen() || isTyping(event)) return;
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     const command = { z: event.shiftKey ? redo : undo, y: redo, o: open, s: event.shiftKey && canOverwrite ? saveAs : save }[key]
@@ -633,3 +717,4 @@ updateZoom();
 showImageSize();
 showGrid();
 showPreview(settings.preview);
+showLayers(settings.layers);

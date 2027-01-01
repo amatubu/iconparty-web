@@ -134,6 +134,15 @@ export function selectColor(bitmap, { x, y }, apart) {
   );
 }
 
+/**
+ * 浮いている絵を固定した選択範囲。画像の外の所は切り捨てる。
+ * @returns {Selection | null} 画像の中に選んだ所がなければ null
+ */
+export function settleSelection(selection, image) {
+  if (!selection.floating) return selection;
+  return selectWhere(selection, image, (x, y) => isSelected(selection, { x, y }));
+}
+
 /** 同じ所を選んでいるかどうか。浮いているかどうかは比べない。 */
 export function sameArea(a, b) {
   return (

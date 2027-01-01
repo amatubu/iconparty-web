@@ -103,7 +103,7 @@ export class CanvasView extends EventTarget {
   get visibleRect() {
     const area = this.#viewport.getBoundingClientRect();
     const image = this.#stage.getBoundingClientRect();
-    const { width, height } = this.#editor.bitmap;
+    const { width, height } = this.#editor.image;
     const left = Math.max(Math.floor((area.left - image.left) / this.#zoom), 0);
     const top = Math.max(Math.floor((area.top - image.top) / this.#zoom), 0);
     const right = Math.min(Math.ceil((area.right - image.left) / this.#zoom), width);
@@ -181,7 +181,7 @@ export class CanvasView extends EventTarget {
 
   /** 選択範囲と、なげなわでなぞっている線を示す。 */
   #updateSelectionFrame() {
-    const { selection, lassoPoints, bitmap } = this.#editor;
+    const { selection, lassoPoints, image: bitmap } = this.#editor;
     this.#lassoFrame.hidden = !lassoPoints;
     if (lassoPoints) {
       this.#placeFrame(this.#lassoFrame, { left: 0, top: 0, width: bitmap.width, height: bitmap.height });
@@ -245,7 +245,7 @@ export class CanvasView extends EventTarget {
   }
 
   #layout() {
-    const { width, height } = this.#editor.bitmap;
+    const { width, height } = this.#editor.image;
     this.#stage.style.width = `${width * this.#zoom}px`;
     this.#stage.style.height = `${height * this.#zoom}px`;
     this.#grid.style.setProperty('--zoom', `${this.#zoom}px`);
@@ -259,7 +259,7 @@ export class CanvasView extends EventTarget {
     this.#renderRequested = true;
     requestAnimationFrame(() => {
       this.#renderRequested = false;
-      const { data, width, height } = this.#editor.bitmap;
+      const { data, width, height } = this.#editor.image;
       if (this.#canvas.width !== width || this.#canvas.height !== height) {
         this.#canvas.width = width;
         this.#canvas.height = height;
