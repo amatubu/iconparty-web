@@ -34,7 +34,7 @@
         <button type="button" id="undo" title="取り消し (Ctrl / ⌘ + Z)">取り消し</button>
         <button type="button" id="redo" title="やり直し (Shift + Ctrl / ⌘ + Z)">やり直し</button>
       </div>
-      <div class="group">
+      <div class="group" id="zoom-buttons">
         <button type="button" id="zoom-out" title="縮小 (−)" aria-label="縮小">−</button>
         <select id="zoom" aria-label="倍率">
           <option value="1">100%</option>
@@ -105,6 +105,15 @@
       <details class="menu" name="menu">
         <summary>表示</summary>
         <div class="menu-items">
+          <label id="menu-zoom" title="2本の指を広げるか狭めても変えられます">倍率
+            <select>
+              <option value="1">100%</option>
+              <option value="2">200%</option>
+              <option value="4">400%</option>
+              <option value="8">800%</option>
+              <option value="16">1600%</option>
+            </select>
+          </label>
           <label title="400% 以上で表示 (G)"><input type="checkbox" id="grid-dots">1ドットごとの線<kbd>G</kbd></label>
           <label>区切り線
             <select id="grid-guide">
@@ -275,8 +284,8 @@
           <button type="button" data-layer-action="duplicateLayer" title="今のレイヤーの写しを、上に加える">複製</button>
           <button type="button" data-layer-action="deleteLayer" title="今のレイヤーを消す">削除</button>
           <button type="button" id="paste-to-layer" class="wide" title="今のレイヤーの上に新しいレイヤーを加えて、コピーした絵を貼る (Shift + Ctrl / ⌘ + V)">新しいレイヤーに貼り付け</button>
-          <button type="button" data-layer-action="mergeDown" title="今のレイヤーを、すぐ下のレイヤーと 1 枚にまとめる">下と統合</button>
-          <button type="button" data-layer-action="mergeVisible" title="表示しているレイヤーを、全部 1 枚にまとめる">表示中を統合</button>
+          <button type="button" data-layer-action="mergeDown" title="今のレイヤーを、すぐ下のレイヤーと 1 枚にまとめる">下と<wbr>統合</button>
+          <button type="button" data-layer-action="mergeVisible" title="表示しているレイヤーを、全部 1 枚にまとめる">表示中<wbr>を統合</button>
         </div>
       </div>
     </section>
