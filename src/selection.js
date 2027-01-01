@@ -181,6 +181,71 @@ export function invertSelection(selection, image) {
   return selectWhere(area, image, (x, y) => !isSelected(selection, { x, y }));
 }
 
+/**
+ * 選択範囲の周りに dots ドットの余白を付けた矩形の中で、印を dots ドット分だけ隣へ広げる。
+ * @param {boolean} marked 選んだ所の印を広げるなら真、選んでいない所の印を広げるなら偽
+ * @param {boolean} corners 真なら斜めの隣にも、偽なら上下左右の隣だけに広げる
+ * @returns {{area: {left: number, top: number, width: number, height: number},
+ *   has: (x: number, y: number) => boolean}} has は画像の座標の点に印があるかどうか
+ */
+function spread(selection, marked, dots, corners) {
+  const area = {
+    left: selection.left - dots,
+    top: selection.top - dots,
+    width: selection.width + dots * 2,
+    height: selection.height + dots * 2,
+  };
+  const { left, top, width, height } = area;
+  let marks = new Uint8Array(width * height);
+  for (let i = 0; i < marks.length; i++) {
+    const point = { x: left + (i % width), y: top + Math.floor(i / width) };
+    marks[i] = isSelected(selection, point) === marked ? 1 : 0;
+  }
+  const reach = (x, y) => (corners ? Math.max(Math.abs(x), Math.abs(y)) : Math.abs(x) + Math.abs(y));
+  const neighbors = [-1, 0, 1]
+    .flatMap((y) => [-1, 0, 1].map((x) => ({ x, y })))
+    .filter(({ x, y }) => reach(x, y) === 1);
+  for (let step = 0; step < dots; step++) {
+    const next = marks.slice();
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (!marks[y * width + x]) continue;
+        for (const near of neighbors) {
+          const column = x + near.x;
+          const row = y + near.y;
+          if (column >= 0 && row >= 0 && column < width && row < height) next[row * width + column] = 1;
+        }
+      }
+    }
+    marks = next;
+  }
+  return { area, has: (x, y) => marks[(y - top) * width + x - left] === 1 };
+}
+
+/** 選択範囲を dots ドット分だけ広げる。画像の外は切り捨て、浮いた絵は固定する。 */
+export function expandSelection(selection, image, { dots, corners }) {
+  const { area, has } = spread(selection, true, dots, corners);
+  return selectWhere(area, image, has);
+}
+
+/**
+ * 選択範囲を dots ドット分だけ狭める。画像の端に接した側も狭める。浮いた絵は固定する。
+ * @returns {Selection | null} 何も残らなければ null
+ */
+export function shrinkSelection(selection, image, { dots, corners }) {
+  const { area, has } = spread(selection, false, dots, corners);
+  return selectWhere(area, image, (x, y) => !has(x, y));
+}
+
+/**
+ * 選択範囲のすぐ外側を、dots ドットの幅で選ぶ。中の絵にかからないので、塗るとふちどりになる。
+ * @returns {Selection | null} 画像の中に外側がなければ null
+ */
+export function selectBorder(selection, image, { dots, corners }) {
+  const { area, has } = spread(selection, true, dots, corners);
+  return selectWhere(area, image, (x, y) => has(x, y) && !isSelected(selection, { x, y }));
+}
+
 /** 範囲の境目を表す SVG のパス。座標は矩形の左上が原点で、1 ドットが 1 */
 export function outlinePath({ width, height, mask }) {
   if (!mask) return `M0 0h${width}v${height}h${-width}z`;
