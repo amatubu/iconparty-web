@@ -68,6 +68,16 @@
           <select id="pen-height"><option>1<option>2<option>3<option>4</select>
         </label>
       </fieldset>
+      <fieldset id="opacity-options">
+        <legend>不透明度 <output id="opacity-value"></output></legend>
+        <div class="opacity-buttons">
+          <label><input type="radio" name="opacity" value="25" aria-label="25%">25</label>
+          <label><input type="radio" name="opacity" value="50" aria-label="50%">50</label>
+          <label><input type="radio" name="opacity" value="75" aria-label="75%">75</label>
+          <label><input type="radio" name="opacity" value="100" aria-label="100%">100</label>
+        </div>
+        <label title="外すと、選んだ不透明度の色でそのまま置き換えます"><input type="checkbox" id="blends">下の色と混ぜる</label>
+      </fieldset>
       <fieldset id="bucket-options">
         <legend>塗り方</legend>
         <label title="Ctrl / ⌘ を押しながらでも使えます"><input type="checkbox" id="replace">同じ色をすべて置き換え</label>

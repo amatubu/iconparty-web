@@ -6,21 +6,47 @@
 const packBytes = new Uint8ClampedArray(4);
 const packWord = new Uint32Array(packBytes.buffer);
 
-/** 色を 1 画素分の値にする。透明は元アプリと同じく 1 ビットで、0,0,0,0 にそろえる。 */
-export function packColor(color) {
-  if (color) packBytes.set([color.r, color.g, color.b, 255]);
+/**
+ * 色を 1 画素分の値にする。透明は 0,0,0,0 にそろえる。
+ * @param {Color} color
+ * @param {number} alpha 不透明度 (1〜255 の整数)。透明のときは使わない
+ */
+export function packColor(color, alpha = 255) {
+  if (color) packBytes.set([color.r, color.g, color.b, alpha]);
   else packBytes.fill(0);
   return packWord[0];
 }
 
 /**
- * 半透明の画素は、不透明な同じ色として扱う。
+ * 半透明の画素は、不透明な同じ色として扱う。不透明度は alphaOf で調べる。
  * @returns {Color}
  */
 export function unpackColor(pixel) {
   packWord[0] = pixel;
   const [r, g, b, a] = packBytes;
   return a === 0 ? null : { r, g, b };
+}
+
+/** 画素の不透明度 (0〜255) */
+export function alphaOf(pixel) {
+  packWord[0] = pixel;
+  return packBytes[3];
+}
+
+/** 画素 over を画素 under の上に重ねて混ぜた画素。透明の上なら over のままになる。 */
+export function blendPixels(over, under) {
+  packWord[0] = under;
+  const [underR, underG, underB, underAlpha] = packBytes;
+  packWord[0] = over;
+  const [r, g, b, alpha] = packBytes;
+  if (alpha === 255 || underAlpha === 0) return over;
+  if (alpha === 0) return under;
+  const rest = (underAlpha * (255 - alpha)) / 255;
+  const total = alpha + rest;
+  const mix = (a, b) => (a * alpha + b * rest) / total;
+  // Uint8ClampedArray に入れるときに、四捨五入される
+  packBytes.set([mix(r, underR), mix(g, underG), mix(b, underB), total]);
+  return packWord[0];
 }
 
 /** 横幅 stride の画素の並びから、矩形の中を写し取る。矩形は画像の中に収まっていること。 */
@@ -43,7 +69,6 @@ export function pasteRect(pixels, stride, rect, source) {
 
 /**
  * ImageData と同じ並び (RGBA、乗算なし) の画像。pixels は同じ領域を 1 画素 1 要素で見たもの。
- * 描く色は不透明か透明だけだが、開いた画像の半透明の画素はそのまま持つ。
  */
 export class Bitmap {
   constructor(width, height, color = null) {
