@@ -1,0 +1,1295 @@
+{
+  "menus": {
+    "apple": {
+      "resourceId": 128,
+      "title": {
+        "ja": "",
+        "en": ""
+      },
+      "items": [
+        {
+          "ja": "IconPartyについて...",
+          "en": "About IconParty..."
+        }
+      ]
+    },
+    "file": {
+      "resourceId": 129,
+      "title": {
+        "ja": "ファイル",
+        "en": "File"
+      },
+      "items": [
+        {
+          "ja": "新規",
+          "en": "New",
+          "shortcut": "command+N"
+        },
+        {
+          "ja": "開く...",
+          "en": "Open...",
+          "shortcut": "command+O"
+        },
+        {
+          "ja": "閉じる",
+          "en": "Close",
+          "shortcut": "command+W"
+        },
+        {
+          "ja": "保存",
+          "en": "Save",
+          "shortcut": "command+S"
+        },
+        {
+          "ja": "別名で保存...",
+          "en": "Save As...",
+          "shortcut": "command+shift+S"
+        },
+        {
+          "ja": "選択部分を保存...",
+          "en": "Save Selection..."
+        },
+        {
+          "ja": "復帰",
+          "en": "Revert"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "クリップボードを開く",
+          "en": "Open Clipboard",
+          "shortcut": "command+shift+O"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "初期設定...",
+          "en": "Preferences...",
+          "shortcut": "command+;"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "終了",
+          "en": "Quit",
+          "shortcut": "command+Q"
+        }
+      ]
+    },
+    "edit": {
+      "resourceId": 130,
+      "title": {
+        "ja": "編集",
+        "en": "Edit"
+      },
+      "items": [
+        {
+          "ja": "取消不可",
+          "en": "Can't Undo",
+          "shortcut": "command+Z"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "カット",
+          "en": "Cut",
+          "shortcut": "command+X"
+        },
+        {
+          "ja": "コピー",
+          "en": "Copy",
+          "shortcut": "command+C"
+        },
+        {
+          "ja": "ペースト",
+          "en": "Paste",
+          "shortcut": "command+V"
+        },
+        {
+          "ja": "消去",
+          "en": "Clear"
+        },
+        {
+          "ja": "すべてを選択",
+          "en": "Select All",
+          "shortcut": "command+A"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "複製",
+          "en": "Duplicate",
+          "shortcut": "command+D"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "画像サイズ...",
+          "en": "Image Size..."
+        },
+        {
+          "ja": "文字入力...",
+          "en": "Input Text...",
+          "shortcut": "command+T"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "背景を追加",
+          "en": "Add Background (Layer)",
+          "shortcut": "command+shift+B"
+        },
+        {
+          "ja": "画像の統合",
+          "en": "Union Layers"
+        },
+        {
+          "ja": "前景の削除",
+          "en": "Delete Foreground"
+        },
+        {
+          "ja": "背景の削除",
+          "en": "Delete Background"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "前景の不透明度",
+          "en": "Foreground Opacity",
+          "submenu": "foregroundOpacity"
+        },
+        {
+          "ja": "背景を隠す",
+          "en": "Hide Background",
+          "shortcut": "command+shift+H"
+        }
+      ]
+    },
+    "effect": {
+      "resourceId": 131,
+      "title": {
+        "ja": "効果",
+        "en": "Effects"
+      },
+      "items": [
+        {
+          "ja": "効果の繰り返し",
+          "en": "Last Effect"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "塗りつぶし",
+          "en": "Fill",
+          "shortcut": "command+F"
+        },
+        {
+          "ja": "明るく",
+          "en": "Lighten",
+          "shortcut": "command+-"
+        },
+        {
+          "ja": "暗く",
+          "en": "Darken",
+          "shortcut": "command+="
+        },
+        {
+          "ja": "ぼかし",
+          "en": "Blur",
+          "shortcut": "command+B"
+        },
+        {
+          "ja": "点描...",
+          "en": "Pointillize..."
+        },
+        {
+          "ja": "風...",
+          "en": "Wind..."
+        },
+        {
+          "ja": "図形入力...",
+          "en": "Input Figure..."
+        },
+        {
+          "ja": "カラー",
+          "en": "Color Mode",
+          "submenu": "colorMode"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "回転...",
+          "en": "Rotate..."
+        },
+        {
+          "ja": "左右反転",
+          "en": "Flip Hirozontal"
+        },
+        {
+          "ja": "上下反転",
+          "en": "Flip Vertical"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "不透明",
+          "en": "Opaque"
+        },
+        {
+          "ja": "透明",
+          "en": "Transparent"
+        },
+        {
+          "ja": "ブレンド",
+          "en": "Blend"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "フロート範囲入れ替え",
+          "en": "Exchange Floating Area"
+        }
+      ]
+    },
+    "tool": {
+      "resourceId": 132,
+      "title": {
+        "ja": "ツール",
+        "en": "Tools"
+      },
+      "items": [
+        {
+          "ja": "鉛筆の不透明度",
+          "en": "Pen Opacity",
+          "submenu": "penOpacity"
+        },
+        {
+          "ja": "前景色（鉛筆の色）",
+          "en": "Pen Color",
+          "submenu": "penColor"
+        },
+        {
+          "ja": "鉛筆の形",
+          "en": "Pen Size",
+          "submenu": "penSize"
+        },
+        {
+          "ja": "消しゴムの形",
+          "en": "Eraser Size",
+          "submenu": "eraserSize"
+        },
+        {
+          "ja": "グリッド...",
+          "en": "Grid Options..."
+        },
+        {
+          "ja": "ルーラー",
+          "en": "Cross Hair"
+        },
+        {
+          "ja": "カラーパレット",
+          "en": "Highlight Color",
+          "submenu": "paletteMark"
+        },
+        {
+          "ja": "ブレンドパレット",
+          "en": "Blend Palette",
+          "submenu": "blendPalette"
+        },
+        {
+          "ja": "選択範囲",
+          "en": "Selection",
+          "submenu": "selection"
+        }
+      ]
+    },
+    "penOpacity": {
+      "resourceId": 133,
+      "title": {
+        "ja": "不透明度 (sub)",
+        "en": "Opacity"
+      },
+      "items": [
+        {
+          "ja": "100%（不透明）",
+          "en": "100% (Opaque)",
+          "checked": true,
+          "shortcut": "command+1"
+        },
+        {
+          "ja": "75%",
+          "en": "75%",
+          "shortcut": "command+2"
+        },
+        {
+          "ja": "50%",
+          "en": "50%",
+          "shortcut": "command+3"
+        },
+        {
+          "ja": "25%",
+          "en": "25%",
+          "shortcut": "command+4"
+        }
+      ]
+    },
+    "penColor": {
+      "resourceId": 135,
+      "title": {
+        "ja": "ペンの色 (sub)",
+        "en": "Pen Color"
+      },
+      "items": [
+        {
+          "ja": "明るく",
+          "en": "Lighten"
+        },
+        {
+          "ja": "暗く",
+          "en": "Darken"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "前選択色",
+          "en": "Recent Color"
+        },
+        {
+          "ja": "前選択色との中間色",
+          "en": "Blend with Recent Color"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "画面上から選択",
+          "en": "Select from Screen"
+        }
+      ]
+    },
+    "foregroundOpacityPopup": {
+      "resourceId": 136,
+      "title": {
+        "ja": "前景の不透明度",
+        "en": "Foreground Opacity"
+      },
+      "items": [
+        {
+          "ja": "100%（不透明）",
+          "en": "100% (Opaque)",
+          "checked": true
+        },
+        {
+          "ja": "75%",
+          "en": "75%"
+        },
+        {
+          "ja": "50%",
+          "en": "50%"
+        },
+        {
+          "ja": "25%",
+          "en": "25%"
+        },
+        {
+          "ja": "0%",
+          "en": "0%"
+        }
+      ]
+    },
+    "foregroundOpacity": {
+      "resourceId": 137,
+      "title": {
+        "ja": "前景の不透明度",
+        "en": "Foreground Opacity"
+      },
+      "items": [
+        {
+          "ja": "100%（不透明）",
+          "en": "100% (Opaque)",
+          "checked": true
+        },
+        {
+          "ja": "75%",
+          "en": "75%"
+        },
+        {
+          "ja": "50%",
+          "en": "50%"
+        },
+        {
+          "ja": "25%",
+          "en": "25%"
+        },
+        {
+          "ja": "0%",
+          "en": "0%"
+        }
+      ]
+    },
+    "colorMode": {
+      "resourceId": 138,
+      "title": {
+        "ja": "カラー (sub)",
+        "en": "Color Mode"
+      },
+      "items": [
+        {
+          "ja": "216色カラー",
+          "en": "216 Colors(Web Color)"
+        },
+        {
+          "ja": "Apple Icon Colors",
+          "en": "Apple Icon Colors"
+        },
+        {
+          "ja": "16色カラー",
+          "en": "16 Colors"
+        },
+        {
+          "ja": "16色グレー",
+          "en": "16 Grayshades"
+        },
+        {
+          "ja": "白黒",
+          "en": "Black and White"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "216色カラー（ディザ）",
+          "en": "216 Colors with Dither"
+        },
+        {
+          "ja": "Apple Icon Colors（ディザ）",
+          "en": "Apple Icon Colors with Dither"
+        },
+        {
+          "ja": "16色カラー（ディザ）",
+          "en": "16 Colors with Dither"
+        },
+        {
+          "ja": "16色グレー（ディザ）",
+          "en": "16 Grayshades with Dither"
+        },
+        {
+          "ja": "白黒（ディザ）",
+          "en": "Black and White with Dither"
+        }
+      ]
+    },
+    "palettes": {
+      "resourceId": 140,
+      "title": {
+        "ja": "表示 (sub)",
+        "en": "Palettes (sub)"
+      },
+      "items": [
+        {
+          "ja": "タイトル",
+          "en": "Support"
+        },
+        {
+          "ja": "ツールパレット",
+          "en": "Tools Palette"
+        },
+        {
+          "ja": "情報ウィンドウ",
+          "en": "Information"
+        },
+        {
+          "ja": "カラーパレット横",
+          "en": "Color Palette1"
+        },
+        {
+          "ja": "カラーパレット縦",
+          "en": "Color Palette2"
+        },
+        {
+          "ja": "ブレンドパレット",
+          "en": "Blend Palette"
+        },
+        {
+          "ja": "パターンパレット",
+          "en": "Pattern Palette"
+        },
+        {
+          "ja": "お気に入りパレット",
+          "en": "Favorite Palette"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "すべてのパレットを表示",
+          "en": "Show All Palettes"
+        }
+      ]
+    },
+    "zoomPopup": {
+      "resourceId": 141,
+      "title": {
+        "ja": "倍率",
+        "en": "Zoom"
+      },
+      "items": [
+        {
+          "ja": "100%",
+          "en": "100%"
+        },
+        {
+          "ja": "200%",
+          "en": "200%"
+        },
+        {
+          "ja": "400%",
+          "en": "400%"
+        },
+        {
+          "ja": "800%",
+          "en": "800%"
+        },
+        {
+          "ja": "1600%",
+          "en": "1600%"
+        }
+      ]
+    },
+    "opacityPopup": {
+      "resourceId": 142,
+      "title": {
+        "ja": "不透明度",
+        "en": "Opacity"
+      },
+      "items": [
+        {
+          "ja": "100%（不透明）",
+          "en": "100% (Opaque)",
+          "checked": true
+        },
+        {
+          "ja": "75%",
+          "en": "75%"
+        },
+        {
+          "ja": "50%",
+          "en": "50%"
+        },
+        {
+          "ja": "25%",
+          "en": "25%"
+        }
+      ]
+    },
+    "titlePopup": {
+      "resourceId": 143,
+      "title": {
+        "ja": "TitlePopup",
+        "en": "TitlePopup"
+      },
+      "items": []
+    },
+    "zoom": {
+      "resourceId": 144,
+      "title": {
+        "ja": "倍率",
+        "en": "Zoom"
+      },
+      "items": [
+        {
+          "ja": "100%",
+          "en": "100%"
+        },
+        {
+          "ja": "200%",
+          "en": "200%"
+        },
+        {
+          "ja": "400%",
+          "en": "400%"
+        },
+        {
+          "ja": "800%",
+          "en": "800%"
+        },
+        {
+          "ja": "1600%",
+          "en": "1600%"
+        }
+      ]
+    },
+    "units": {
+      "resourceId": 145,
+      "title": {
+        "ja": "単位",
+        "en": "Units"
+      },
+      "items": [
+        {
+          "ja": "pixels",
+          "en": "pixels"
+        },
+        {
+          "ja": "%",
+          "en": "%"
+        }
+      ]
+    },
+    "window": {
+      "resourceId": 149,
+      "title": {
+        "ja": "ウィンドウ",
+        "en": "Window"
+      },
+      "items": [
+        {
+          "ja": "倍率",
+          "en": "Zoom",
+          "submenu": "zoom"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "パレット",
+          "en": "Palettes",
+          "submenu": "palettes"
+        }
+      ]
+    },
+    "figureOpacity": {
+      "resourceId": 150,
+      "title": {
+        "ja": "縁取りの不透明度",
+        "en": "Opacity (Figure)"
+      },
+      "items": [
+        {
+          "ja": "100%（不透明）",
+          "en": "100% (Opaque)"
+        },
+        {
+          "ja": "75%",
+          "en": "75%"
+        },
+        {
+          "ja": "50%",
+          "en": "50%"
+        },
+        {
+          "ja": "25%",
+          "en": "25%"
+        }
+      ]
+    },
+    "paletteMark": {
+      "resourceId": 151,
+      "title": {
+        "ja": "カラーパレット-sub",
+        "en": "Color Palette Hilite (sub)"
+      },
+      "items": [
+        {
+          "ja": "印なし",
+          "en": "None"
+        },
+        {
+          "ja": "Apple Icon Colorsに印",
+          "en": "Hilite Apple Icon Colors"
+        },
+        {
+          "ja": "16 Colorsに印",
+          "en": "Hilite 16 Colors"
+        },
+        {
+          "ja": "使用中の色に印",
+          "en": "Hilite Used Colors"
+        }
+      ]
+    },
+    "selection": {
+      "resourceId": 152,
+      "title": {
+        "ja": "選択範囲",
+        "en": "Select"
+      },
+      "items": [
+        {
+          "ja": "自動選択",
+          "en": "Auto Select"
+        },
+        {
+          "ja": "選択の解除",
+          "en": "Select None"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "選択枠を隠す",
+          "en": "Hide Edges",
+          "shortcut": "command+H"
+        }
+      ]
+    },
+    "fileType": {
+      "resourceId": 153,
+      "title": {
+        "ja": "保存形式",
+        "en": "File Type"
+      },
+      "items": [
+        {
+          "ja": "PICTファイル",
+          "en": "PICT File",
+          "shortcut": "command+1"
+        },
+        {
+          "ja": "PNGファイル",
+          "en": "PNG File",
+          "shortcut": "command+2"
+        },
+        {
+          "ja": "アイコンつきフォルダ",
+          "en": "Macintosh Icon (Folder)",
+          "shortcut": "command+3"
+        },
+        {
+          "ja": "Windowsアイコン",
+          "en": "Windows Icon",
+          "shortcut": "command+4"
+        }
+      ]
+    },
+    "paletteMarkPopup": {
+      "resourceId": 155,
+      "title": {
+        "ja": "カラーパレット-popup",
+        "en": "Color Palette Hilite (pop)"
+      },
+      "items": [
+        {
+          "ja": "印なし",
+          "en": "None"
+        },
+        {
+          "ja": "Apple Icon Colorsに印",
+          "en": "Hilite Apple Icon Colors"
+        },
+        {
+          "ja": "16 Colorsに印",
+          "en": "Hilite 16 Colors"
+        },
+        {
+          "ja": "使用中の色に印",
+          "en": "Hilite Used Colors"
+        }
+      ]
+    },
+    "font": {
+      "resourceId": 158,
+      "title": {
+        "ja": "フォント",
+        "en": "Font"
+      },
+      "items": []
+    },
+    "zoomControl": {
+      "resourceId": 159,
+      "title": {
+        "ja": "倍率-control pop",
+        "en": "Zoom (popup)"
+      },
+      "items": [
+        {
+          "ja": "100%",
+          "en": "100%"
+        },
+        {
+          "ja": "200%",
+          "en": "200%"
+        },
+        {
+          "ja": "400%",
+          "en": "400%"
+        },
+        {
+          "ja": "800%",
+          "en": "800%"
+        },
+        {
+          "ja": "1600%",
+          "en": "1600%"
+        }
+      ]
+    },
+    "layerPopup": {
+      "resourceId": 160,
+      "title": {
+        "ja": "背景",
+        "en": "Layer (popup)"
+      },
+      "items": [
+        {
+          "ja": "背景を追加",
+          "en": "Add Background(Layer)"
+        },
+        {
+          "ja": "画像の統合",
+          "en": "Union Layers"
+        },
+        {
+          "ja": "前景の削除",
+          "en": "Delete Foreground"
+        },
+        {
+          "ja": "背景の削除",
+          "en": "Delete Background"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "前景の不透明度",
+          "en": "Foreground Opacity",
+          "submenu": "foregroundOpacityPopup"
+        },
+        {
+          "ja": "背景を隠す",
+          "en": "Hide Background"
+        }
+      ]
+    },
+    "figureType": {
+      "resourceId": 161,
+      "title": {
+        "ja": "図形の形",
+        "en": "Figure Type"
+      },
+      "items": [
+        {
+          "ja": "縁取り",
+          "en": "Edge"
+        },
+        {
+          "ja": "だ円（○）",
+          "en": "Circle / Ellipse"
+        },
+        {
+          "ja": "三角形（△）",
+          "en": "Triangle"
+        },
+        {
+          "ja": "逆三角形（▽）",
+          "en": "Triangle Vertical"
+        },
+        {
+          "ja": "ひし形（◇）",
+          "en": "Diamond"
+        },
+        {
+          "ja": "対角線（＼）",
+          "en": "Diagonal L-R"
+        },
+        {
+          "ja": "対角線（／）",
+          "en": "Diagonal R-L"
+        }
+      ]
+    },
+    "dotLibraryPopup": {
+      "resourceId": 162,
+      "title": {
+        "ja": "描画点ライブラリ-pop",
+        "en": "Dot Library (popup)"
+      },
+      "items": [
+        {
+          "separator": true
+        },
+        {
+          "ja": "新規作成...",
+          "en": "New Library..."
+        }
+      ]
+    },
+    "dotCommandPopup": {
+      "resourceId": 163,
+      "title": {
+        "ja": "描画点コマンド-pop",
+        "en": "Dot Command (popup)"
+      },
+      "items": []
+    },
+    "recordedCommandPopup": {
+      "resourceId": 164,
+      "title": {
+        "ja": "記録中コマンド-pop",
+        "en": "Recorded Command (popup)"
+      },
+      "items": [
+        {
+          "ja": "入力する",
+          "en": "Execute Command"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "描画点ライブラリに追加する",
+          "en": "Add to Dot Library"
+        }
+      ]
+    },
+    "inputCommandPopup": {
+      "resourceId": 165,
+      "title": {
+        "ja": "入力中コマンド-pop",
+        "en": "Recording Command (popup)"
+      },
+      "items": [
+        {
+          "ja": "消去する",
+          "en": "Clear Command"
+        },
+        {
+          "ja": "記録する",
+          "en": "Record Command"
+        }
+      ]
+    },
+    "pngTransparentColor": {
+      "resourceId": 166,
+      "title": {
+        "ja": "透過色",
+        "en": "Transparent Background"
+      },
+      "items": [
+        {
+          "ja": "なし",
+          "en": "None"
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "白",
+          "en": "White"
+        },
+        {
+          "ja": "黒",
+          "en": "Black"
+        },
+        {
+          "ja": "透明部分",
+          "en": "Transparent Color"
+        },
+        {
+          "ja": "右下の色",
+          "en": "Based on Last Pixel"
+        },
+        {
+          "ja": "前景色",
+          "en": "Pen Color"
+        },
+        {
+          "ja": "背景色",
+          "en": "Eraser Color"
+        }
+      ]
+    },
+    "startup": {
+      "resourceId": 167,
+      "title": {
+        "ja": "起動時の処理",
+        "en": "Startup"
+      },
+      "items": [
+        {
+          "ja": "なにもしない",
+          "en": "None"
+        },
+        {
+          "ja": "新規ペイントウィンドウを表示",
+          "en": "Create new paint window at startup"
+        },
+        {
+          "ja": "オープンダイアログを表示",
+          "en": "Show open dialog at startup"
+        }
+      ]
+    },
+    "paintBackground": {
+      "resourceId": 168,
+      "title": {
+        "ja": "ペイントウィンドウの背景",
+        "en": "Paint Window BG"
+      },
+      "items": [
+        {
+          "ja": "白",
+          "en": "White"
+        },
+        {
+          "ja": "透明",
+          "en": "Transparent"
+        },
+        {
+          "ja": "背景色",
+          "en": "Eraser Color"
+        }
+      ]
+    },
+    "blendPalette": {
+      "resourceId": 169,
+      "title": {
+        "ja": "ブレンドパレット-sub",
+        "en": "Blend File (sub)"
+      },
+      "items": [
+        {
+          "ja": "読み込み...",
+          "en": "Open..."
+        },
+        {
+          "ja": "保存...",
+          "en": "Save..."
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "ロック",
+          "en": "Lock"
+        }
+      ]
+    },
+    "blendPalettePopup": {
+      "resourceId": 170,
+      "title": {
+        "ja": "ブレンドパレット-pop",
+        "en": "Blend File (pop)"
+      },
+      "items": [
+        {
+          "ja": "読み込み...",
+          "en": "Open..."
+        },
+        {
+          "ja": "保存...",
+          "en": "Save..."
+        },
+        {
+          "separator": true
+        },
+        {
+          "ja": "ロック",
+          "en": "Lock"
+        }
+      ]
+    },
+    "dotLibraryName": {
+      "resourceId": 171,
+      "title": {
+        "ja": "描画点ライブラリ名-pop",
+        "en": "Dot Lib Name (pop)"
+      },
+      "items": [
+        {
+          "ja": "編集...",
+          "en": "Edit..."
+        }
+      ]
+    },
+    "pngCompression": {
+      "resourceId": 173,
+      "title": {
+        "ja": "PNG圧縮レベル",
+        "en": "PNG Compression Level"
+      },
+      "items": [
+        {
+          "ja": "0（圧縮しない）",
+          "en": "0 (no compression)"
+        },
+        {
+          "ja": "1",
+          "en": "1"
+        },
+        {
+          "ja": "2",
+          "en": "2"
+        },
+        {
+          "ja": "3",
+          "en": "3"
+        },
+        {
+          "ja": "4",
+          "en": "4"
+        },
+        {
+          "ja": "5",
+          "en": "5"
+        },
+        {
+          "ja": "6（デフォルト）",
+          "en": "6 (default)"
+        },
+        {
+          "ja": "7",
+          "en": "7"
+        },
+        {
+          "ja": "8",
+          "en": "8"
+        },
+        {
+          "ja": "9",
+          "en": "9"
+        }
+      ]
+    },
+    "gridType": {
+      "resourceId": 175,
+      "title": {
+        "ja": "グリッドの形",
+        "en": "Grid Type"
+      },
+      "items": [
+        {
+          "ja": "なし",
+          "en": "None"
+        },
+        {
+          "ja": "灰色",
+          "en": "Gray line"
+        },
+        {
+          "ja": "点",
+          "en": "Dotted line"
+        },
+        {
+          "ja": "実線",
+          "en": "Solid line"
+        }
+      ]
+    },
+    "iconGridType": {
+      "resourceId": 176,
+      "title": {
+        "ja": "グリッドの形アイコン用",
+        "en": "Grid Space (icon)"
+      },
+      "items": [
+        {
+          "ja": "なし",
+          "en": "None"
+        },
+        {
+          "ja": "32*32",
+          "en": "32*32"
+        },
+        {
+          "ja": "16*16",
+          "en": "16*16"
+        }
+      ]
+    },
+    "gridColor": {
+      "resourceId": 177,
+      "title": {
+        "ja": "グリッドの色",
+        "en": "Grid Color"
+      },
+      "items": [
+        {
+          "ja": "白",
+          "en": "White"
+        },
+        {
+          "ja": "黒",
+          "en": "Black"
+        },
+        {
+          "ja": "カスタム...",
+          "en": "Custom..."
+        }
+      ]
+    },
+    "iconGridColor": {
+      "resourceId": 178,
+      "title": {
+        "ja": "グリッドの色",
+        "en": "Grid Color (icon)"
+      },
+      "items": [
+        {
+          "ja": "白",
+          "en": "White"
+        },
+        {
+          "ja": "黒",
+          "en": "Black"
+        },
+        {
+          "ja": "カスタム...",
+          "en": "Custom..."
+        }
+      ]
+    },
+    "colorDepth": {
+      "resourceId": 179,
+      "title": {
+        "ja": "色深度",
+        "en": "Color Depth"
+      },
+      "items": [
+        {
+          "ja": "8ビット",
+          "en": "8 bits"
+        },
+        {
+          "ja": "24ビット",
+          "en": "24 bits"
+        }
+      ]
+    }
+  },
+  "dynamicItems": {
+    "undo": {
+      "ja": ["取り消し不可", "描画取り消し", "選択取り消し", "移動取り消し", "効果取り消し", "選択解除取り消し", "複製取り消し", "カット取り消し", "ペースト取り消し", "削除取り消し", "交換取り消し", "リサイズ取り消し", "回転取り消し", "色数変換取り消し", "色置き換え取り消し", "反転取り消し", "文字入力取り消し", "マスク変更取り消し", "描画取り消し", "背景追加取り消し", "前景追加取り消し", "画像統合取り消し", "前景削除取り消し", "背景削除取り消し", "不透明度変更取り消し", "追加取り消し", "削除取り消し", "情報変更取り消し", "ペースト取り消し", "名前変更取り消し", "アイコン削除取り消し", "アイコン追加取り消し"],
+      "en": ["Can't Undo", "Undo Paint", "Undo Marquee", "Undo Move", "Undo Effect", "Undo Deselect", "Undo Duplicate", "Undo Cut", "Undo Paste", "Undo Clear", "Undo Exchange", "Undo Resize", "Undo Rotate", "Undo Change Color", "Undo Replace Color", "Undo Flip", "Undo Input Text", "Undo Change Mask", "Undo Paint", "Undo Add Background", "Undo Add Foreground", "Undo Union Layers", "Undo Delete Foreground", "Undo Delete Background", "Undo Change Foreground Opacity", "Undo Add Icon(s)", "Undo Delete Icon(s)", "Undo Change Icon Info", "Undo Paste Icon", "Undo Change Icon Name", "Undo Delete Icon", "Undo Add Icon"]
+    },
+    "redo": {
+      "ja": ["", "再描画", "再選択", "再移動", "効果再実行", "選択解除再実行", "複製再実行", "カット再実行", "ペースト再実行", "削除再実行", "交換再実行", "リサイズ再実行", "回転再実行", "色数変換再実行", "色置き換え再実行", "反転再実行", "文字入力再実行", "マスク変更再実行", "描画再実行", "背景追加再実行", "前景追加再実行", "画像統合再実行", "前景削除再実行", "背景削除再実行", "不透明度変更再実行", "追加再実行", "削除再実行", "情報変更再実行", "ペースト再実行", "名前変更再実行", "アイコン削除再実行", "アイコン追加再実行"],
+      "en": ["", "Redo Paint", "Redo Marquee", "Redo Move", "Redo Effect", "Redo Deselect", "Redo Duplicate", "Redo Cut", "Redo Paste", "Redo Clear", "Redo Exchange", "Redo Resize", "Redo Rotate", "Redo Change Color", "Redo Replace Color", "Redo Flip", "Redo Input Text", "Redo Change Mask", "Redo Paint", "Redo Add Background", "Redo Add Foreground", "Redo Union Layers", "Redo Delete Foreground", "Redo Delete Background", "Redo Change Foreground Opacity", "Redo Add Icon(s)", "Redo Delete Icon(s)", "Redo Change Icon Info", "Redo Paste Icon", "Redo Change Icon Name", "Redo Delete Icon", "Redo Add Icon"]
+    },
+    "new": {
+      "ja": ["新規", "新規..."],
+      "en": ["New", "New..."]
+    },
+    "selectionEdges": {
+      "ja": ["選択枠を隠す", "選択枠を表示"],
+      "en": ["Hide Edges", "Show Edges"]
+    },
+    "layers": {
+      "ja": ["背景を隠す", "背景を表示", "前景を追加", "背景を追加", "前景／背景切り替え"],
+      "en": ["Hide Background", "Show Background", "Add Foreground", "Add Background", "Foreground / Background"]
+    }
+  }
+}

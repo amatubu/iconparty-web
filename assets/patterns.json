@@ -1,0 +1,21 @@
+{
+  "format": "8x8。1 行 1 バイトを上から 16 進 2 桁ずつ。左端が最上位ビット、1 が前景色",
+  "fill": {
+    "columns": 6,
+    "patterns": ["ffffffffffffffff", "aa55aa55aa55aa55", "dd77dd77dd77dd77", "ffddff77ffddff77", "ffdffffffffdffff", "ffdfffffffffffff", "ffaaffaaffaaffaa", "7feffddffef7bffb", "eeddbb77eeddbb77", "ffaaffaaffaaffaa", "7fbfdffffdfbf7ff", "77bbddff77eeddff", "0000000000000000", "aa55aa55aa55aa55", "8822882288228822", "0022008800220088", "0020000000020000", "0020000000000000", "0055005500550055", "8010022001084004", "1122448811224488", "00dd007700bd00ed", "8040200002040800", "8844220088112200"]
+  },
+  "fillHyperCard": {
+    "columns": 10,
+    "patterns": ["0000000000000000", "8000000008000000", "8800220088002200", "8888222288882222", "88aa22aa88aa22aa", "ccaa33aaccaa33aa", "eeaabbaaeeaabbaa", "eebbbbeeeebbbbee", "ffbbffeeffbbffee", "ffbbffffffbbffff", "8010022001084004", "ffffffffffffffff", "8822882288228822", "1122448811224488", "c4800c6843023026", "b130031bd8c00c8d", "aa00aa00aa00aa00", "8822552288225522", "8855225588552255", "77dd77dd77dd77dd", "8000000000000000", "aa55aa55aa55aa55", "038448300c020101", "8244394482010101", "8814224188412214", "8080413e080814e3", "22048c7422179810", "be808808eb088880", "25c8328964244c92", "a29c41be2ac914eb", "40a00000040a0000", "8040200002040800", "aa00800088008000", "ff80808080808080", "081c22c180010204", "ff808080ff080808", "f87422478f172271", "bf00bfbfb0b0b0b0", "ff7fbe5da2418000", "faf5faf5a050a050"]
+  },
+  "grid": {
+    "zoom400": ["0000000000000000", "aa008800aa008800", "8800000088000000", "ff888888ff888888"],
+    "zoom800": ["0000000000000000", "8800000080000000", "8000000000000000", "ff80808080808080"]
+  },
+  "iconGrid": {
+    "zoom100and200": ["aa00aa00aa00aa00"],
+    "zoom400": ["8800000088000000", "ffffffffffffffff", "aa00aa00aa00aa00", "ffffffffffffffff"],
+    "zoom800": ["8000000000000000", "aa00aa00aa00aa00", "8800000088000000", "ffffffffffffffff"]
+  },
+  "marquee": "55aa55aa55aa55aa"
+}
