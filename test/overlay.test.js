@@ -180,3 +180,32 @@ test('選んだ絵の大きさを変えると、中心を保って浮き、選�
   editor.undo();
   assert.deepEqual(pixelsOf(editor), before);
 });
+
+test('新しいレイヤーに貼ると、コピーした位置のまま今のレイヤーの上に入り、1 回でレイヤーごと取り消せる', () => {
+  const editor = new Editor();
+  editor.load(bitmapOf(4, [RED, BLACK, RED, RED]));
+  editor.selectShape = 'color';
+  editor.begin({ x: 1, y: 0 }, { tool: 'select' }).end();
+  editor.copySelection();
+  const visible = { left: 0, top: 0, width: 4, height: 1 };
+  const [background] = editor.layers;
+  // 隠れたレイヤーを選んでいても貼れる
+  editor.updateLayer(background.id, { visible: false });
+  editor.paste(visible, null, { newLayer: true });
+  assert.deepEqual(editor.layers.map(({ name }) => name), ['背景', 'レイヤー1']);
+  assert.deepEqual(pixelsOf(editor), [NONE, BLACK, NONE, NONE]);
+  editor.nudge(1, 0);
+  assert.deepEqual(pixelsOf(editor), [NONE, NONE, BLACK, NONE]);
+  assert.deepEqual([...editor.layers[0].bitmap.pixels], [RED, BLACK, RED, RED]);
+  editor.undo();
+  editor.undo();
+  assert.equal(editor.layers.length, 1);
+  assert.equal(editor.selection.left, 1);
+});
+
+test('浮いた絵を選んだまま新しいレイヤーに貼ると、浮いた絵は元のレイヤーに残る', () => {
+  const editor = pasted();
+  editor.paste({ left: 2, top: 0, width: 2, height: 1 }, bitmapOf(1, [BLACK]), { newLayer: true });
+  assert.deepEqual([...editor.layers[0].bitmap.pixels], [BLACK, WHITE, RED, RED]);
+  assert.deepEqual(pixelsOf(editor), [NONE, NONE, BLACK, NONE]);
+});

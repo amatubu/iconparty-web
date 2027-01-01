@@ -22,8 +22,11 @@ import { PngError, decodePng, encodePng, isPng } from './png/index.js';
 import { Preview } from './preview.js';
 import { ReduceDialog } from './reduce-dialog.js';
 import { REDUCTIONS } from './reduce.js';
+import { BUILT_IN_SHAPES, MAX_SHAPES, decodeShapes, encodeShapes, readShapes, sameShape } from './repeat.js';
 import { RotateDialog } from './rotate-dialog.js';
 import { loadSettings, saveSettings } from './settings.js';
+import { ShapeDialog } from './shape-dialog.js';
+import { ShapePicker } from './shape-picker.js';
 import { ShrinkDialog } from './shrink-dialog.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
 import { browserStorage } from './storage.js';
@@ -62,6 +65,8 @@ function selectTool(tool) {
   if (toolInputs.includes(document.activeElement)) toolInputs.find((input) => input.checked).focus();
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
+  $('#line-options').hidden = !pen;
+  if (!pen) setDotMode(false);
   $('#pattern-options').hidden = tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
@@ -123,6 +128,27 @@ $('.pen-sizes').addEventListener('keydown', (event) => {
   resizePen(...step);
   penSizeCells.find(({ input }) => input.checked).input.focus();
 });
+
+// 線の形
+const shapePicker = new ShapePicker($('.line-shapes'), settings.shapes);
+shapePicker.addEventListener('change', () => { editor.repeatShape = shapePicker.shape; });
+
+function setShapes(shapes) {
+  remember({ shapes });
+  shapePicker.update(shapes);
+}
+
+// キーで打つ
+function setDotMode(on) {
+  $('#dot-mode').checked = on;
+  if (on === (editor.dotPoint !== null)) return;
+  const { x, y } = view.centerInImage;
+  editor.dotPoint = on ? { x: Math.floor(x), y: Math.floor(y) } : null;
+  // スペースやリターンが、チェックやボタンを押すキーにならないようにする
+  if (on) document.activeElement.blur();
+}
+
+$('#dot-mode').addEventListener('change', (event) => setDotMode(event.target.checked));
 
 // 不透明度。画素には 1〜255 で入れ、画面には % で見せる
 const opacityInputs = [...document.querySelectorAll('input[name="opacity"]')];
@@ -703,9 +729,10 @@ async function readClipboard() {
 /**
  * 今の画像より大きい絵は、大きさを尋ねてから貼る。
  * @param {Bitmap} original 貼る絵。ここでコピーした絵と同じなら、コピーした位置に貼る
+ * @param {{newLayer?: boolean}} options newLayer なら、新しいレイヤーに貼る
  */
-async function pastePicture(original) {
-  if (view.busy || isDialogOpen() || !canEdit()) return;
+async function pastePicture(original, { newLayer = false } = {}) {
+  if (view.busy || isDialogOpen() || (!newLayer && !canEdit())) return;
   const { bitmap, copied } = editor;
   const isLarger = original.width > bitmap.width || original.height > bitmap.height;
   const size = isLarger ? await shrinkDialog.askToPaste(original, bitmap, resizerOf(original)) : original;
@@ -715,19 +742,22 @@ async function pastePicture(original) {
   selectTool('select');
   // 貼った絵をすぐに動かせるようにする
   setCombineMode('new');
-  editor.paste(view.visibleRect, isOurs ? null : picture);
+  editor.paste(view.visibleRect, isOurs ? null : picture, { newLayer });
   const { width, height } = picture;
+  const place = newLayer ? `新しいレイヤー「${editor.activeLayer.name}」に、` : '';
   if (editor.hidesFloating) showMessage(OVERFLOWING);
-  else showMessage(isOurs ? '' : `${width}×${height} の絵を貼り付けました。${shrunkNote(original, picture)}`);
+  else showMessage(isOurs && !newLayer ? '' : `${place}${width}×${height} の絵を貼り付けました。${shrunkNote(original, picture)}`);
 }
 
-/** 貼り付けのボタン */
-async function paste() {
+/** 貼り付けのボタン。options は pastePicture と同じ */
+async function paste(options) {
   if (view.busy) return;
   const { picture, problem } = await readClipboard();
-  if (picture) await pastePicture(picture);
+  if (picture) await pastePicture(picture, options);
   if (problem) showMessage(picture ? problem : `${problem}${problem === CANNOT_READ ? 'Ctrl / ⌘ + V のキーなら貼り付けられます。' : ''}`);
 }
+
+const pasteToNewLayer = () => paste({ newLayer: true });
 
 /** 文字を貼れる欄にいるとき、画面が開いているときは、そちらに任せる。 */
 const pastesElsewhere = ({ target }) =>
@@ -813,7 +843,7 @@ function eraseAll() {
   showMessage(`${editor.selection ? '選んだ所' : all}を消しました。「取り消し」で戻せます。`);
 }
 
-for (const [id, action] of [['resize-selected', resizeSelected], ['exchange', exchange], ['erase-all', eraseAll]]) {
+for (const [id, action] of [['edit-paste-to-layer', pasteToNewLayer], ['resize-selected', resizeSelected], ['exchange', exchange], ['erase-all', eraseAll]]) {
   $(`#${id}`).addEventListener('click', () => {
     $('#edit-menu').open = false;
     document.activeElement.blur();
@@ -867,7 +897,8 @@ $('#fill').addEventListener('click', fill);
 $('#outline').addEventListener('click', outline);
 $('#cut').addEventListener('click', cut);
 $('#copy').addEventListener('click', copy);
-$('#paste').addEventListener('click', paste);
+$('#paste').addEventListener('click', () => paste());
+$('#paste-to-layer').addEventListener('click', pasteToNewLayer);
 $('#delete').addEventListener('click', deleteSelection);
 
 // 効果。選んだ所か、選んでいなければ今のレイヤーの全体にかける。image で始まるものは全部のレイヤーにかける
@@ -1043,6 +1074,54 @@ for (const button of document.querySelectorAll('[data-effect]')) {
     EFFECTS[button.dataset.effect]();
   });
 }
+
+// くり返す形を作る、書き出す、読み込む
+async function exportShapes() {
+  let note;
+  await write(async () => {
+    const name = 'くり返す形.json';
+    const bytes = encodeShapes(settings.shapes);
+    if (!canOverwrite) {
+      download(bytes, name, 'shapes');
+      note = `${name} をダウンロードしました。`;
+      return;
+    }
+    const handle = await pickHandleToSave(name, 'shapes');
+    if (!handle) return;
+    await writeFile(handle, bytes);
+    note = `${handle.name} に書き出しました。`;
+  });
+  return note;
+}
+
+async function importShapes() {
+  const file = await pickFile();
+  if (!file) return '';
+  const loaded = decodeShapes(new Uint8Array(await file.arrayBuffer()));
+  if (!loaded) return `${file.name} は、くり返す形のファイルではありません。`;
+  const before = settings.shapes.length;
+  const fresh = loaded.filter((shape) => !isBuiltIn(shape));
+  setShapes(readShapes([...settings.shapes, ...fresh]));
+  const added = settings.shapes.length - before;
+  if (added === 0 && before < MAX_SHAPES) return '新しい形はありませんでした。';
+  return `${added} 個の形を加えました。${settings.shapes.length === MAX_SHAPES ? `自分の形は ${MAX_SHAPES} 個までです。` : ''}`;
+}
+
+const isBuiltIn = (shape) => BUILT_IN_SHAPES.some((each) => sameShape(each.shape, shape));
+const shapeDialog = new ShapeDialog($('#shape-dialog'), {
+  getShapes: () => settings.shapes,
+  getSelected: () => shapePicker.shape,
+  isKnown: (shape) => isBuiltIn(shape) || settings.shapes.some((each) => sameShape(each, shape)),
+  add: (shape) => {
+    setShapes([...settings.shapes, shape]);
+    shapePicker.pick(shape);
+  },
+  removeSelected: () =>
+    setShapes(settings.shapes.filter((shape) => !sameShape(shape, shapePicker.shape))),
+  exportAll: exportShapes,
+  importFile: importShapes,
+});
+$('#edit-shapes').addEventListener('click', () => { if (!view.busy) shapeDialog.open(); });
 
 // 倍率
 function updateZoom() {
@@ -1307,6 +1386,34 @@ function handleSelectionKey(event) {
   }
 }
 
+/** キーで打つときに点を動かす向き。元アプリと同じテンキーも使える */
+const DOT_MOVES = {
+  ...ARROWS,
+  Numpad1: [-1, 1], Numpad2: [0, 1], Numpad3: [1, 1], Numpad4: [-1, 0],
+  Numpad6: [1, 0], Numpad7: [-1, -1], Numpad8: [0, -1], Numpad9: [1, -1],
+};
+
+/** キーで打つ間だけ、矢印、スペース、リターン、Esc を先に受け取る。ほかのキーはいつもどおり働く。 */
+function handleDotKey(event) {
+  if (!editor.dotPoint || isDialogOpen() || isTyping(event)) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  // メニューを開いている間と、キーボードだけで色やツールを選んでいる間は譲る
+  if ($('.menu[open]') || event.target.closest(pointerUsedLast ? 'select' : 'select, input, button, summary, #palette *')) return;
+  const move = DOT_MOVES[event.code];
+  const isDot = event.key === ' ' || event.code === 'Numpad5';
+  const isRepeat = event.key === 'Enter';
+  if (!move && !isDot && !isRepeat && event.key !== 'Escape') return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (view.busy) return;
+  if (move) editor.moveDot(...move);
+  else if (event.key === 'Escape') setDotMode(false);
+  else if (isDot && !event.repeat) editor.strokeDot();
+  else if (isRepeat && editor.repeatShape) editor.repeatDot();
+  else if (isRepeat) showMessage('左の「線の形」でくり返す形を選ぶと、リターンで続けて描けます。');
+}
+
+document.addEventListener('keydown', handleDotKey, { capture: true });
 document.addEventListener('keydown', handleSelectionKey, { capture: true });
 
 document.addEventListener('keydown', (event) => {
@@ -1314,7 +1421,7 @@ document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) {
     const command = { z: event.shiftKey ? redo : undo, y: redo, o: event.shiftKey ? newFromClipboard : open, s: event.shiftKey && canOverwrite ? saveAs : save }[key]
-      ?? (event.shiftKey ? { i: invertSelection } : { a: selectAll, c: copy, x: cut })[key];
+      ?? (event.shiftKey ? { i: invertSelection, v: pasteToNewLayer } : { a: selectAll, c: copy, x: cut })[key];
     // 貼り付けのキーは、ブラウザが出す paste で受け取る。押し続けても 1 回だけ貼る
     if (key === 'v' && event.repeat) event.preventDefault();
     if (!command) return;

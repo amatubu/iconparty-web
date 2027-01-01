@@ -3,6 +3,7 @@ import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
 import { MARK_KINDS } from './palette/marks.js';
 import { DOT_AMOUNTS, DOT_BACKGROUNDS } from './pointillize.js';
 import { REDUCTIONS } from './reduce.js';
+import { readShapes } from './repeat.js';
 import { isValidSide } from './resize.js';
 import { GENERIC_FONTS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TEXT_WEIGHTS } from './text.js';
 import { WIND_DIRECTIONS, WIND_POWERS } from './wind.js';
@@ -117,6 +118,8 @@ export function loadSettings(storage) {
       kind: figureKind(saved?.figure?.kind, 'edge'),
       dots: figureDots(saved?.figure?.dots, 1),
     },
+    // 自分で作ったくり返す形
+    shapes: readShapes(saved?.shapes),
     reduce: {
       kind: reduceKind(saved?.reduce?.kind, 'web216'),
       dither: flag(saved?.reduce?.dither, false),
