@@ -22,10 +22,10 @@ export class FloatingWindow extends EventTarget {
    * @param {HTMLElement} element 小窓
    * @param {HTMLElement} bar 動かすときにつかむ帯
    * @param {{position: {x: number, y: number} | null, defaultPlace: () => {left: number, top: number},
-   *   watched: HTMLElement[]}} options
-   *   watched は、大きさが変わると小窓を置き直す要素
+   *   watched: HTMLElement[], fit?: () => void}} options
+   *   watched は、大きさが変わると小窓を置き直す要素。fit は、そのとき置き直す前に呼ぶ関数で、小窓の大きさを画面に合わせる
    */
-  constructor(element, bar, { position, defaultPlace, watched }) {
+  constructor(element, bar, { position, defaultPlace, watched, fit = () => {} }) {
     super();
     this.#element = element;
     this.#defaultPlace = defaultPlace;
@@ -39,9 +39,13 @@ export class FloatingWindow extends EventTarget {
     bar.addEventListener('click', (event) => {
       if (this.#moved && event.detail > 0) event.stopPropagation();
     }, { capture: true });
-    const observer = new ResizeObserver(() => this.place());
+    const refit = () => {
+      fit();
+      this.place();
+    };
+    const observer = new ResizeObserver(refit);
     for (const each of [element, ...watched]) observer.observe(each);
-    window.addEventListener('resize', () => this.place());
+    window.addEventListener('resize', refit);
   }
 
   /** 小窓の左上が動ける範囲 */

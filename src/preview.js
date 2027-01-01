@@ -5,7 +5,7 @@ const BACKGROUNDS = { checker: '市松模様', white: '白', gray: 'グレー', 
 
 /**
  * 絵を実寸か、その数倍で見せる、動かせる小窓。元アプリのプレビューウィンドウにあたる。
- * 絵が小窓より大きいときは、編集画面の中央に見えている所に合わせてスクロールする。
+ * 絵の全体が画面に収まらないときは小窓を小さくし、編集画面の中央に見えている所に合わせてスクロールする。
  *
  * 初めは編集画面の右上に置く。位置の表し方は FloatingWindow と同じ。
  * 位置、倍率、背景が変わると change イベントを出す。
@@ -55,6 +55,7 @@ export class Preview extends EventTarget {
     this.#window = new FloatingWindow(element, element.querySelector('.preview-bar'), {
       position,
       watched: [area],
+      fit: () => this.#limitSize(),
       defaultPlace: () => {
         const margin = 8;
         const { right, top } = area.getBoundingClientRect();
@@ -89,6 +90,16 @@ export class Preview extends EventTarget {
     const { width, height } = this.#editor.image;
     this.#canvas.style.width = `${width * this.zoom}px`;
     this.#canvas.style.height = `${height * this.zoom}px`;
+    this.#limitSize();
+  }
+
+  /** 絵の全体を出すと画面からはみ出すかどうかを調べ、はみ出すなら小窓を小さくする。スクロールの位置は失われるので、あとで #follow を呼ぶ。 */
+  #limitSize() {
+    const element = this.#element;
+    element.classList.remove('too-large');
+    const { offsetWidth, offsetHeight } = element;
+    const { clientWidth, clientHeight } = document.documentElement;
+    element.classList.toggle('too-large', offsetWidth > clientWidth || offsetHeight > clientHeight);
   }
 
   #requestRender() {
