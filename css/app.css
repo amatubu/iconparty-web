@@ -199,14 +199,14 @@ kbd {
 }
 
 .palette-panel {
-  --gap: 14px;
+  --gap: 8px;
   grid-area: palette;
   position: static;
   display: flex;
   gap: 8px var(--gap);
   max-height: 50vh;
   overflow-y: auto;
-  padding: 8px 12px;
+  padding: 8px;
   border-top: 1px solid var(--line);
 }
 
@@ -233,11 +233,7 @@ kbd {
 }
 
 .palette-panel .ip-palette-button {
-  padding-block: 1px;
-}
-
-.palette-panel :is(.ip-palette-basic, .ip-palette-favorites) {
-  --ip-cell: 13px;
+  padding: 1px 6px;
 }
 
 .palette-tabs {
@@ -310,6 +306,7 @@ kbd {
   }
 
   .palette-panel {
+    --gap: 14px;
     padding: 10px 16px;
   }
 
@@ -327,6 +324,7 @@ kbd {
 
   .palette-panel .ip-palette-button {
     min-height: 40px;
+    padding-inline: 12px;
   }
 
   .palette-panel .ip-palette-swatch {
@@ -363,7 +361,7 @@ kbd {
  * 全部の色は横に並ばないが、高さも惜しいとき (横に持ったタブレット、狭いウィンドウ):
  * お気に入りと RGB とグレーを同じ場所で切り替える
  */
-@media (pointer: fine) and (min-width: 1040px) and (max-width: 1263px),
+@media (pointer: fine) and (min-width: 1040px) and (max-width: 1275px),
   (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
   .palette-panel {
     --tab-height: 22px;
