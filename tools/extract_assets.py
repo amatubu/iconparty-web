@@ -419,7 +419,12 @@ def export_images(common, localized):
             sheet.crop(3, 3 + i * 25, 29, 22).save(img / "tools" / lang / f"{tool}.png")
     if localized["ja"]["PICT", 139] != localized["en"]["PICT", 139]:
         raise ValueError("タイトル画像が日英で異なる")
-    decode_pict(localized["ja"]["PICT", 139]).save(img / "title.png")
+    title = decode_pict(localized["ja"]["PICT", 139])
+    title.save(img / "title.png")
+    logo = title.crop(5, 2, 25, 26)  # 上の丸い「ip」だけ。丸の外の地色は透明にする
+    ground = title.px[0][0]
+    logo.px = [[(0, 0, 0, 0) if p == ground else p for p in row] for row in logo.px]
+    logo.save(img / "title-ip.png")
     for rid, name in {143: "fast", 144: "slow"}.items():
         decode_pict(localized["en"]["PICT", rid]).save(img / f"dot-speed-{name}.png")
 

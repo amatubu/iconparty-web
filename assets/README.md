@@ -5,7 +5,7 @@
 
     python3 tools/extract_assets.py <元の iconparty リポジトリの場所>
 
-元の IconParty は Copyright (c) 1997-2013 Naoki IIMURA (2 条項 BSD 型ライセンス)。
+元の IconParty は Copyright (c) 1997-2013 Naoki IIMURA (2 条項 BSD 型ライセンス)。条文は [LICENSE](../LICENSE)。
 
 ## 一覧
 
@@ -20,6 +20,7 @@
 | `images/opacity-*.png`、`layer-*.png` | 情報ウィンドウの絵 | `PICT` 134-137、145-147 |
 | `images/blend-*.png` | ブレンドパレットの絵 | `PICT` 152-154、`cicn` 1000-1002 |
 | `images/dot-mode-palette.png`、`popup-disabled.png` | 描画点パレットの絵 | `PICT` 148、133 |
+| `images/title-ip.png` | `title.png` の上の「ip」だけを切り抜き、丸の外を透明にしたもの | `PICT` 139 |
 | `images/title.png`、`palette-mark.png`、`dot-speed-*.png` | タイトル、色につける印、速度の目印 (英語版) | `PICT` 139、131、143、144 |
 
 `*.rsrc.r` のうち `Localized.rsrc.r` は Xcode プロジェクトから使われていない古い版なので、

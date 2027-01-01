@@ -58,9 +58,14 @@ label {
   border-bottom: 1px solid var(--line);
 }
 
+/* 元アプリの絵 (25×26) を 2 倍で表示する。上下の余白に重ねて、ツールバーが高くなるのを抑える */
 .toolbar h1 {
-  margin: 0;
-  font-size: 16px;
+  margin: -5px 0;
+  line-height: 0;
+}
+
+.toolbar h1 img {
+  image-rendering: pixelated;
 }
 
 .group {
