@@ -898,7 +898,6 @@ const KEYS = {
   a: blur,
   r: repeatEffect,
   s: autoSelect,
-  t: openTextDialog,
   h: EFFECTS.flipHorizontal,
   v: EFFECTS.flipVertical,
   l: () => palette.lighten(),
@@ -1007,11 +1006,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.altKey) return;
-  const action = KEYS[key];
-  if (!action) return;
-  // 画面を開くキーでは、その文字が画面の欄に入らないようにする
-  event.preventDefault();
-  action();
+  KEYS[key]?.();
 });
 
 window.addEventListener('beforeunload', (event) => {
