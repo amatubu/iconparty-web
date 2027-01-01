@@ -27,6 +27,7 @@ export class CanvasView extends EventTarget {
   #canvas;
   #grid;
   #penFrame;
+  #dotFrame;
   #selectionFrame;
   #lassoFrame;
   /** 枠の線を作ったときの選択範囲 */
@@ -55,10 +56,12 @@ export class CanvasView extends EventTarget {
     this.#canvas = viewport.querySelector('canvas');
     this.#grid = viewport.querySelector('.grid');
     this.#penFrame = viewport.querySelector('.pen-frame');
+    this.#dotFrame = viewport.querySelector('.dot-frame');
     this.#selectionFrame = viewport.querySelector('.selection-frame');
     this.#lassoFrame = viewport.querySelector('.lasso-frame');
 
     editor.addEventListener('change', () => this.#requestRender());
+    editor.addEventListener('dotmove', () => this.#showDot());
     editor.addEventListener('load', () => this.#showNewImage());
     editor.addEventListener('resize', () => this.#showResizedImage());
     viewport.addEventListener('pointerdown', (event) => this.#pointerDown(event));
@@ -171,12 +174,30 @@ export class CanvasView extends EventTarget {
    * ツールや太さを変えたときは外から呼ぶ。
    */
   updatePenFrame() {
+    this.#updateDotFrame();
     const hover = this.#hover;
     const tool = this.#action ? this.#action.tool : hover?.altKey ? 'eyedropper' : this.#editor.tool;
     const pen = this.#editor.penSizes[tool];
     this.#penFrame.hidden = !hover || !pen;
     if (this.#penFrame.hidden) return;
     this.#placeFrame(this.#penFrame, { ...penRect(this.#toImage(hover), pen), ...pen });
+  }
+
+  /** キーで打つ点を、塗られる大きさの点滅する枠で示す。 */
+  #updateDotFrame() {
+    const { dotPoint, tool, penSizes } = this.#editor;
+    const pen = penSizes[tool];
+    this.#dotFrame.hidden = !dotPoint || !pen;
+    if (!this.#dotFrame.hidden) this.#placeFrame(this.#dotFrame, { ...penRect(dotPoint, pen), ...pen });
+  }
+
+  /** 動いた点を示し、見えない所に出たら、見えるまでスクロールする。 */
+  #showDot() {
+    this.#updateDotFrame();
+    if (this.#dotFrame.hidden) return;
+    this.#dotFrame.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // 動かしたすぐあとに、点滅で消えている間にならないようにする
+    for (const animation of this.#dotFrame.getAnimations()) animation.currentTime = 0;
   }
 
   /** 選択範囲と、なげなわでなぞっている線を示す。 */

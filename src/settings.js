@@ -1,5 +1,6 @@
 import { FIGURE_KINDS, MAX_FIGURE_DOTS } from './figure.js';
 import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
+import { readShapes } from './repeat.js';
 import { isValidSide } from './resize.js';
 
 const STORAGE_KEY = 'iconparty.settings';
@@ -83,6 +84,8 @@ export function loadSettings(storage) {
       kind: figureKind(saved?.figure?.kind, 'edge'),
       dots: figureDots(saved?.figure?.dots, 1),
     },
+    // 自分で作ったくり返す形
+    shapes: readShapes(saved?.shapes),
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),

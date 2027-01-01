@@ -8,6 +8,7 @@ import { History } from './history.js';
 import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
 import { SOLID, isForeAt } from './patterns.js';
+import { repeatLine, turnShape } from './repeat.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, cropToSelection, expandSelection, invertSelection, isSelected, sameArea,
@@ -62,6 +63,7 @@ function axisLock(start) {
  * - change: 画像、選択範囲、または取り消しの状態が変わった
  * - load: 別の画像に替わった (続けて change も出る)
  * - resize: サイズの変更か、その取り消しとやり直しで、画像の大きさが変わった (続けて change も出る)
+ * - dotmove: キーで打つ点が動いたか、出たか、消えた
  * - blocked: 選んでいるレイヤーが隠れているので、描くなどの操作をしなかった
  * - colorpick: スポイトが色を拾った。detail は {color, alpha, previous}。previous は拾い始める前の色
  */
@@ -81,6 +83,12 @@ export class Editor extends EventTarget {
    * {step, bitmap, area}。area は浮いていない選択範囲
    */
   #painted = null;
+  /** キーで打つ点。打つ間だけある */
+  #dotPoint = null;
+  /** キーで打った段階と、その前後の点の位置。取り消しで点も戻す @type {WeakMap<object, {before: object, after: object}>} */
+  #dotSteps = new WeakMap();
+  /** 次にキーで形をくり返す向き。最後に動いた方向で決まる */
+  #heading = { x: 2, y: 1 };
   /** 重ねた画像。変わったあとは、次に使うときに作り直す */
   #image = null;
   #composite = new Composite();
@@ -106,6 +114,8 @@ export class Editor extends EventTarget {
     /** バケツと塗りつぶしの模様 @type {import('./patterns.js').Pattern} */
     this.pattern = SOLID;
     this.replaceMode = false;
+    /** 鉛筆と消しゴムでくり返す形。ふつうの線なら null @type {import('./repeat.js').RepeatShape | null} */
+    this.repeatShape = null;
     /** 選択範囲があるとき、その中だけに描く (元アプリの selectionMasking)。false なら、描くと選択をやめる */
     this.masksToSelection = true;
     /** 選択ツールの選び方。'rect' (四角)、'ellipse' (楕円)、'lasso' (なげなわ)、'color' (同じ色) */
@@ -204,6 +214,7 @@ export class Editor extends EventTarget {
     const step = this.#history.undo();
     if (step) this.selection = step.selection.before;
     this.#lastPoint = null;
+    this.#restoreDotPoint(step, 'before');
     this.#notifyResize();
     this.#changed();
   }
@@ -212,6 +223,7 @@ export class Editor extends EventTarget {
     const step = this.#history.redo();
     if (step) this.selection = step.selection.after;
     this.#lastPoint = null;
+    this.#restoreDotPoint(step, 'after');
     this.#notifyResize();
     this.#changed();
   }
@@ -629,6 +641,66 @@ export class Editor extends EventTarget {
     this.#nudgeStep = this.#history.lastStep;
   }
 
+  /** キーで打つ点の位置。打たないときは null。画像が小さくなっても中に収める。 */
+  get dotPoint() {
+    return this.#dotPoint && this.#clampToImage(this.#dotPoint);
+  }
+
+  set dotPoint(point) {
+    this.#dotPoint = point && this.#clampToImage(point);
+    this.dispatchEvent(new Event('dotmove'));
+  }
+
+  #clampToImage({ x, y }) {
+    return { x: clamp(x, 0, this.bitmap.width - 1), y: clamp(y, 0, this.bitmap.height - 1) };
+  }
+
+  #restoreDotPoint(step, side) {
+    const points = step && this.#dotSteps.get(step);
+    if (this.#dotPoint && points) this.dotPoint = points[side];
+  }
+
+  /** キーで打つ点を、ペンの大きさずつ動かす (元アプリと同じ)。画像の外に出るときは動かさない。 */
+  moveDot(dx, dy) {
+    const pen = this.penSizes[this.tool];
+    const { x, y } = this.dotPoint;
+    const point = { x: x + dx * pen.width, y: y + dy * pen.height };
+    if (this.bitmap.contains(point.x, point.y)) this.dotPoint = point;
+    this.#turnHeading(dx, dy);
+  }
+
+  /** 縦か横だけに動いたら、もう片方の向きは前のまま残す。上、右と動いたあとは、右上に進む緩い斜めになる。 */
+  #turnHeading(dx, dy) {
+    const { x, y } = this.#heading;
+    const wide = dx !== 0 && dy !== 0 ? Math.abs(x) > Math.abs(y) : dx !== 0;
+    this.#heading = {
+      x: (Math.sign(dx) || Math.sign(x)) * (wide ? 2 : 1),
+      y: (Math.sign(dy) || Math.sign(y)) * (wide ? 1 : 2),
+    };
+  }
+
+  /** キーで打つ点の所に、1 回だけ描く。 */
+  strokeDot() {
+    if (!this.#canEdit()) return;
+    const { dotPoint } = this;
+    this.#beginStroke(dotPoint, this.tool, false).end();
+    this.#rememberDotStep(dotPoint);
+  }
+
+  /** キーで打つ点の所から形を 1 回描き、続きの始まる所へ点を動かす (元アプリのコマンドの再生)。 */
+  repeatDot() {
+    if (!this.repeatShape || !this.#canEdit()) return;
+    const { dotPoint } = this;
+    this.#beginRepeat(dotPoint, this.tool, false, this.#heading).end();
+    this.#rememberDotStep(dotPoint);
+  }
+
+  #rememberDotStep(before) {
+    // 何も変わらないときの lastStep は前の段階なので、上書きしない
+    const { lastStep } = this.#history;
+    if (lastStep && !this.#dotSteps.has(lastStep)) this.#dotSteps.set(lastStep, { before, after: this.dotPoint });
+  }
+
   /**
    * 押してから離すまでの操作を始める。
    * 返す操作は move(point) と end() で進め、cancel() で始める前に戻す。
@@ -670,7 +742,9 @@ export class Editor extends EventTarget {
         return this.#beginFill(point, replace);
       default:
         if (!this.#canEdit()) return NO_ACTION;
-        return this.#beginStroke(point, tool, constrain);
+        return this.repeatShape
+          ? this.#beginRepeat(point, tool, constrain)
+          : this.#beginStroke(point, tool, constrain);
     }
   }
 
@@ -957,9 +1031,9 @@ export class Editor extends EventTarget {
   }
 
   /** bitmap に線を引くときの、drawLine に渡す塗り方 */
-  #strokeFill(bitmap, start, tool) {
+  #strokeFill(bitmap, erases) {
     const { pixels } = bitmap;
-    if (tool === 'eraser' || this.#startsErasing(start)) {
+    if (erases) {
       const back = this.#erasedPixel;
       return (from, to) => pixels.fill(back, from, to);
     }
@@ -973,7 +1047,7 @@ export class Editor extends EventTarget {
   #beginStroke(start, tool, constrain) {
     const transaction = this.#transaction();
     const target = this.#paintTarget();
-    const fill = this.#strokeFill(target.bitmap, start, tool);
+    const fill = this.#strokeFill(target.bitmap, tool === 'eraser' || this.#startsErasing(start));
     const painted = new Uint8Array(target.bitmap.pixels.length);
     const fillRow = (from, to) => {
       fill(from, to);
@@ -1006,6 +1080,60 @@ export class Editor extends EventTarget {
         this.#lastPoint = current;
         target.finish();
         this.#commitPainted(transaction, target, (i) => painted[i] === 1);
+        if (this.#dotPoint) this.dotPoint = current;
+      },
+      cancel: transaction.rollback,
+    };
+  }
+
+  /**
+   * 形をくり返して描く。動かすたびに初めの絵から描き直すので、離すまで向きと長さを変えられる。
+   * 線の端から続けて描けるように、同じ色の点から始めても消しゴムにはしない。
+   * @param {{x: number, y: number} | null} heading 動かさないときの形の向き。null なら登録した向き
+   */
+  #beginRepeat(start, tool, constrain, heading = null) {
+    const transaction = this.#transaction();
+    const target = this.#paintTarget();
+    const { bitmap } = target;
+    const original = bitmap.pixels.slice();
+    const fill = this.#strokeFill(bitmap, tool === 'eraser');
+    const painted = new Uint8Array(original.length);
+    const fillRow = (from, to) => {
+      fill(from, to);
+      painted.fill(1, from, to);
+    };
+    const pen = { ...this.penSizes[tool] };
+    const shape = heading ? turnShape(this.repeatShape, heading) : this.repeatShape;
+    let current = start;
+    let line;
+    const draw = (from, to) => {
+      bitmap.pixels.set(original);
+      painted.fill(0);
+      line = repeatLine(shape, from, to, pen);
+      for (const { x, y } of line.points) {
+        const point = { x: x - target.left, y: y - target.top };
+        drawLine(bitmap, point, point, pen, fillRow);
+      }
+      target.show();
+      this.#changed();
+    };
+    draw(start, start);
+
+    return {
+      move: (point) => {
+        if (point.x === current.x && point.y === current.y) return;
+        current = point;
+        draw(start, point);
+      },
+      end: () => {
+        // Shift を押して動かさずに離したら、前の線の続きから押した点まで描く
+        const unmoved = current.x === start.x && current.y === start.y;
+        if (constrain && unmoved && this.#lastPoint) draw(this.#lastPoint, start);
+        this.#lastPoint = line.next;
+        this.#turnHeading(line.step.x, line.step.y);
+        target.finish();
+        this.#commitPainted(transaction, target, (i) => painted[i] === 1);
+        if (this.#dotPoint) this.dotPoint = line.next;
       },
       cancel: transaction.rollback,
     };
