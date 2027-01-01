@@ -26,22 +26,8 @@ const editor = new Editor();
 editor.colors = { fore: settings.fore, back: settings.back };
 editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
 const palette = new ColorPalette($('#palette'), editor.colors);
-
-function showPreview() {
-  $('.preview').hidden = !settings.preview;
-  document.body.classList.toggle('with-preview', settings.preview);
-}
-
-$('#show-preview').checked = settings.preview;
-$('#show-preview').addEventListener('change', (event) => {
-  remember({ preview: event.target.checked });
-  showPreview();
-});
-showPreview();
-
-// 画面に収まる倍率を決めるので、パレットとプレビューを置いたあとに作る
+// 画面に収まる倍率を決めるので、パレットを置いたあとに作る
 const view = new CanvasView($('#viewport'), editor, { zoom: settings.zoom });
-new Preview($('.preview-box'), editor, view);
 
 // ツール
 const toolInputs = [...document.querySelectorAll('input[name="tool"]')];
@@ -255,6 +241,19 @@ function updateGrid() {
 $('#grid-dots').addEventListener('change', updateGrid);
 $('#grid-guide').addEventListener('change', updateGrid);
 
+// 実寸のプレビュー
+const preview = new Preview($('.preview'), $('#viewport'), editor, view, settings.previewPosition);
+preview.addEventListener('move', () => remember({ previewPosition: preview.position }));
+
+function showPreview(shown) {
+  remember({ preview: shown });
+  $('.preview').hidden = !shown;
+  $('#show-preview').checked = shown;
+}
+
+$('#show-preview').addEventListener('change', (event) => showPreview(event.target.checked));
+$('#hide-preview').addEventListener('click', () => showPreview(false));
+
 // 開いたメニューは、外を押すか Esc で閉じる
 document.addEventListener('pointerdown', (event) => {
   const menu = $('.menu[open]');
@@ -320,3 +319,4 @@ selectTool(editor.tool);
 updateHistoryButtons();
 updateZoom();
 showGrid();
+showPreview(settings.preview);

@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="src/main.js"></script>
   </head>
-  <body class="with-preview">
+  <body>
     <header class="toolbar">
       <h1>IconParty</h1>
       <div class="group">
@@ -87,11 +87,15 @@
         <button type="button" data-palette="basic" aria-pressed="false">RGBとグレー</button>
       </div>
       <div id="palette"></div>
-      <section class="preview">
-        <h2>実寸</h2>
-        <div class="preview-box"><canvas aria-label="実寸のプレビュー"></canvas></div>
-      </section>
     </aside>
+
+    <section class="preview" aria-label="実寸のプレビュー" hidden>
+      <div class="preview-bar">
+        <h2>実寸</h2>
+        <button type="button" id="hide-preview" title="隠す (「表示」メニューで戻せます)" aria-label="プレビューを隠す">×</button>
+      </div>
+      <div class="preview-box"><canvas></canvas></div>
+    </section>
 
     <footer id="message" role="status"></footer>
   </body>
