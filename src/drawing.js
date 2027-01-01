@@ -1,4 +1,4 @@
-import { packColor } from './bitmap.js';
+import { Bitmap, packColor } from './bitmap.js';
 
 const TRANSPARENT = packColor(null);
 
@@ -93,11 +93,19 @@ export function floodFill(bitmap, x, y, pixel, mask = null) {
   }
 }
 
-/** 画像全体で、(x, y) と同じ色をすべて置き換える。 */
-export function replaceColor(bitmap, x, y, pixel) {
+/**
+ * (x, y) と同じ色の所に印を付ける。画像は変えない。
+ * @param {{apart?: boolean, mask?: Uint8Array | null}} options
+ *   apart なら離れた所も含め、そうでなければ上下左右につながった所だけにする。mask は floodFill と同じ
+ * @returns {Uint8Array} 1 画素ごとに、同じ色の所なら 1、ほかは 0
+ */
+export function markSameColor(bitmap, x, y, { apart = false, mask = null } = {}) {
+  const { width, height, pixels } = bitmap;
   const target = bitmap.get(x, y);
-  const { pixels } = bitmap;
-  for (let i = 0; i < pixels.length; i++) {
-    if (pixels[i] === target) pixels[i] = pixel;
-  }
+  if (apart) return Uint8Array.from(pixels, (pixel) => (pixel === target ? 1 : 0));
+  const filled = new Bitmap(width, height);
+  filled.pixels.set(pixels);
+  const marker = (target ^ 1) >>> 0;
+  floodFill(filled, x, y, marker, mask);
+  return Uint8Array.from(pixels, (pixel, i) => (pixel === target && filled.pixels[i] === marker ? 1 : 0));
 }

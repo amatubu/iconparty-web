@@ -270,12 +270,17 @@ fieldset {
   outline-offset: -4px;
 }
 
+/* 中の幅が 124px まで狭くなっても、文字が折り返さないようにする */
+.sidebar input[type="checkbox"] {
+  margin: 0;
+}
+
 .opacity-buttons {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
 }
 
-.sidebar .opacity-buttons label {
+.opacity-buttons label {
   position: relative;
   justify-content: center;
   margin-left: -1px;
@@ -284,16 +289,16 @@ fieldset {
   cursor: pointer;
 }
 
-.sidebar .opacity-buttons label:first-child {
+.opacity-buttons label:first-child {
   margin-left: 0;
   border-radius: 5px 0 0 5px;
 }
 
-.sidebar .opacity-buttons label:last-child {
+.opacity-buttons label:last-child {
   border-radius: 0 5px 5px 0;
 }
 
-.sidebar .opacity-buttons label:has(:checked) {
+.opacity-buttons label:has(:checked) {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
@@ -303,6 +308,71 @@ fieldset {
   z-index: 1;
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* 塗りの模様。見出しの右に種類の切り替えを置き、縦の場所をとらないようにする */
+#pattern-options {
+  position: relative;
+}
+
+.sidebar #pattern-set {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  right: 0;
+  max-width: 88px;
+  min-height: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 11px;
+}
+
+.patterns {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 6), 1fr);
+  gap: 1px;
+  border: 1px solid #8a9099;
+  background: #8a9099;
+}
+
+.sidebar .patterns label {
+  position: relative;
+  min-height: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: repeating-conic-gradient(#c3c8cf 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  cursor: pointer;
+}
+
+.patterns canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+}
+
+/* どの色の模様の上でも見えるように、白い線を内側に重ねる */
+.sidebar .patterns label:has(:checked) {
+  z-index: 1;
+  overflow: visible;
+  outline: 2px solid var(--accent);
+}
+
+.sidebar .patterns label:has(:checked) canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: 0 0;
+}
+
+.sidebar .patterns label:has(:checked)::after {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px #fff;
+  content: "";
+}
+
+.patterns label:has(:focus-visible) {
+  outline-width: 3px;
 }
 
 /* スクロールバーが常に出る設定の Mac では、中の幅が 124px まで狭くなる */
@@ -413,7 +483,7 @@ kbd {
   font-size: 12px;
 }
 
-:is(.tools, .pen-sizes, .opacity-buttons) input {
+:is(.tools, .pen-sizes, .opacity-buttons, .patterns, .figure-kinds) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -1026,6 +1096,62 @@ dialog input[type="number"] {
   display: grid;
 }
 
+/* 図形を描く画面 */
+.figure-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.figure-kinds label {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0 4px;
+  border: 1px solid #8a9099;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.figure-kinds svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+.figure-kinds label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.figure-kinds label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.figure-opacity {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.figure-opacity > span {
+  grid-column: 1 / -1;
+}
+
+.figure-opacity .opacity-buttons label {
+  min-height: 36px;
+}
+
+.figure-opacity:has(:disabled) {
+  opacity: 0.5;
+}
+
 .size-result {
   font-weight: 600;
 }
@@ -1103,7 +1229,7 @@ dialog input[type="number"] {
 
 /* マウスで操作する端末では、選択ツールのボタンがスクロールなしで収まるように、少し低くする */
 @media (pointer: fine) {
-  :is(#select-options, #selection-options) :is(button, label, select),
+  :is(#select-options, #selection-options, #opacity-options, #bucket-options, #mask-options) :is(button, label, select),
   .menu-items button {
     min-height: 30px;
   }
@@ -1113,6 +1239,10 @@ dialog input[type="number"] {
 @media (pointer: coarse) {
   .pen-sizes {
     --cell: 33px;
+  }
+
+  .patterns.many {
+    --columns: 5;
   }
 
   .positions {

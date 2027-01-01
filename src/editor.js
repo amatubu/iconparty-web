@@ -2,10 +2,12 @@ import {
   Bitmap, alphaOf, blendPixels, copyRect, packColor, pasteRect, shiftPixel,
   unpackColor,
 } from './bitmap.js';
-import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
+import { drawLine, markSameColor, stamp } from './drawing.js';
+import { figureMarks } from './figure.js';
 import { History } from './history.js';
 import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
+import { SOLID, isForeAt } from './patterns.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
@@ -96,6 +98,8 @@ export class Editor extends EventTarget {
     this.alpha = 255;
     /** 下の色と混ぜて塗る (元アプリの「鉛筆の不透明度」の動き)。false なら、半透明の色で置き換える */
     this.blends = false;
+    /** バケツと塗りつぶしの模様 @type {import('./patterns.js').Pattern} */
+    this.pattern = SOLID;
     this.replaceMode = false;
     /** 選択範囲があるとき、その中だけに描く (元アプリの selectionMasking)。false なら、描くと選択をやめる */
     this.masksToSelection = true;
@@ -368,15 +372,36 @@ export class Editor extends EventTarget {
   }
 
   /**
-   * 選んだ所を、不透明度の設定に合わせて描画色で塗る。選んでいなければ画像の全体を塗る (元アプリの「塗りつぶし」)。
+   * 選んだ所を、不透明度と模様の設定に合わせて塗る。選んでいなければ画像の全体を塗る (元アプリの「塗りつぶし」)。
    * 浮いた絵は浮いたまま塗る。
    * @returns {boolean} 塗ったかどうか
    */
   fill() {
     if (!this.#canEdit()) return false;
     const transaction = this.#transaction();
+    const target = this.#paintTarget(true);
+    const { mask, show, finish } = target;
+    this.#paintPattern(target, (i) => mask === null || mask[i] === 1);
+    show();
+    finish();
+    transaction.commit();
+    return true;
+  }
+
+  /**
+   * 選んだ所を囲む矩形いっぱいに、不透明度の設定に合わせて描画色で図形の線を描く。選んでいなければ画像の全体に描く。
+   * 線は選んだ所の外にはみ出さず、浮いた絵は浮いたまま描く (元アプリの「図形入力」)。
+   * @param {string} kind 図形の種類 (figure.js の FIGURE_KINDS)
+   * @param {{dots?: number}} options dots は線の太さ
+   * @returns {boolean} 描いたかどうか
+   */
+  drawFigure(kind, { dots = 1 } = {}) {
+    if (!this.#canEdit()) return false;
+    const transaction = this.#transaction();
     const { bitmap, mask, show, finish } = this.#paintTarget(true);
-    this.#paintWhere(bitmap, (i) => mask === null || mask[i] === 1);
+    const { width, height } = bitmap;
+    const marks = figureMarks(kind, { width, height, dots, mask });
+    this.#paintWhere(bitmap, (i) => marks[i] === 1);
     show();
     finish();
     transaction.commit();
@@ -849,16 +874,26 @@ export class Editor extends EventTarget {
     return { bitmap, left, top, mask, accepts, show, finish };
   }
 
-  /** 鉛筆とバケツで、画素 under の上に塗ったあとの画素 */
-  #paintOver(under) {
-    const pixel = packColor(this.colors.fore, this.alpha);
-    return this.blends && this.colors.fore ? blendPixels(pixel, under) : pixel;
+  /** 不透明度の設定に合わせて、画素 under の上に色を塗ったあとの画素 */
+  #paintOver(under, color = this.colors.fore) {
+    const pixel = packColor(color, this.alpha);
+    return this.blends && color ? blendPixels(pixel, under) : pixel;
   }
 
   /** bitmap の画素のうち、test(番号) が真になる所を塗る。 */
   #paintWhere({ pixels }, test) {
     for (let i = 0; i < pixels.length; i++) {
       if (test(i)) pixels[i] = this.#paintOver(pixels[i]);
+    }
+  }
+
+  /** #paintTarget で決めた描く先のうち、test(番号) が真になる所を、前景色と背景色の模様で塗る。 */
+  #paintPattern({ bitmap: { pixels, width }, left, top }, test) {
+    const { fore, back } = this.colors;
+    for (let i = 0; i < pixels.length; i++) {
+      if (!test(i)) continue;
+      const isFore = isForeAt(this.pattern, left + (i % width), top + Math.floor(i / width));
+      pixels[i] = this.#paintOver(pixels[i], isFore ? fore : back);
     }
   }
 
@@ -932,10 +967,9 @@ export class Editor extends EventTarget {
     const [targetX, targetY] = [x - target.left, y - target.top];
     // 浮いた絵は画像の外にも続くので、押した点が画像の中にあることも確かめる
     if (this.bitmap.contains(x, y) && target.accepts({ x, y })) {
-      // 塗る所は全部同じ色なので、混ぜた結果も 1 色になる
-      const pixel = this.#paintOver(target.bitmap.get(targetX, targetY));
-      if (replace) replaceColor(target.bitmap, targetX, targetY, pixel);
-      else floodFill(target.bitmap, targetX, targetY, pixel, target.mask);
+      const { bitmap, mask } = target;
+      const marks = markSameColor(bitmap, targetX, targetY, { apart: replace, mask });
+      this.#paintPattern(target, (i) => marks[i] === 1);
       target.show();
       this.#changed();
     }
