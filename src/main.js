@@ -48,7 +48,7 @@ editor.masksToSelection = settings.masksToSelection;
 editor.alpha = settings.alpha;
 editor.blends = settings.blends;
 editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
-const palette = new ColorPalette($('#palette'), editor.colors);
+const palette = new ColorPalette($('#palette'), { ...editor.colors, foreOptions: $('#opacity-options') });
 // 画面に収まる倍率を決めるので、パレットを置いたあとに作る
 const view = new CanvasView($('#viewport'), editor, { zoom: settings.zoom });
 
@@ -62,15 +62,11 @@ function selectTool(tool) {
   if (toolInputs.includes(document.activeElement)) toolInputs.find((input) => input.checked).focus();
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
-  // 選択ツールでは「塗る」と「ふちどる」に効く
-  $('#opacity-options').hidden = !['pencil', 'bucket', 'select'].includes(tool);
   $('#pattern-options').hidden = tool !== 'bucket';
   $('#bucket-options').hidden = tool !== 'bucket';
   $('#mask-options').hidden = !pen && tool !== 'bucket';
   $('#select-options').hidden = tool !== 'select';
   $('#selection-options').hidden = tool !== 'select';
-  // 選択ツールでは、Option はコピーのキーになる
-  $('#eyedropper-hint').hidden = tool === 'select';
   if (pen) showPenSize(pen);
   view.updatePenFrame();
 }
@@ -139,7 +135,6 @@ function opacityPercent() {
 
 function showOpacity() {
   const percent = opacityPercent();
-  $('#opacity-value').textContent = `${percent}%`;
   for (const input of opacityInputs) input.checked = Number(input.value) === percent;
   palette.setOpacity(percent);
 }
@@ -1273,7 +1268,7 @@ const CONTROL_KEYS = ['Tab', 'Enter', ' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp',
 // マウスなどで押したボタンにはフォーカスが残り、ショートカットを使うとブラウザが枠を出すので、先に外す
 document.addEventListener('keydown', (event) => {
   if (!pointerUsedLast || CONTROL_KEYS.includes(event.key) || isTyping(event)) return;
-  const control = event.target.closest?.(':is(.toolbar, .sidebar) :is(button, input, summary)');
+  const control = event.target.closest?.(':is(.toolbar, .sidebar, #opacity-options) :is(button, input, summary)');
   control?.blur();
 }, { capture: true });
 

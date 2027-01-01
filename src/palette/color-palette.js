@@ -24,6 +24,7 @@ function paint(el, color) {
 
 // カラーパレット、ブレンドパレット、お気に入りをまとめた部品。
 //   const palette = new ColorPalette(要素, { fore, back });
+//   foreOptions に要素を渡すと、前景色とブレンドパレットの間に置く
 //   palette.addEventListener('colorchange', (e) => e.detail); // { target, color }
 //   palette.setColor('fore', { r, g, b });                    // イベントは出ない
 export class ColorPalette extends EventTarget {
@@ -41,13 +42,13 @@ export class ColorPalette extends EventTarget {
   #marks = null;
   #opacity = 100;
 
-  constructor(root, { fore, back, storage = browserStorage() } = {}) {
+  constructor(root, { fore, back, foreOptions = '', storage = browserStorage() } = {}) {
     super();
     this.#state = new ColorState({ fore, back });
     this.#favorites = new Favorites(storage);
     root.classList.add('ip-palette');
     root.append(
-      this.#buildBlend(),
+      this.#buildBlend(foreOptions),
       this.#buildWebColors(),
       this.#buildBasicColors(),
       this.#buildFavorites(),
@@ -196,7 +197,7 @@ export class ColorPalette extends EventTarget {
     this.#grids.push({ cells, colors });
   }
 
-  #buildBlend() {
+  #buildBlend(foreOptions) {
     const section = this.#section('ブレンドパレット', 'blend');
     const current = element('div', 'ip-palette-current');
     for (const target of ['fore', 'back']) {
@@ -226,7 +227,7 @@ export class ColorPalette extends EventTarget {
 
     const grid = element('div', 'ip-palette-grid');
     this.#blendCells = this.#grid(grid, 10, 5, (i) => this.#blendColors()[i]);
-    section.append(current, grid, actions);
+    section.append(current, foreOptions, grid, actions);
     return section;
   }
 
