@@ -3,6 +3,7 @@ import {
 } from './bitmap.js';
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
+import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
   selectColor, selectEllipse, selectLasso, selectRect, shrinkSelection,
@@ -46,6 +47,7 @@ function axisLock(start) {
  * イベント:
  * - change: 画像、選択範囲、または取り消しの状態が変わった
  * - load: 別の画像に替わった (続けて change も出る)
+ * - resize: サイズの変更か、その取り消しとやり直しで、画像の大きさが変わった (続けて change も出る)
  * - colorpick: スポイトが色を拾った。detail は {color, alpha, previous}。previous は拾い始める前の色
  */
 export class Editor extends EventTarget {
@@ -122,6 +124,7 @@ export class Editor extends EventTarget {
     const step = this.#history.undo();
     if (step) this.selection = step.selection.before;
     this.#lastPoint = null;
+    this.#syncBitmap();
     this.#changed();
   }
 
@@ -129,7 +132,32 @@ export class Editor extends EventTarget {
     const step = this.#history.redo();
     if (step) this.selection = step.selection.after;
     this.#lastPoint = null;
+    this.#syncBitmap();
     this.#changed();
+  }
+
+  /**
+   * 画像の大きさを変える。元アプリと同じく、浮いている絵はその場所に固定し、選択をやめる。
+   * @param {{width: number, height: number, scale?: boolean, horizontal?: number, vertical?: number,
+   *   fill?: import('./bitmap.js').Color}} options
+   *   scale なら絵ごと拡大縮小し、そうでなければ余白を足すか切り取る。ほかは resizeCanvas と同じ
+   */
+  resize({ scale = false, ...options }) {
+    const { width, height } = this.bitmap;
+    if (options.width === width && options.height === height) return;
+    const resized = (scale ? scaleImage : resizeCanvas)(this.bitmap, options);
+    this.#history.replaceBitmap(resized, { before: this.selection, after: null });
+    this.selection = null;
+    this.#lastPoint = null;
+    this.#syncBitmap();
+    this.#changed();
+  }
+
+  /** 履歴の画像が別の大きさのものに替わっていたら、それに合わせる。 */
+  #syncBitmap() {
+    if (this.bitmap === this.#history.bitmap) return;
+    this.bitmap = this.#history.bitmap;
+    this.dispatchEvent(new Event('resize'));
   }
 
   selectAll() {

@@ -15,6 +15,7 @@ const DEFAULTS = {
   zoom: null,
   pencil: { width: 1, height: 1 },
   eraser: { width: 2, height: 2 },
+  newImage: { width: 96, height: 64, fill: 'white' },
   fore: { r: 0, g: 0, b: 0 },
   back: { r: 255, g: 255, b: 255 },
 };
@@ -37,6 +38,7 @@ test('保存した設定を読み戻す', () => {
     masksToSelection: false,
     alpha: 94,
     blends: true,
+    newImage: { width: 32, height: 48, fill: 'transparent' },
     zoom: 16,
     pencil: { width: 3, height: 1 },
     eraser: { width: 4, height: 4 },

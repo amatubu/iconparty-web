@@ -1,4 +1,5 @@
 import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
+import { isValidSide } from './resize.js';
 
 const STORAGE_KEY = 'iconparty.settings';
 
@@ -25,6 +26,9 @@ const pen = (value, fallback) => ({
 /** 不透明度 (1〜255) */
 const alpha = (value, fallback) =>
   Number.isInteger(value) && value >= 1 && value <= 255 ? value : fallback;
+
+const imageSide = (value, fallback) => (isValidSide(value) ? value : fallback);
+const imageFill = oneOf(['white', 'transparent', 'back']);
 
 const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
 
@@ -67,6 +71,11 @@ export function loadSettings(storage) {
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),
+    newImage: {
+      width: imageSide(saved?.newImage?.width, 96),
+      height: imageSide(saved?.newImage?.height, 64),
+      fill: imageFill(saved?.newImage?.fill, 'white'),
+    },
     fore: color(saved?.fore, BLACK),
     back: color(saved?.back, WHITE),
   };
