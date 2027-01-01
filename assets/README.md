@@ -34,8 +34,8 @@
 | --- | --- | --- |
 | `redrawn/ip.png` | 画面左上の「ip」。50×52 ドットで、そのままの大きさで表示する | `images/title-ip.png` (25×26) |
 
-`favicon.ico` と `apple-touch-icon.png` (どちらもリポジトリのいちばん上) は、`redrawn/ip.png` から
-`tools/make_icons.py` で作る。「ip」の絵を直したら作り直す。
+リポジトリのいちばん上の `favicon.ico` は、`redrawn/ip.png` から `tools/make_favicon.py` で作る。
+「ip」の絵を直したら作り直す。
 
 ## 使うときの注意
 

@@ -68,6 +68,21 @@ label {
   image-rendering: pixelated;
 }
 
+/* 上のバーの右端の、余った幅に出す。ボタンを折り返させないように幅を 0 から広げ、入りきらなければ隠す */
+.version {
+  container-type: inline-size;
+  flex: 1 1 0;
+  margin: 0 0 0 -20px;
+  color: #555;
+  text-align: right;
+}
+
+@container (max-width: 70px) {
+  .version span {
+    display: none;
+  }
+}
+
 .group {
   display: flex;
   align-items: center;
@@ -446,19 +461,11 @@ kbd {
   display: none;
 }
 
-.status-bar {
+#message {
   grid-area: message;
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
   min-height: 29px;
   padding: 4px 12px;
   border-top: 1px solid var(--line);
-}
-
-.version {
-  flex: none;
-  color: #555;
 }
 
 #viewport {

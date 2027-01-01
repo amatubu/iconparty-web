@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""assets/redrawn/ip.png から、favicon.ico と apple-touch-icon.png を作る (Pillow が必要)。
+"""assets/redrawn/ip.png から、favicon.ico を作る (Pillow が必要)。
 
-    python3 tools/make_icons.py
+    python3 tools/make_favicon.py
 
-中間色を作らないように、縮めるときは 1 ドットごとに赤、白、透明のどれかに決め、広げるときは整数倍にする。
+中間色を作らないように、1 ドットごとに赤、白、透明のどれかに決めて縮める。
 """
 from collections import Counter
 from pathlib import Path
@@ -36,19 +36,10 @@ def shrink(source, size):
     return icon
 
 
-def touch_icon(source, size=180, scale=3):
-    """ホーム画面用。透明な所は黒く表示されるので、白い背景に置く。"""
-    large = source.resize((source.width * scale, source.height * scale), Image.Resampling.NEAREST)
-    icon = Image.new('RGB', (size, size), WHITE[:3])
-    icon.paste(large, ((size - large.width) // 2, (size - large.height) // 2), large)
-    return icon
-
-
 def main():
     source = Image.open(ROOT / 'assets/redrawn/ip.png').convert('RGBA')
     icons = [shrink(source, size) for size in (48, 32, 16)]
     icons[0].save(ROOT / 'favicon.ico', sizes=[icon.size for icon in icons], append_images=icons[1:])
-    touch_icon(source).save(ROOT / 'apple-touch-icon.png', optimize=True)
 
 
 if __name__ == '__main__':
