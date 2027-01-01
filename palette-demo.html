@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>パレットの確認 - IconParty</title>
+  <link rel="stylesheet" href="css/palette.css">
+  <style>
+    body { margin: 16px; background: #f4f4f4; font-family: system-ui, sans-serif; }
+    h1 { font-size: 16px; }
+    output { display: block; margin-top: 16px; font: 13px/1.6 ui-monospace, monospace; white-space: pre; }
+  </style>
+</head>
+<body>
+  <h1>パレットの確認</h1>
+  <p>クリックやタップで色を選びます。「背景色」を押すと、選ぶ対象が背景色に変わります。Option/Alt+クリックか右クリックでも背景色を選べます。</p>
+  <div id="palette"></div>
+  <output id="log">まだ色を選んでいません</output>
+  <script type="module">
+    import { ColorPalette } from './src/palette/color-palette.js';
+
+    const palette = new ColorPalette(document.getElementById('palette'));
+    const log = document.getElementById('log');
+    palette.addEventListener('colorchange', ({ detail }) => {
+      log.textContent = `colorchange ${JSON.stringify(detail)}`;
+    });
+    window.palette = palette; // コンソールから setColor を試すため
+  </script>
+</body>
+</html>

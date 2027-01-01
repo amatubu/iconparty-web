@@ -1,0 +1,43 @@
+import { BLACK, WHITE, blendTiles, normalizeColor, sameColor } from './colors.js';
+
+// 前景色、背景色、1つ前の前景色と、ブレンドパレットの中身を持つ。画面には依存しない。
+export class ColorState {
+  #previous;
+
+  constructor({ fore = BLACK, back = WHITE } = {}) {
+    this.fore = normalizeColor(fore);
+    this.back = normalizeColor(back);
+    this.#previous = this.fore;
+    this.locked = false;
+    this.blend = blendTiles(this.fore, this.#previous);
+  }
+
+  // 色が変わったときだけ true を返す。
+  set(target, color) {
+    if (target !== 'fore' && target !== 'back') {
+      throw new TypeError(`target は "fore" か "back" で指定してください: ${target}`);
+    }
+    const next = normalizeColor(color);
+    if (sameColor(next, this[target])) return false;
+    if (target === 'fore') this.#previous = this.fore;
+    this[target] = next;
+    this.#updateBlend();
+    return true;
+  }
+
+  swap() {
+    const { fore, back } = this;
+    this.set('fore', back);
+    return this.set('back', fore);
+  }
+
+  // ロック中は前景色を変えてもブレンドの中身を変えない。外すと今の色で作り直す。
+  setLocked(locked) {
+    this.locked = locked;
+    this.#updateBlend();
+  }
+
+  #updateBlend() {
+    if (!this.locked) this.blend = blendTiles(this.fore, this.#previous);
+  }
+}

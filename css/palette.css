@@ -1,0 +1,126 @@
+.ip-palette {
+  --ip-cell: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+  color: #222;
+  font: 12px/1.5 system-ui, sans-serif;
+}
+
+.ip-palette-title {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ip-palette-grid {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--ip-columns), var(--ip-cell));
+  grid-auto-rows: var(--ip-cell);
+  gap: 1px;
+  padding: 1px;
+  background: #222;
+}
+
+.ip-palette-web { --ip-columns: 6; }
+.ip-palette-basic { --ip-columns: 4; }
+.ip-palette-favorites { --ip-columns: 16; }
+.ip-palette-blend { --ip-columns: 5; --ip-cell: 26px; }
+
+.ip-palette-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.ip-palette-cell {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.ip-palette-cell.is-empty { background: #e4e4e4; }
+
+.ip-palette .is-transparent {
+  background: repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+}
+
+.ip-palette-cell.is-selected {
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px #fff, 0 0 0 2px #000;
+}
+
+.ip-palette-cell:focus-visible,
+.ip-palette-swatch:focus-within,
+.ip-palette-button:focus-visible {
+  z-index: 2;
+  outline: 2px solid #1a73e8;
+  outline-offset: 2px;
+}
+
+.ip-palette-current {
+  display: grid;
+  grid-template-columns: auto 32px;
+  gap: 6px;
+  align-items: center;
+  justify-content: start;
+}
+
+.ip-palette-actions {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.ip-palette-swatch {
+  display: block;
+  width: 32px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1px solid #222;
+  cursor: pointer;
+}
+
+.ip-palette-swatch input {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ip-palette-button {
+  padding: 2px 8px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ip-palette-button[aria-pressed="true"] {
+  background: #222;
+  color: #fff;
+}
+
+.ip-palette-hint {
+  max-width: 250px;
+  margin: 4px 0;
+  color: #555;
+}
+
+/* タブレットなど指で操作する端末では、マス目とボタンを大きくする */
+@media (pointer: coarse) {
+  .ip-palette { --ip-cell: 24px; }
+  .ip-palette-blend { --ip-cell: 40px; }
+  .ip-palette-button { min-height: 36px; padding: 4px 12px; }
+  .ip-palette-swatch { height: 36px; }
+}

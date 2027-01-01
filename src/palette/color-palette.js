@@ -1,0 +1,265 @@
+import {
+  BASIC_COLORS, BASIC_COLUMNS, WEB_COLORS, WEB_COLUMNS, fromHex, sameColor, toHex,
+} from './colors.js';
+import { ColorState } from './color-state.js';
+import { FAVORITE_COLUMNS, Favorites, MAX_FAVORITES } from './favorites.js';
+
+const TARGET_NAMES = { fore: '前景色', back: '背景色' };
+
+function browserStorage() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null; // 設定で禁止されているブラウザ
+  }
+}
+
+function element(tag, className, props = {}) {
+  return Object.assign(document.createElement(tag), { className, ...props });
+}
+
+function paint(el, color) {
+  el.style.backgroundColor = color ? toHex(color) : '';
+  el.classList.toggle('is-transparent', color === null);
+}
+
+// カラーパレット、ブレンドパレット、お気に入りをまとめた部品。
+//   const palette = new ColorPalette(要素, { fore, back });
+//   palette.addEventListener('colorchange', (e) => e.detail); // { target, color }
+//   palette.setColor('fore', { r, g, b });                    // イベントは出ない
+export class ColorPalette extends EventTarget {
+  #state;
+  #favorites;
+  #swatches = {};
+  #grids = [];
+  #blendCells;
+  #favoriteCells;
+  #lock;
+  #activeTarget = 'fore'; // 普通のクリックやタップで変える色
+  #targetButtons = {};
+  #removing = false; // お気に入りの削除モード
+  #removeButton;
+
+  constructor(root, { fore, back, storage = browserStorage() } = {}) {
+    super();
+    this.#state = new ColorState({ fore, back });
+    this.#favorites = new Favorites(storage);
+    root.classList.add('ip-palette');
+    root.append(
+      this.#buildBlend(),
+      this.#buildWebColors(),
+      this.#buildBasicColors(),
+      this.#buildFavorites(),
+    );
+    this.#render();
+  }
+
+  get fore() { return this.#copy('fore'); }
+  get back() { return this.#copy('back'); }
+
+  setColor(target, color) {
+    if (this.#state.set(target, color)) this.#render();
+  }
+
+  #copy(target) {
+    const color = this.#state[target];
+    return color && { ...color };
+  }
+
+  #pick(target, color) {
+    if (!this.#state.set(target, color)) return;
+    this.#render();
+    this.#emit(target);
+  }
+
+  #emit(target) {
+    this.dispatchEvent(new CustomEvent('colorchange', {
+      detail: { target, color: this.#copy(target) },
+    }));
+  }
+
+  #section(title, name) {
+    const section = element('section', `ip-palette-section ip-palette-${name}`);
+    section.setAttribute('aria-label', title);
+    section.append(element('h2', 'ip-palette-title', { textContent: title }));
+    return section;
+  }
+
+  // 色のマス目を作る。colorAt(i) が undefined のマスは空き。
+  #grid(container, count, columns, colorAt, { place, onEmpty, onRemove } = {}) {
+    const cells = Array.from({ length: count }, (_, i) => {
+      const cell = element('button', 'ip-palette-cell', { type: 'button', tabIndex: i ? -1 : 0 });
+      (place?.(i) ?? container).append(cell);
+      return cell;
+    });
+    const focus = (i) => {
+      cells.forEach((cell, j) => { cell.tabIndex = i === j ? 0 : -1; });
+      cells[i].focus();
+    };
+    const choose = (event) => {
+      const i = cells.indexOf(event.target.closest('button'));
+      if (i < 0) return;
+      event.preventDefault();
+      focus(i);
+      const color = colorAt(i);
+      const secondary = event.type === 'contextmenu' || event.altKey;
+      if (color === undefined) {
+        if (!secondary) onEmpty?.();
+      } else if (onRemove && !secondary && (this.#removing || event.metaKey || event.ctrlKey)) {
+        onRemove(i);
+      } else {
+        this.#pick(secondary ? 'back' : this.#activeTarget, color);
+      }
+    };
+    container.addEventListener('click', choose);
+    container.addEventListener('contextmenu', choose);
+    container.addEventListener('keydown', (event) => {
+      const i = cells.indexOf(event.target);
+      if (i < 0) return;
+      const step = {
+        ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns,
+      }[event.key];
+      if (step !== undefined) {
+        event.preventDefault();
+        if (cells[i + step]) focus(i + step);
+      } else if (onRemove && (event.key === 'Delete' || event.key === 'Backspace')) {
+        event.preventDefault();
+        if (colorAt(i) !== undefined) onRemove(i);
+      }
+    });
+    return cells;
+  }
+
+  #button(text, action) {
+    const button = element('button', 'ip-palette-button', { type: 'button', textContent: text });
+    button.addEventListener('click', () => {
+      action();
+      this.#render();
+    });
+    return button;
+  }
+
+  #label(cell, color) {
+    cell.title = color === undefined ? '空き' : color ? toHex(color) : '透明';
+    cell.setAttribute('aria-label', cell.title);
+  }
+
+  #fixedGrid(container, colors, columns, place) {
+    const cells = this.#grid(container, colors.length, columns, (i) => colors[i], { place });
+    cells.forEach((cell, i) => {
+      paint(cell, colors[i]);
+      this.#label(cell, colors[i]);
+    });
+    this.#grids.push({ cells, colors });
+  }
+
+  #buildBlend() {
+    const section = this.#section('ブレンドパレット', 'blend');
+    const current = element('div', 'ip-palette-current');
+    for (const target of ['fore', 'back']) {
+      const name = TARGET_NAMES[target];
+      const label = element('label', 'ip-palette-swatch', { title: `${name}を選ぶ` });
+      const input = element('input', '', { type: 'color' });
+      input.setAttribute('aria-label', name);
+      // input イベントは選んでいる途中にも出るため、確定時の change だけを使う
+      input.addEventListener('change', () => this.#pick(target, fromHex(input.value)));
+      label.append(input);
+      const button = this.#button(name, () => { this.#activeTarget = target; });
+      button.title = `クリックやタップで${name}を変える`;
+      this.#targetButtons[target] = button;
+      current.append(button, label);
+      this.#swatches[target] = { label, input };
+    }
+    const swap = this.#button('入れ替え', () => {
+      if (!this.#state.swap()) return;
+      this.#render();
+      this.#emit('fore');
+      this.#emit('back');
+    });
+    this.#lock = this.#button('ロック', () => this.#state.setLocked(!this.#state.locked));
+    const actions = element('div', 'ip-palette-actions');
+    actions.append(swap, this.#lock);
+
+    const grid = element('div', 'ip-palette-grid');
+    this.#blendCells = this.#grid(grid, 10, 5, (i) => this.#blendColors()[i]);
+    section.append(current, actions, grid);
+    return section;
+  }
+
+  #blendColors() {
+    return [...this.#state.blend.tones, ...this.#state.blend.mix];
+  }
+
+  #buildWebColors() {
+    const section = this.#section('カラーパレット 1 (216色)', 'web');
+    const container = element('div', 'ip-palette-blocks');
+    const blocks = Array.from({ length: 6 }, () => element('div', 'ip-palette-grid'));
+    container.append(...blocks);
+    this.#fixedGrid(container, WEB_COLORS, WEB_COLUMNS,
+      (i) => blocks[Math.floor((i % WEB_COLUMNS) / 6)]);
+    section.append(container);
+    return section;
+  }
+
+  #buildBasicColors() {
+    const section = this.#section('カラーパレット 2', 'basic');
+    const grid = element('div', 'ip-palette-grid');
+    this.#fixedGrid(grid, BASIC_COLORS, BASIC_COLUMNS);
+    section.append(grid);
+    return section;
+  }
+
+  #buildFavorites() {
+    const section = this.#section('お気に入り', 'favorites');
+    const grid = element('div', 'ip-palette-grid');
+    this.#favoriteCells = this.#grid(grid, MAX_FAVORITES, FAVORITE_COLUMNS,
+      (i) => this.#favorites.colors[i], {
+        onEmpty: () => { if (this.#favorites.add(this.#state.fore)) this.#render(); },
+        onRemove: (i) => { if (this.#favorites.removeAt(i)) this.#render(); },
+      });
+    this.#removeButton = this.#button('削除', () => { this.#removing = !this.#removing; });
+    this.#removeButton.title = 'オンの間は、選んだお気に入りを削除する';
+    section.append(grid, element('p', 'ip-palette-hint', {
+      textContent: '空きを選ぶと前景色を登録します。',
+    }), this.#removeButton);
+    return section;
+  }
+
+  #render() {
+    const { fore, locked } = this.#state;
+    for (const [target, { label, input }] of Object.entries(this.#swatches)) {
+      const color = this.#state[target];
+      paint(label, color);
+      input.value = color ? toHex(color) : '#ffffff';
+    }
+    for (const [target, button] of Object.entries(this.#targetButtons)) {
+      button.setAttribute('aria-pressed', String(target === this.#activeTarget));
+    }
+    this.#lock.setAttribute('aria-pressed', String(locked));
+    this.#removeButton.setAttribute('aria-pressed', String(this.#removing));
+
+    const colors = this.#blendColors();
+    this.#blendCells.forEach((cell, i) => {
+      paint(cell, colors[i]);
+      this.#label(cell, colors[i]);
+    });
+
+    const favorites = this.#favorites.colors;
+    this.#favoriteCells.forEach((cell, i) => {
+      paint(cell, favorites[i]);
+      this.#label(cell, favorites[i]);
+      cell.classList.toggle('is-empty', i >= favorites.length);
+    });
+
+    for (const { cells, colors: list } of [
+      ...this.#grids, { cells: this.#favoriteCells, colors: favorites },
+    ]) {
+      // 黒はカラーパレット2に3つある。元のアプリと同じく、最後の灰色の列に印を付ける
+      const selected = list.findLastIndex((c) => sameColor(c, fore));
+      cells.forEach((cell, i) => {
+        cell.classList.toggle('is-selected', i === selected);
+        cell.setAttribute('aria-pressed', String(i === selected));
+      });
+    }
+  }
+}
