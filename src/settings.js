@@ -18,6 +18,10 @@ const pen = (value, fallback) => ({
   height: side(value?.height, fallback.height),
 });
 
+/** 不透明度 (1〜255) */
+const alpha = (value, fallback) =>
+  Number.isInteger(value) && value >= 1 && value <= 255 ? value : fallback;
+
 const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
 
 /** プレビューの位置。動ける範囲の中の割合で、まだ動かしていなければ null */
@@ -52,6 +56,8 @@ export function loadSettings(storage) {
     preview: flag(saved?.preview, true),
     previewPosition: position(saved?.previewPosition),
     masksToSelection: flag(saved?.masksToSelection, true),
+    alpha: alpha(saved?.alpha, 255),
+    blends: flag(saved?.blends, false),
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),

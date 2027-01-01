@@ -106,8 +106,9 @@ export function selectLasso(points, image) {
   const canvas = new Bitmap(area.width + 2, area.height + 2);
   const toCanvas = ({ x, y }) => ({ x: x - area.left + 1, y: y - area.top + 1 });
   canvas.pixels.fill(inside);
+  const fillLine = (from, to) => canvas.pixels.fill(line, from, to);
   points.forEach((point, i) => {
-    drawLine(canvas, toCanvas(points.at(i - 1)), toCanvas(point), DOT, line);
+    drawLine(canvas, toCanvas(points.at(i - 1)), toCanvas(point), DOT, fillLine);
   });
   floodFill(canvas, 0, 0, outside);
   return selectWhere(area, image, (x, y) => {

@@ -1,4 +1,6 @@
-import { Bitmap, copyRect, packColor, pasteRect, unpackColor } from './bitmap.js';
+import {
+  Bitmap, alphaOf, blendPixels, copyRect, packColor, pasteRect, unpackColor,
+} from './bitmap.js';
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
 import {
@@ -42,7 +44,7 @@ function axisLock(start) {
  * イベント:
  * - change: 画像、選択範囲、または取り消しの状態が変わった
  * - load: 別の画像に替わった (続けて change も出る)
- * - colorpick: スポイトが色を拾った。detail は {color, previous}。previous は拾い始める前の色
+ * - colorpick: スポイトが色を拾った。detail は {color, alpha, previous}。previous は拾い始める前の色
  */
 export class Editor extends EventTarget {
   #history;
@@ -62,6 +64,10 @@ export class Editor extends EventTarget {
       pencil: { width: 1, height: 1 },
       eraser: { width: 2, height: 2 },
     };
+    /** 鉛筆とバケツの不透明度 (1〜255)。消しゴムには効かない */
+    this.alpha = 255;
+    /** 下の色と混ぜて塗る (元アプリの「鉛筆の不透明度」の動き)。false なら、半透明の色で置き換える */
+    this.blends = false;
     this.replaceMode = false;
     /** 選択範囲があるとき、その中だけに描く (元アプリの selectionMasking)。false なら、描くと選択をやめる */
     this.masksToSelection = true;
@@ -426,24 +432,44 @@ export class Editor extends EventTarget {
     return { bitmap, left, top, mask, accepts, show, finish };
   }
 
-  #strokeColor(point, tool) {
-    const { fore, back } = this.colors;
-    if (tool === 'eraser') return back;
-    // 1×1 の鉛筆で描画色と同じ色の点から描き始めると、消しゴムになる
+  /** 鉛筆とバケツで、画素 under の上に塗ったあとの画素 */
+  #paintOver(under) {
+    const pixel = packColor(this.colors.fore, this.alpha);
+    return this.blends && this.colors.fore ? blendPixels(pixel, under) : pixel;
+  }
+
+  /** 1×1 の鉛筆で描画色と同じ色の点から描き始めると、消しゴムになる。元アプリと同じく、半透明では働かない。 */
+  #startsErasing(point) {
+    const { fore } = this.colors;
     const pen = this.penSizes.pencil;
-    const startsOnSameColor =
+    return (
       fore !== null &&
+      this.alpha === 255 &&
       pen.width === 1 &&
       pen.height === 1 &&
       this.bitmap.contains(point.x, point.y) &&
-      this.bitmap.get(point.x, point.y) === packColor(fore);
-    return startsOnSameColor ? back : fore;
+      this.bitmap.get(point.x, point.y) === packColor(fore)
+    );
+  }
+
+  /** bitmap に線を引くときの、drawLine に渡す塗り方 */
+  #strokeFill(bitmap, start, tool) {
+    const { pixels } = bitmap;
+    if (tool === 'eraser' || this.#startsErasing(start)) {
+      const back = packColor(this.colors.back);
+      return (from, to) => pixels.fill(back, from, to);
+    }
+    // 描き始める前の絵と混ぜるので、1 回のドラッグの中では重なっても濃くならない
+    const original = pixels.slice();
+    return (from, to) => {
+      for (let i = from; i < to; i++) pixels[i] = this.#paintOver(original[i]);
+    };
   }
 
   #beginStroke(start, tool, constrain) {
     const transaction = this.#transaction();
     const target = this.#paintTarget();
-    const pixel = packColor(this.#strokeColor(start, tool));
+    const fillRow = this.#strokeFill(target.bitmap, start, tool);
     const pen = { ...this.penSizes[tool] };
     const lock = constrain ? axisLock(start) : (point) => point;
     let current = start;
@@ -451,7 +477,7 @@ export class Editor extends EventTarget {
 
     const toTarget = ({ x, y }) => ({ x: x - target.left, y: y - target.top });
     const lineTo = (from, to) => {
-      drawLine(target.bitmap, toTarget(from), toTarget(to), pen, pixel);
+      drawLine(target.bitmap, toTarget(from), toTarget(to), pen, fillRow);
       target.show();
       this.#changed();
     };
@@ -482,7 +508,8 @@ export class Editor extends EventTarget {
     const [targetX, targetY] = [x - target.left, y - target.top];
     // 浮いた絵は画像の外にも続くので、押した点が画像の中にあることも確かめる
     if (this.bitmap.contains(x, y) && target.accepts({ x, y })) {
-      const pixel = packColor(this.colors.fore);
+      // 塗る所は全部同じ色なので、混ぜた結果も 1 色になる
+      const pixel = this.#paintOver(target.bitmap.get(targetX, targetY));
       if (replace) replaceColor(target.bitmap, targetX, targetY, pixel);
       else floodFill(target.bitmap, targetX, targetY, pixel, target.mask);
       target.show();
@@ -500,14 +527,21 @@ export class Editor extends EventTarget {
 
   #beginPick(start) {
     const original = this.colors.fore;
-    const pick = (color) => {
+    const originalAlpha = this.alpha;
+    const pick = (color, alpha) => {
       this.colors.fore = color;
-      this.dispatchEvent(new CustomEvent('colorpick', { detail: { color, previous: original } }));
+      this.alpha = alpha;
+      this.dispatchEvent(
+        new CustomEvent('colorpick', { detail: { color, alpha, previous: original } }),
+      );
     };
     const move = ({ x, y }) => {
-      if (this.bitmap.contains(x, y)) pick(unpackColor(this.bitmap.get(x, y)));
+      if (!this.bitmap.contains(x, y)) return;
+      const pixel = this.bitmap.get(x, y);
+      // 透明には不透明度がないので、拾い始める前のままにする
+      pick(unpackColor(pixel), alphaOf(pixel) || originalAlpha);
     };
     move(start);
-    return { move, end() {}, cancel: () => pick(original) };
+    return { move, end() {}, cancel: () => pick(original, originalAlpha) };
   }
 }

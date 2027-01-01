@@ -221,6 +221,41 @@ fieldset {
   stroke-width: 1.5;
 }
 
+.opacity-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.sidebar .opacity-buttons label {
+  position: relative;
+  justify-content: center;
+  margin-left: -1px;
+  border: 1px solid #8a9099;
+  background: #fff;
+  cursor: pointer;
+}
+
+.sidebar .opacity-buttons label:first-child {
+  margin-left: 0;
+  border-radius: 5px 0 0 5px;
+}
+
+.sidebar .opacity-buttons label:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.sidebar .opacity-buttons label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.opacity-buttons label:has(:focus-visible) {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .selection-buttons {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -255,7 +290,7 @@ kbd {
   font-size: 12px;
 }
 
-.tools input {
+:is(.tools, .opacity-buttons) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;

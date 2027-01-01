@@ -11,13 +11,13 @@ export function penRect({ x, y }, pen) {
 }
 
 /** 左上が (x, y) の矩形を塗る。画像の外は切り捨てる。 */
-function fillRect(bitmap, x, y, width, height, pixel) {
+function fillRect(bitmap, x, y, width, height, fillRow) {
   const left = Math.max(x, 0);
   const right = Math.min(x + width, bitmap.width);
   if (left >= right) return;
   const bottom = Math.min(y + height, bitmap.height);
   for (let row = Math.max(y, 0); row < bottom; row++) {
-    bitmap.pixels.fill(pixel, row * bitmap.width + left, row * bitmap.width + right);
+    fillRow(row * bitmap.width + left, row * bitmap.width + right);
   }
 }
 
@@ -33,8 +33,12 @@ export function stamp(bitmap, { left, top, width, height }, pixels) {
   }
 }
 
-/** from から to まで、pen の大きさの線を引く。 */
-export function drawLine(bitmap, from, to, pen, pixel) {
+/**
+ * from から to まで、pen の大きさの線を引く。
+ * @param {(start: number, end: number) => void} fillRow 画素の番号 start から end の手前までを塗る。
+ *   線の中で重なる所は何度も塗るので、同じ結果になるようにする
+ */
+export function drawLine(bitmap, from, to, pen, fillRow) {
   const dx = Math.abs(to.x - from.x);
   const dy = Math.abs(to.y - from.y);
   const stepX = from.x < to.x ? 1 : -1;
@@ -43,7 +47,7 @@ export function drawLine(bitmap, from, to, pen, pixel) {
   let error = dx - dy;
   for (;;) {
     const { left, top } = penRect({ x, y }, pen);
-    fillRect(bitmap, left, top, pen.width, pen.height, pixel);
+    fillRect(bitmap, left, top, pen.width, pen.height, fillRow);
     if (x === to.x && y === to.y) return;
     const doubled = error * 2;
     if (doubled > -dy) {
