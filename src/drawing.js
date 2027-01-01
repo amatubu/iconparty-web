@@ -11,7 +11,7 @@ export function penRect({ x, y }, pen) {
 }
 
 /** 左上が (x, y) の矩形を塗る。画像の外は切り捨てる。 */
-export function fillRect(bitmap, x, y, width, height, pixel) {
+function fillRect(bitmap, x, y, width, height, pixel) {
   const left = Math.max(x, 0);
   const right = Math.min(x + width, bitmap.width);
   if (left >= right) return;
@@ -57,27 +57,31 @@ export function drawLine(bitmap, from, to, pen, pixel) {
   }
 }
 
-/** (x, y) と同じ色で上下左右につながった範囲を塗る。 */
-export function floodFill(bitmap, x, y, pixel) {
+/**
+ * (x, y) と同じ色で上下左右につながった範囲を塗る。
+ * @param {Uint8Array | null} mask 塗ってよい画素が 1 のマスク。0 の画素は越えて広がらない
+ */
+export function floodFill(bitmap, x, y, pixel, mask = null) {
   const { width, height, pixels } = bitmap;
   const target = bitmap.get(x, y);
   if (target === pixel) return;
+  const fillable = (i) => pixels[i] === target && (mask === null || mask[i] === 1);
   const stack = [y * width + x];
   while (stack.length > 0) {
     const index = stack.pop();
-    if (pixels[index] !== target) continue;
+    if (!fillable(index)) continue;
     const rowStart = index - (index % width);
     const rowEnd = rowStart + width;
     let left = index;
-    while (left > rowStart && pixels[left - 1] === target) left--;
+    while (left > rowStart && fillable(left - 1)) left--;
     let right = index + 1;
-    while (right < rowEnd && pixels[right] === target) right++;
+    while (right < rowEnd && fillable(right)) right++;
     pixels.fill(pixel, left, right);
     for (const neighbor of [-width, width]) {
       if (rowStart + neighbor < 0 || rowStart + neighbor >= width * height) continue;
       for (let i = left + neighbor; i < right + neighbor; i++) {
         // 連続した区間は先頭だけを積む
-        if (pixels[i] === target && (i === left + neighbor || pixels[i - 1] !== target)) {
+        if (fillable(i) && (i === left + neighbor || !fillable(i - 1))) {
           stack.push(i);
         }
       }
