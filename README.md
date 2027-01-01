@@ -141,6 +141,10 @@ Chrome と Edge などでは、開いたファイルや一度保存したファ�
 
 色は `{r, g, b}`、透明は `null` で、不透明度 (1〜255) は色と分けて持ちます。画像は ImageData と同じ並びです。
 
+## バージョン
+
+番号は `package.json` の `version` で決め、画面では「表示」メニューのいちばん下に出します。版ごとの内容は [CHANGELOG.md](CHANGELOG.md) にまとめます。
+
 ## ライセンス
 
 元の IconParty と同じ、2条項 BSD 型のライセンスです。条文は [LICENSE](LICENSE) にあります。
