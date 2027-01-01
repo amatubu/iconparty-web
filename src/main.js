@@ -409,9 +409,17 @@ function updateGrid() {
 $('#grid-dots').addEventListener('change', updateGrid);
 $('#grid-guide').addEventListener('change', updateGrid);
 
-// 実寸のプレビュー
-const preview = new Preview($('.preview'), $('#viewport'), editor, view, settings.previewPosition);
-preview.addEventListener('move', () => remember({ previewPosition: preview.position }));
+// プレビュー
+const preview = new Preview($('.preview'), $('#viewport'), editor, view, {
+  position: settings.previewPosition,
+  zoom: settings.previewZoom,
+  background: settings.previewBackground,
+});
+preview.addEventListener('change', () => remember({
+  previewPosition: preview.position,
+  previewZoom: preview.zoom,
+  previewBackground: preview.background,
+}));
 
 function showPreview(shown) {
   remember({ preview: shown });
@@ -426,6 +434,11 @@ $('#hide-preview').addEventListener('click', () => showPreview(false));
 document.addEventListener('pointerdown', (event) => {
   const menu = $('.menu[open]');
   if (menu && !menu.contains(event.target)) menu.open = false;
+});
+
+// 倍率などを選んだあとに絵を押したら、キーを選択欄ではなくショートカットに使えるようにする
+$('#viewport').addEventListener('pointerdown', () => {
+  if (document.activeElement instanceof HTMLSelectElement) document.activeElement.blur();
 });
 
 // キーボード

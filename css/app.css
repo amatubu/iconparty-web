@@ -497,9 +497,10 @@ kbd {
   --guide-line: rgb(40 110 230 / 70%);
 }
 
-/* 実寸のプレビュー。位置は src/preview.js が決める */
+/* プレビュー。位置は src/preview.js が決める */
 .preview {
   --bar-height: 22px;
+  --background: #fff;
   position: fixed;
   z-index: 5;
   border: 1px solid #50555d;
@@ -509,22 +510,50 @@ kbd {
   box-shadow: 0 3px 10px rgb(0 0 0 / 35%);
 }
 
+/* 透明な所の背景。ボタンの絵にも使う */
+.preview[data-background="checker"] {
+  --background: repeating-conic-gradient(#c3c8cf 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+}
+
+.preview[data-background="gray"] {
+  --background: #808080;
+}
+
+.preview[data-background="black"] {
+  --background: #000;
+}
+
 .preview-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: var(--bar-height);
-  padding-left: 6px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
   cursor: move;
   touch-action: none;
 }
 
-.preview-bar h2 {
-  margin: 0;
-  font-size: 12px;
-  white-space: nowrap;
+.preview-zoom {
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 12px/1 system-ui, sans-serif;
+}
+
+.preview-bar .preview-background::before {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  border: 1px solid #50555d;
+  background: var(--background);
+  content: "";
+}
+
+#hide-preview {
+  margin-left: auto;
 }
 
 .preview-bar button {
@@ -541,17 +570,21 @@ kbd {
 
 .preview-box {
   display: flex;
-  min-width: 72px;
-  max-width: min(320px, 50vw);
-  max-height: min(320px, 40vh);
+  min-width: calc(76px + 2 * var(--bar-height));
+  max-width: min(400px, 50vw);
+  max-height: min(400px, 40vh);
   overflow: auto;
 }
 
-/* 透明な所は、元アプリと同じく白で見せる */
-.preview canvas {
+/* canvas に直接付けた背景は、単色から市松模様に変えても Chrome が描き直さないので、外側に付ける */
+.preview-image {
   flex: none;
   margin: auto;
-  background: #fff;
+  background: var(--background);
+}
+
+.preview canvas {
+  display: block;
   image-rendering: pixelated;
 }
 

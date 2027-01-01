@@ -42,7 +42,7 @@
               <option value="32">32ドット</option>
             </select>
           </label>
-          <label><input type="checkbox" id="show-preview">実寸のプレビュー</label>
+          <label><input type="checkbox" id="show-preview">プレビュー</label>
         </div>
       </details>
     </header>
@@ -131,12 +131,18 @@
       <div id="palette"></div>
     </aside>
 
-    <section class="preview" aria-label="実寸のプレビュー" hidden>
+    <section class="preview" aria-label="プレビュー" hidden>
       <div class="preview-bar">
-        <h2>実寸</h2>
+        <select class="preview-zoom" title="プレビューの倍率" aria-label="プレビューの倍率">
+          <option value="1">100%</option>
+          <option value="2">200%</option>
+          <option value="3">300%</option>
+          <option value="4">400%</option>
+        </select>
+        <button type="button" class="preview-background"></button>
         <button type="button" id="hide-preview" title="隠す (「表示」メニューで戻せます)" aria-label="プレビューを隠す">×</button>
       </div>
-      <div class="preview-box"><canvas></canvas></div>
+      <div class="preview-box"><div class="preview-image"><canvas></canvas></div></div>
     </section>
 
     <footer id="message" role="status"></footer>
