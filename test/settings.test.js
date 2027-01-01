@@ -7,6 +7,8 @@ const DEFAULTS = {
   gridGuide: 16,
   preview: true,
   previewPosition: null,
+  previewZoom: 1,
+  previewBackground: 'checker',
   masksToSelection: true,
   alpha: 255,
   blends: false,
@@ -30,6 +32,8 @@ test('保存した設定を読み戻す', () => {
     gridGuide: 0,
     preview: false,
     previewPosition: { x: 1, y: 0.25 },
+    previewZoom: 3,
+    previewBackground: 'black',
     masksToSelection: false,
     alpha: 94,
     blends: true,
@@ -46,7 +50,7 @@ test('保存した設定を読み戻す', () => {
 test('壊れた設定や使えない保存先では既定値になる', () => {
   assert.deepEqual(loadSettings(memoryStorage('{')), DEFAULTS);
   assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7}')), DEFAULTS);
-  const broken = '{"zoom":3,"alpha":0,"blends":1,"pencil":{"width":9},"eraser":2,"fore":"red","back":5,"previewPosition":{"x":2,"y":0}}';
+  const broken = '{"zoom":3,"alpha":0,"blends":1,"pencil":{"width":9},"eraser":2,"fore":"red","back":5,"previewPosition":{"x":2,"y":0},"previewZoom":5,"previewBackground":"red"}';
   assert.deepEqual(loadSettings(memoryStorage(broken)), DEFAULTS);
   assert.deepEqual(loadSettings(null), DEFAULTS);
   saveSettings(null, DEFAULTS);

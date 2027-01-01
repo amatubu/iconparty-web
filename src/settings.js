@@ -5,12 +5,16 @@ const STORAGE_KEY = 'iconparty.settings';
 /** 区切り線の間隔 (ドット数)。0 はなし */
 const GUIDES = [0, 16, 32];
 const ZOOMS = [1, 2, 4, 8, 16];
+/** プレビューの倍率。1 ドットを CSS の何 px で見せるか。1 が実寸 */
+const PREVIEW_ZOOMS = [1, 2, 3, 4];
 const PEN_SIDES = [1, 2, 3, 4];
 
 const oneOf = (values) => (value, fallback) => (values.includes(value) ? value : fallback);
 const flag = oneOf([true, false]);
 const guide = oneOf(GUIDES);
 const zoom = oneOf(ZOOMS);
+const previewZoom = oneOf(PREVIEW_ZOOMS);
+const previewBackground = oneOf(['checker', 'white', 'black']);
 const side = oneOf(PEN_SIDES);
 
 const pen = (value, fallback) => ({
@@ -55,6 +59,8 @@ export function loadSettings(storage) {
     gridGuide: guide(saved?.gridGuide, 16),
     preview: flag(saved?.preview, true),
     previewPosition: position(saved?.previewPosition),
+    previewZoom: previewZoom(saved?.previewZoom, 1),
+    previewBackground: previewBackground(saved?.previewBackground, 'checker'),
     masksToSelection: flag(saved?.masksToSelection, true),
     alpha: alpha(saved?.alpha, 255),
     blends: flag(saved?.blends, false),
