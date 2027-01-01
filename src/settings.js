@@ -1,7 +1,12 @@
 import { FIGURE_KINDS, MAX_FIGURE_DOTS } from './figure.js';
 import { BLACK, WHITE, fromHex, toHex } from './palette/colors.js';
+import { MARK_KINDS } from './palette/marks.js';
+import { DOT_AMOUNTS, DOT_BACKGROUNDS } from './pointillize.js';
+import { REDUCTIONS } from './reduce.js';
 import { readShapes } from './repeat.js';
 import { isValidSide } from './resize.js';
+import { GENERIC_FONTS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TEXT_WEIGHTS } from './text.js';
+import { WIND_DIRECTIONS, WIND_POWERS } from './wind.js';
 
 const STORAGE_KEY = 'iconparty.settings';
 
@@ -33,9 +38,36 @@ const imageSide = (value, fallback) => (isValidSide(value) ? value : fallback);
 const imageFill = oneOf(['white', 'transparent', 'back']);
 
 const patternSet = oneOf(['standard', 'hyperCard']);
+const paletteMark = oneOf(MARK_KINDS);
 const figureKind = oneOf(FIGURE_KINDS);
 const figureDots = (value, fallback) =>
   (Number.isInteger(value) && value >= 1 && value <= MAX_FIGURE_DOTS ? value : fallback);
+
+const reduceKind = oneOf(Object.keys(REDUCTIONS));
+
+const dotAmount = oneOf(DOT_AMOUNTS);
+const dotBackground = oneOf(DOT_BACKGROUNDS);
+const windDirection = oneOf(WIND_DIRECTIONS);
+const windPower = oneOf(WIND_POWERS);
+
+/** 文字の見本の倍率。0 は、収まるいちばん大きい整数倍 */
+export const TEXT_PREVIEW_ZOOMS = [0, 1, 2, 4, 8];
+
+/** 文字の形と、入れる画面の設定。フォントは、入っていなければ使うときに標準のものに替える */
+const textStyle = (value) => ({
+  font: typeof value?.font === 'string' && value.font !== '' ? value.font : GENERIC_FONTS[0],
+  size: Number.isInteger(value?.size) && value.size >= MIN_TEXT_SIZE && value.size <= MAX_TEXT_SIZE ? value.size : 12,
+  weight: oneOf(TEXT_WEIGHTS)(value?.weight, 'normal'),
+  bold: flag(value?.bold, false),
+  italic: flag(value?.italic, false),
+  underline: flag(value?.underline, false),
+  outline: flag(value?.outline, false),
+  shadow: flag(value?.shadow, false),
+  smooth: flag(value?.smooth, false),
+  fills: flag(value?.fills, false),
+  newLayer: flag(value?.newLayer, false),
+  previewZoom: oneOf(TEXT_PREVIEW_ZOOMS)(value?.previewZoom, 0),
+});
 
 const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
 
@@ -68,6 +100,8 @@ export function loadSettings(storage) {
   return {
     gridDots: flag(saved?.gridDots, false),
     gridGuide: guide(saved?.gridGuide, 16),
+    ruler: flag(saved?.ruler, false),
+    paletteMark: paletteMark(saved?.paletteMark, 'none'),
     preview: flag(saved?.preview, true),
     previewPosition: position(saved?.previewPosition),
     previewZoom: previewZoom(saved?.previewZoom, 1),
@@ -86,6 +120,19 @@ export function loadSettings(storage) {
     },
     // 自分で作ったくり返す形
     shapes: readShapes(saved?.shapes),
+    reduce: {
+      kind: reduceKind(saved?.reduce?.kind, 'web216'),
+      dither: flag(saved?.reduce?.dither, false),
+    },
+    pointillize: {
+      amount: dotAmount(saved?.pointillize?.amount, 'many'),
+      background: dotBackground(saved?.pointillize?.background, 'white'),
+    },
+    wind: {
+      direction: windDirection(saved?.wind?.direction, 'right'),
+      power: windPower(saved?.wind?.power, 'weak'),
+    },
+    text: textStyle(saved?.text),
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),

@@ -659,6 +659,18 @@ kbd {
   }
 }
 
+/* ルーラー。1 ドット分の幅の行と列を、白と黒の細い線ではさむ */
+.ruler {
+  position: absolute;
+  inset: 2px;
+}
+
+.ruler div {
+  position: absolute;
+  outline: 1px solid rgb(0 0 0 / 60%);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 60%);
+}
+
 /* 選択範囲。白い線の上に、流れる黒い破線を重ねる */
 :is(.selection-frame, .lasso-frame) {
   position: absolute;
@@ -1051,9 +1063,17 @@ li:not(.hidden-layer) .closed {
   grid-column: span 3;
 }
 
+/* iPad mini などの幅でも、上のバーを 1 段に収める */
+@media (max-width: 1150px) {
+  .toolbar {
+    column-gap: 12px;
+  }
+}
+
 /* メニューの中のボタン */
 .menu-items button {
   display: flex;
+  text-align: start;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -1063,6 +1083,7 @@ li:not(.hidden-layer) .closed {
   border-radius: 3px;
   background: none;
   color: inherit;
+  text-align: left;
 }
 
 .menu-items button:is(:hover, :focus-visible) {
@@ -1086,6 +1107,11 @@ li:not(.hidden-layer) .closed {
   font-weight: 400;
 }
 
+/* 「編集」と「表示」の、選ぶ項目。キーは右端にそろえる */
+.menu-items label kbd {
+  margin-left: auto;
+}
+
 /* 低い画面では、メニューの中をスクロールする。高さと左右の位置は、開いたときに src/main.js が画面に合わせる */
 .menu-items {
   overflow-y: auto;
@@ -1096,6 +1122,29 @@ li:not(.hidden-layer) .closed {
   margin: 0;
   border: 0;
   border-top: 1px solid #8a9099;
+}
+
+.menu-items button:disabled {
+  background: none;
+  color: #8a9099;
+}
+
+/* 低い画面でもスクロールせずに選べるように、「今のレイヤー」と「画像全体」を横に並べる */
+@media (pointer: fine) and (max-height: 779px), (pointer: coarse) and (max-height: 1019px) {
+  #effects .menu-items {
+    grid-template-columns: auto auto;
+    align-items: start;
+    column-gap: 28px;
+  }
+
+  #repeat-effect,
+  #repeat-effect + hr {
+    grid-column: 1 / -1;
+  }
+
+  [role="group"] + hr {
+    display: none;
+  }
 }
 
 /* まとまりの中の区切りは、まとまりどうしの区切りより控えめにする */
@@ -1220,6 +1269,46 @@ dialog input[type="number"] {
   gap: 8px;
 }
 
+/* 大きい絵を縮める画面 */
+.shrink-methods {
+  display: grid;
+}
+
+.shrink-methods label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shrink-methods small {
+  display: block;
+  color: #555;
+  font-size: 11px;
+}
+
+/* 大きさを変えても、画面の高さが動かないようにする */
+.size-sample-box {
+  display: grid;
+  height: 150px;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+}
+
+.size-sample {
+  max-width: 100%;
+  max-height: 148px;
+  image-rendering: pixelated;
+}
+
+.size-sample.unavailable {
+  display: none;
+}
+
+#new-from-clipboard {
+  width: 100%;
+}
+
 .size-presets {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1241,6 +1330,108 @@ dialog input[type="number"] {
 
 .resize-methods {
   display: grid;
+}
+
+/* 減色の画面 */
+.reduce-kinds {
+  display: grid;
+}
+
+.reduce-kinds p {
+  font-weight: 600;
+}
+
+.reduce-adaptive {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 8px;
+}
+
+.reduce-kinds kbd {
+  margin-left: auto;
+}
+
+/* 点描と風の画面 */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices label {
+  min-height: 32px;
+}
+
+/* 文字を入れる画面 */
+dialog textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.text-font,
+.text-styles,
+.text-edges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+#text-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+#text-dialog form {
+  gap: 10px;
+}
+
+.text-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.text-font select {
+  width: 168px;
+}
+
+.font-note:empty {
+  display: none;
+}
+
+.text-preview {
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  height: 180px;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid #8a9099;
+  background: repeating-conic-gradient(#d5d8dd 0% 25%, #fff 0% 50%) 0 0 / 16px 16px;
+}
+
+.text-preview canvas {
+  image-rendering: pixelated;
+}
+
+.dialog-buttons :disabled {
+  opacity: 0.5;
 }
 
 /* 図形を描く画面 */

@@ -2,6 +2,9 @@
 
 export const SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
 
+/** PNG で始まっているか。ほかの形式と見分けるために使う。 */
+export const isPng = (bytes) => SIGNATURE.every((byte, i) => bytes[i] === byte);
+
 export const GRAY = 0;
 export const RGB = 2;
 export const INDEXED = 3;

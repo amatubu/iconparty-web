@@ -1,15 +1,21 @@
 // 手元のファイルの読み書き。Chrome と Edge などでは、選んだファイルに上書きできる (File System Access API)。
 // 使えないブラウザでは、ファイル選択の画面とダウンロードを使う。
 
-const MIME_TYPES = { png: 'image/png', ora: 'image/openraster', json: 'application/json' };
+const MIME_TYPES = { png: 'image/png', ora: 'image/openraster', json: 'application/json', shapes: 'application/json' };
 const PICKER_TYPES = {
   png: { description: 'PNG 画像', accept: { [MIME_TYPES.png]: ['.png'] } },
   ora: { description: 'OpenRaster (レイヤー付き)', accept: { [MIME_TYPES.ora]: ['.ora'] } },
-  json: { description: 'くり返す形', accept: { [MIME_TYPES.json]: ['.json'] } },
+  json: { description: 'ブレンドパレット', accept: { [MIME_TYPES.json]: ['.json'] } },
+  shapes: { description: 'くり返す形', accept: { [MIME_TYPES.shapes]: ['.json'] } },
 };
+/** ブラウザが読めるかどうかは、開くときに確かめる。 */
 const OPEN_TYPES = [{
-  description: 'PNG と OpenRaster',
-  accept: { [MIME_TYPES.png]: ['.png'], [MIME_TYPES.ora]: ['.ora'] },
+  description: '画像とブレンドパレット',
+  accept: {
+    'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif', '.bmp', '.webp', '.avif', '.heic', '.heif'],
+    [MIME_TYPES.ora]: ['.ora'],
+    [MIME_TYPES.json]: ['.json'],
+  },
 }];
 
 export const canOverwrite = 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
@@ -31,7 +37,7 @@ export async function pickHandleToOpen() {
 }
 
 /**
- * @param {'png' | 'ora' | 'json'} format
+ * @param {'png' | 'ora' | 'json' | 'shapes'} format
  * @returns {Promise<FileSystemFileHandle | null>}
  */
 export function pickHandleToSave(suggestedName, format) {
@@ -70,7 +76,7 @@ export function pickFile() {
   });
 }
 
-/** @param {'png' | 'ora' | 'json'} format */
+/** @param {'png' | 'ora' | 'json' | 'shapes'} format */
 export function download(bytes, name, format) {
   const url = URL.createObjectURL(new Blob([bytes], { type: MIME_TYPES[format] }));
   const link = document.createElement('a');

@@ -2,14 +2,21 @@ import { Bitmap, alphaOf, copyRect, packColor } from './bitmap.js';
 import { drawLine, floodFill } from './drawing.js';
 
 /**
+ * 浮いている絵の重ね方。clearsWhite は白い所で下の絵を見せること (元アプリの「透明」)、
+ * blends は下の絵と半分ずつ混ぜること (元アプリの「ブレンド」)。両方を一緒に使える。
+ * @typedef {{clearsWhite: boolean, blends: boolean}} Overlay
+ */
+
+/**
  * 選択範囲。作ったあとは中身を変えず、変えるときは新しく作る。
  *
  * left、top、width、height は範囲を囲む矩形。mask は矩形の中の 1 ドットごとに、選んでいれば 1、
  * いなければ 0。矩形の全部を選んでいれば null。
  * floating は、動かしたか貼り付けて下の絵から浮いている絵で、base はその下にある画像全体の画素。
+ * overlay は重ね方で、なければ、どちらもしない。
  * 浮いている間も、Editor の bitmap は重ねたあとの絵を持つ。浮いていなければ、範囲は必ず画像の中にある。
  * @typedef {{left: number, top: number, width: number, height: number, mask: Uint8Array | null,
- *   floating: {pixels: Uint32Array, base: Uint32Array} | null}} Selection
+ *   floating: {pixels: Uint32Array, base: Uint32Array} | null, overlay?: Overlay}} Selection
  */
 
 /** 画像の座標の点を選んでいるかどうか */

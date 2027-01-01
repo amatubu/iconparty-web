@@ -28,12 +28,16 @@ export class CanvasView extends EventTarget {
   #grid;
   #penFrame;
   #dotFrame;
+  #ruler;
   #selectionFrame;
   #lassoFrame;
   /** 枠の線を作ったときの選択範囲 */
   #outlined = null;
   /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
   #hover = null;
+  /** ルーラーで示す位置。{clientX, clientY}。描いている指も含む。画像の外では null */
+  #rulerPoint = null;
+  #showsRuler = false;
   #zoom = DEFAULT_ZOOM;
   #preferredZoom;
   #renderRequested = false;
@@ -45,6 +49,7 @@ export class CanvasView extends EventTarget {
   #touches = new Map();
   #pinch = null;
   #penSeen = false;
+  #showsSelection = true;
 
   /** @param {{zoom?: number | null}} options zoom は前回使った倍率 */
   constructor(viewport, editor, { zoom = null } = {}) {
@@ -57,6 +62,7 @@ export class CanvasView extends EventTarget {
     this.#grid = viewport.querySelector('.grid');
     this.#penFrame = viewport.querySelector('.pen-frame');
     this.#dotFrame = viewport.querySelector('.dot-frame');
+    this.#ruler = viewport.querySelector('.ruler');
     this.#selectionFrame = viewport.querySelector('.selection-frame');
     this.#lassoFrame = viewport.querySelector('.lasso-frame');
 
@@ -100,6 +106,17 @@ export class CanvasView extends EventTarget {
     const { x, y } = this.#center();
     const { left, top } = this.#stage.getBoundingClientRect();
     return { x: (x - left) / this.#zoom, y: (y - top) / this.#zoom };
+  }
+
+  /** 選択範囲の枠を見せるかどうか */
+  get showsSelection() {
+    return this.#showsSelection;
+  }
+
+  set showsSelection(shown) {
+    if (shown === this.#showsSelection) return;
+    this.#showsSelection = shown;
+    this.#updateSelectionFrame();
   }
 
   /** 画像の中の見えている範囲。端の欠けたドットも含む。 */
@@ -148,6 +165,12 @@ export class CanvasView extends EventTarget {
     this.#grid.style.setProperty('--guide', guide);
   }
 
+  /** マウスやペンのある行と列を、画像の端まで示すかどうか */
+  setRuler(shown) {
+    this.#showsRuler = shown;
+    this.#updateRuler();
+  }
+
   /** 最後に選んだ倍率か既定の倍率で表示し、収まらなければ収まるまで縮小する。 */
   #showNewImage() {
     this.#zoom = this.#preferredZoom ?? DEFAULT_ZOOM;
@@ -175,6 +198,7 @@ export class CanvasView extends EventTarget {
    */
   updatePenFrame() {
     this.#updateDotFrame();
+    this.#updateRuler();
     const hover = this.#hover;
     const tool = this.#action ? this.#action.tool : hover?.altKey ? 'eyedropper' : this.#editor.tool;
     const pen = this.#editor.penSizes[tool];
@@ -200,6 +224,16 @@ export class CanvasView extends EventTarget {
     for (const animation of this.#dotFrame.getAnimations()) animation.currentTime = 0;
   }
 
+  #updateRuler() {
+    this.#ruler.hidden = !this.#showsRuler || !this.#rulerPoint;
+    if (this.#ruler.hidden) return;
+    const { x, y } = this.#toImage(this.#rulerPoint);
+    const { width, height } = this.#editor.image;
+    const [row, column] = this.#ruler.children;
+    this.#placeFrame(row, { left: 0, top: y, width, height: 1 });
+    this.#placeFrame(column, { left: x, top: 0, width: 1, height });
+  }
+
   /** 選択範囲と、なげなわでなぞっている線を示す。 */
   #updateSelectionFrame() {
     const { selection, lassoPoints, image: bitmap } = this.#editor;
@@ -209,8 +243,8 @@ export class CanvasView extends EventTarget {
       const line = lassoPoints.map(({ x, y }) => `${x + 0.5} ${y + 0.5}`).join('L');
       this.#drawOutline(this.#lassoFrame, bitmap, `M${line}`);
     }
-    this.#selectionFrame.hidden = !selection;
-    if (!selection) return;
+    this.#selectionFrame.hidden = !selection || !this.#showsSelection;
+    if (this.#selectionFrame.hidden) return;
     this.#placeFrame(this.#selectionFrame, selection);
     const { width, height, mask } = selection;
     const last = this.#outlined;
@@ -252,6 +286,10 @@ export class CanvasView extends EventTarget {
       onImage && event.pointerType !== 'touch'
         ? { clientX: event.clientX, clientY: event.clientY, altKey: event.altKey }
         : null;
+    const draws = Boolean(this.#action?.tool);
+    this.#rulerPoint = onImage && (draws || event.pointerType !== 'touch')
+      ? { clientX: event.clientX, clientY: event.clientY }
+      : null;
     this.updatePenFrame();
   }
 
@@ -393,6 +431,7 @@ export class CanvasView extends EventTarget {
     this.#touches.delete(event.pointerId);
     if (this.#touches.size < 2) this.#pinch = null;
     if (this.#action?.pointerId === event.pointerId) this.#finish(how);
+    if (event.pointerType === 'touch' && !this.#action) this.#setHover(null);
   }
 
   #finish(how) {
