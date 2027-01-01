@@ -1,23 +1,34 @@
+import { isAnimated } from './animation.js';
 import { Bitmap } from './bitmap.js';
+import { ChoiceDialog } from './choice-dialog.js';
 import { Editor } from './editor.js';
 import {
   canOverwrite, download, pickFile, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
 } from './file-access.js';
 import { fileNameFor } from './file-name.js';
+import { FileError } from './file-error.js';
 import { FigureDialog } from './figure-dialog.js';
+import { hasPartialAlpha, readImageFile, toImageData } from './image-file.js';
+import { isLarge } from './image-size.js';
 import { LayerPanel } from './layer-panel.js';
 import { OraError, decodeOra, encodeOra, isZip } from './ora/index.js';
+import { decodeBlend, encodeBlend, isJson } from './palette/blend-file.js';
 import { ColorPalette } from './palette/color-palette.js';
 import { WHITE } from './palette/colors.js';
+import { FIXED_MARKS, usedMarks } from './palette/marks.js';
 import { PatternPicker } from './pattern-picker.js';
 import { isSolid } from './patterns.js';
-import { PngError, decodePng, encodePng } from './png/index.js';
+import { PngError, decodePng, encodePng, isPng } from './png/index.js';
 import { Preview } from './preview.js';
+import { ReduceDialog } from './reduce-dialog.js';
+import { REDUCTIONS } from './reduce.js';
 import { RotateDialog } from './rotate-dialog.js';
 import { loadSettings, saveSettings } from './settings.js';
+import { ShrinkDialog } from './shrink-dialog.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
 import { browserStorage } from './storage.js';
 import { isSamePicture, pictureFrom, readPicture, writePicture } from './system-clipboard.js';
+import { TextDialog } from './text-dialog.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -201,12 +212,34 @@ function showMessage(text) {
 
 /** ファイルの中身による失敗を画面に出す。それ以外は不具合なので隠さない。 */
 function showFileError(error) {
-  if (!(error instanceof PngError || error instanceof OraError)) throw error;
+  if (![PngError, OraError, FileError].some((type) => error instanceof type)) throw error;
   showMessage(error.message);
 }
 
-/** 中身を読み、絵を差し替える関数と、知らせることを返す。 */
-async function decodeFile(bytes) {
+const shrinkDialog = new ShrinkDialog($('#shrink-dialog'));
+const PARTIAL_ALPHA_NOTE = '半透明の画素があります。スポイトで色と不透明度を拾えます。';
+
+/** PNG 以外の画像を読む。元のファイルを PNG で上書きしないように、copies を付けて返す。取りやめたときは null */
+async function decodeByBrowser(file, bytes) {
+  const image = await readImageFile(file);
+  try {
+    const size = isLarge(image) ? await shrinkDialog.ask(image) : image;
+    if (!size) return null;
+    const data = toImageData(image, size);
+    const notes = [
+      size.width === image.width ? '' : `元の ${image.width}×${image.height} から縮小しました。`,
+      isAnimated(bytes) ? '動く画像なので、1コマ目だけを開きました。' : '',
+      hasPartialAlpha(data) ? PARTIAL_ALPHA_NOTE : '',
+      '保存すると PNG の別のファイルになり、元のファイルは変わりません。',
+    ];
+    return { size: data, load: () => editor.load(data), note: notes.join(''), copies: true };
+  } finally {
+    image.close();
+  }
+}
+
+/** 中身を読み、絵を差し替える関数と、知らせることを返す。取りやめたときは null */
+async function decodeFile(file, bytes) {
   if (isZip(bytes)) {
     const { layers, active, simplified } = await decodeOra(bytes);
     return {
@@ -217,28 +250,35 @@ async function decodeFile(bytes) {
         : '',
     };
   }
+  if (!isPng(bytes)) return decodeByBrowser(file, bytes);
   const { image, info } = await decodePng(bytes);
   return {
     size: image,
     load: () => editor.load(image),
-    note: info.hasPartialAlpha ? '半透明の画素があります。スポイトで色と不透明度を拾えます。' : '',
+    note: info.hasPartialAlpha ? PARTIAL_ALPHA_NOTE : '',
   };
 }
 
 async function openFile(file, handle = null) {
   let opened;
   try {
-    opened = await decodeFile(new Uint8Array(await file.arrayBuffer()));
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (isJson(bytes)) {
+      palette.loadBlend(decodeBlend(bytes));
+      showMessage(`${file.name} をブレンドパレットに読み込み、ロックしました。`);
+      return;
+    }
+    opened = await decodeFile(file, bytes);
   } catch (error) {
     showFileError(error);
     return;
   }
-  if (!confirmDiscard('破棄して開きますか?')) return;
-  const { size, load, note } = opened;
+  if (!opened || !confirmDiscard('破棄して開きますか?')) return;
+  const { size, load, note, copies = false } = opened;
   view.cancelAction();
   // 名前で保存の形式を決めるので、絵より先に替える
-  fileName = file.name;
-  fileHandle = handle;
+  fileName = copies ? fileNameFor(file.name, 'png') : file.name;
+  fileHandle = copies ? null : handle;
   load();
   savedRevision = editor.revision;
   showMessage(`${file.name} (${size.width}×${size.height}) を開きました。${note}`);
@@ -292,16 +332,16 @@ async function saveToFile(format, chooseFile) {
   showMessage(`${fileName} に保存しました。`);
 }
 
-/** 画像を別の PNG に書き出す。編集中の絵は、保存していないままにする。 */
-async function exportToPng(image, name) {
+/** 画像などを別のファイルに書き出す。編集中の絵は、保存していないままにする。 */
+async function exportFile(encode, name, format) {
   if (!canOverwrite) {
-    download(await encodePng(image), name, 'png');
+    download(await encode(), name, format);
     showMessage(`${name} をダウンロードしました。`);
     return;
   }
-  const handle = await pickHandleToSave(name, 'png');
+  const handle = await pickHandleToSave(name, format);
   if (!handle) return;
-  await writeFile(handle, await encodePng(image));
+  await writeFile(handle, await encode());
   showMessage(`${handle.name} に書き出しました。`);
 }
 
@@ -328,7 +368,7 @@ async function write(action) {
 const save = ({ chooseFile = false } = {}) =>
   write(() => (canOverwrite ? saveToFile(saveFormat(), chooseFile) : saveByDownload(saveFormat())));
 const saveAs = () => save({ chooseFile: true });
-const exportPng = () => write(() => exportToPng(editor.image, fileNameFor(fileName, 'png')));
+const exportPng = () => write(() => exportFile(() => encodePng(editor.image), fileNameFor(fileName, 'png'), 'png'));
 const exportSelection = () => write(async () => {
   const image = editor.cropSelected();
   if (!image) {
@@ -336,14 +376,16 @@ const exportSelection = () => write(async () => {
     return;
   }
   const whole = fileNameFor(fileName, 'png');
-  await exportToPng(image, whole.replace(/\.png$/, '-選択部分.png'));
+  await exportFile(() => encodePng(image), whole.replace(/\.png$/, '-選択部分.png'), 'png');
 });
+const exportBlend = () =>
+  write(() => exportFile(() => encodeBlend(palette.blendSource), 'ブレンドパレット.json', 'json'));
 
 $('#open').addEventListener('click', open);
 $('#save').addEventListener('click', () => save());
 $('#save-as').addEventListener('click', saveAs);
 $('#save-as').hidden = !canOverwrite;
-for (const [id, action] of [['export', exportPng], ['export-selection', exportSelection]]) {
+for (const [id, action] of [['export', exportPng], ['export-selection', exportSelection], ['export-blend', exportBlend]]) {
   $(`#${id}`).addEventListener('click', () => {
     $('#export-menu').open = false;
     document.activeElement.blur();
@@ -750,6 +792,25 @@ eraserButton.addEventListener('dblclick', () => {
   eraseAll();
 });
 
+const textDialog = new TextDialog($('#text-dialog'), settings.text, (picture, text, layerName) => {
+  remember({ text });
+  if (!editor.insert(picture, view.visibleRect, { layerName })) return;
+  // 入れた文字をすぐに動かせるようにする
+  selectTool('select');
+  setCombineMode('new');
+  const place = layerName === undefined ? '' : `新しいレイヤー「${layerName}」に`;
+  showMessage(editor.hidesFloating ? OVERFLOWING : `${place}文字を入れました。ドラッグか矢印キーで動かせます。`);
+});
+
+function openTextDialog() {
+  if (!view.busy) textDialog.open(editor);
+}
+
+$('#insert-text').addEventListener('click', () => {
+  document.activeElement.blur();
+  openTextDialog();
+});
+
 $('#select-all').addEventListener('click', selectAll);
 $('#auto-select').addEventListener('click', autoSelect);
 $('#deselect').addEventListener('click', deselect);
@@ -765,22 +826,46 @@ $('#paste').addEventListener('click', paste);
 $('#delete').addEventListener('click', deleteSelection);
 
 // 効果。選んだ所か、選んでいなければ今のレイヤーの全体にかける。image で始まるものは全部のレイヤーにかける
-function flip(vertical) {
-  if (!view.busy) editor.flip({ vertical });
+
+/** 最後にかけた効果。まだなければ null。{name, apply} */
+let lastEffect = null;
+
+/**
+ * 効果をかけて、「効果の繰り返し」でもう一度かけられるように覚える。
+ * @param {string} name メニューに出す名前
+ * @param {() => boolean | void} apply かけられなかったときは false を返す
+ */
+function runEffect(name, apply) {
+  if (view.busy || apply() === false) return;
+  lastEffect = { name, apply };
+  $('#repeat-effect').disabled = false;
+  $('#last-effect').textContent = name;
 }
+
+function repeatEffect() {
+  if (lastEffect) runEffect(lastEffect.name, lastEffect.apply);
+}
+
+const flip = (vertical) =>
+  runEffect(vertical ? '上下反転' : '左右反転', () => editor.flip({ vertical }));
 
 const OVERFLOWING = '画像からはみ出した所があります。選択をやめるまでは残っていて、動かすと見えます。';
 
-function rotate(angle) {
-  if (view.busy) return;
+function applyRotation(angle) {
   const hadSelection = editor.selection !== null;
-  if (!editor.rotate(angle)) return;
+  if (!editor.rotate(angle)) return false;
   if (!hadSelection && editor.selection) {
     // 回した絵をすぐに動かせるようにする
     selectTool('select');
     setCombineMode('new');
   }
   showMessage(editor.hidesFloating ? OVERFLOWING : '');
+  return true;
+}
+
+function rotate(angle) {
+  const name = angle === 180 ? '180°回転' : `${angle > 0 ? '右' : '左'}に${Math.abs(angle)}°回転`;
+  runEffect(name, () => applyRotation(angle));
 }
 
 editor.addEventListener('change', () => {
@@ -788,24 +873,85 @@ editor.addEventListener('change', () => {
 });
 
 /** 全部のレイヤーにかける。 */
-function transformImage(action) {
-  if (view.busy) return;
-  action();
-  showMessage('');
+function transformImage(name, action) {
+  runEffect(name, () => {
+    action();
+    showMessage('');
+  });
+}
+
+/** 今のレイヤーの色を変える。describe(変わったかどうか) が、知らせる文を返す。 */
+function runFilter(name, filter, describe) {
+  runEffect(name, () => {
+    if (!canEdit()) return false;
+    showMessage(describe(filter()));
+    return true;
+  });
 }
 
 function shade(direction) {
-  if (view.busy || !canEdit()) return;
-  const changed = editor.shade(direction);
-  showMessage(changed ? '' : `これ以上は${direction > 0 ? '明るく' : '暗く'}できません。`);
+  const name = direction > 0 ? '明るく' : '暗く';
+  runFilter(name, () => editor.shade(direction), (changed) => (changed ? '' : `これ以上は${name}できません。`));
 }
 
-function drawFigure({ kind, name, dots, opacity, replaces }) {
+function blur() {
+  runFilter('ぼかし', () => editor.blur(), (changed) => (changed ? '' : 'ぼかしても変わる所がありません。'));
+}
+
+function reduceColors({ kind, dither }) {
+  const { name: colors, max } = REDUCTIONS[kind];
+  const name = `${colors}${dither ? ' (ディザ)' : ''}`;
+  const unchanged = max ? `もう${max}色以下なので、色は変わりません。` : `もう${colors}に収まっています。`;
+  runFilter(name, () => editor.reduceColors({ kind, dither }), (changed) =>
+    (changed ? `${name}に減らしました。` : unchanged));
+}
+
+const reduceDialog = new ReduceDialog($('#reduce-dialog'), settings.reduce, (reduce) => {
+  remember({ reduce });
+  reduceColors(reduce);
+});
+
+function openReduceDialog() {
+  if (view.busy || !canEdit()) return;
+  reduceDialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}の色を、減らします。`);
+}
+
+function pointillize(options) {
+  runFilter('点描', () => editor.pointillize(options), (changed) => (changed ? '' : '点描にしても変わる所がありません。'));
+}
+
+const pointillizeDialog = new ChoiceDialog($('#pointillize-dialog'), settings.pointillize, (options) => {
+  remember({ pointillize: options });
+  pointillize(options);
+});
+
+function blowWind(options) {
+  runFilter('風', () => editor.wind(options), (changed) => (changed ? '' : '風で流れる絵がありません。'));
+}
+
+const windDialog = new ChoiceDialog($('#wind-dialog'), settings.wind, (options) => {
+  remember({ wind: options });
+  blowWind(options);
+});
+
+/** かける所を説明して、効果の画面を開く。 */
+function openEffectDialog(dialog, action) {
+  if (view.busy || !canEdit()) return;
+  dialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}${action}`);
+}
+
+function applyFigure({ kind, name, dots }) {
+  if (!editor.drawFigure(kind, { dots })) return false;
+  showMessage(`${name}を${opacityNote()}${dots}ドットの太さで描きました。`);
+  return true;
+}
+
+function drawFigure({ opacity, replaces, ...figure }) {
+  const { kind, name, dots } = figure;
   if (opacity !== null) setOpacity(opacity);
   setBlends(!replaces);
   remember({ figure: { kind, dots } });
-  if (!editor.drawFigure(kind, { dots })) return;
-  showMessage(`${name}を${opacityNote()}${dots}ドットの太さで描きました。`);
+  runEffect(`${name}を描く (${dots}ドット)`, () => applyFigure(figure));
 }
 
 const figureDialog = new FigureDialog($('#figure-dialog'), settings.figure, drawFigure);
@@ -824,6 +970,7 @@ function openFigureDialog() {
 
 const rotateDialog = new RotateDialog($('#rotate-dialog'), rotate);
 const EFFECTS = {
+  repeat: repeatEffect,
   flipHorizontal: () => flip(false),
   flipVertical: () => flip(true),
   rotateRight: () => rotate(90),
@@ -833,11 +980,15 @@ const EFFECTS = {
   drawFigure: openFigureDialog,
   lighten: () => shade(1),
   darken: () => shade(-1),
-  imageFlipHorizontal: () => transformImage(() => editor.flipImage()),
-  imageFlipVertical: () => transformImage(() => editor.flipImage({ vertical: true })),
-  imageRotateRight: () => transformImage(() => editor.rotateImage(90)),
-  imageRotateLeft: () => transformImage(() => editor.rotateImage(-90)),
-  imageRotateHalf: () => transformImage(() => editor.rotateImage(180)),
+  blur,
+  reduceColors: openReduceDialog,
+  pointillize: () => openEffectDialog(pointillizeDialog, 'を、絵の色の点で描き直します。'),
+  wind: () => openEffectDialog(windDialog, 'の絵を、ところどころ横に流します。'),
+  imageFlipHorizontal: () => transformImage('画像を左右反転', () => editor.flipImage()),
+  imageFlipVertical: () => transformImage('画像を上下反転', () => editor.flipImage({ vertical: true })),
+  imageRotateRight: () => transformImage('画像を右に90°回転', () => editor.rotateImage(90)),
+  imageRotateLeft: () => transformImage('画像を左に90°回転', () => editor.rotateImage(-90)),
+  imageRotateHalf: () => transformImage('画像を180°回転', () => editor.rotateImage(180)),
 };
 for (const button of document.querySelectorAll('[data-effect]')) {
   button.addEventListener('click', () => {
@@ -901,6 +1052,43 @@ function toggleSelectionFrame() {
   showSelectionFrame(!view.showsSelection);
   showMessage(view.showsSelection ? '' : '選択枠を隠しました。Shift + H で出せます。選択をやめると元に戻ります。');
 }
+
+// ルーラー
+function showRuler(shown) {
+  remember({ ruler: shown });
+  $('#ruler').checked = shown;
+  view.setRuler(shown);
+}
+
+$('#ruler').addEventListener('change', (event) => showRuler(event.target.checked));
+
+// パレットの色の印
+const MARKS_UPDATE_MS = 150;
+let marksTimer = null;
+
+function scheduleMarks() {
+  marksTimer ??= setTimeout(showMarks, MARKS_UPDATE_MS);
+}
+
+function showMarks() {
+  marksTimer = null;
+  // 大きい絵では数えるのに時間がかかるので、描き終えるのを待つ
+  if (view.busy) {
+    scheduleMarks();
+    return;
+  }
+  const kind = settings.paletteMark;
+  palette.setMarks(kind === 'used' ? usedMarks(editor.bitmap) : FIXED_MARKS[kind] ?? null);
+}
+
+$('#palette-mark').value = settings.paletteMark;
+$('#palette-mark').addEventListener('change', (event) => {
+  remember({ paletteMark: event.target.value });
+  showMarks();
+});
+editor.addEventListener('change', () => {
+  if (settings.paletteMark === 'used') scheduleMarks();
+});
 
 // プレビュー
 const preview = new Preview($('.preview'), $('#viewport'), editor, view, {
@@ -985,6 +1173,8 @@ const KEYS = {
   b: () => selectTool('bucket'),
   m: selectToolOrNextShape,
   f: fill,
+  a: blur,
+  r: repeatEffect,
   s: autoSelect,
   h: EFFECTS.flipHorizontal,
   v: EFFECTS.flipVertical,
@@ -1007,6 +1197,18 @@ const SHIFT_KEYS = {
   b: () => setOverlay({ blends: !editor.overlay.blends }),
   h: toggleSelectionFrame,
 };
+
+/**
+ * 減色のキー。元アプリと同じく、Shift でディザ、Option + 4 で 16 色グレーになる。
+ * Shift や Option を押すと入る文字が変わるので、文字ではなくキーの位置で調べる。
+ * @returns {{kind: string, dither: boolean} | null}
+ */
+function reductionFor({ code, altKey, shiftKey }) {
+  const kind = altKey
+    ? { Digit4: 'gray16' }[code]
+    : { Digit1: 'mono', Digit3: 'appleIcon', Digit4: 'color16', Digit6: 'web216' }[code];
+  return kind ? { kind, dither: shiftKey } : null;
+}
 
 /**
  * Tab は元アプリと同じく色を戻すキーだが、ブラウザではボタン間の移動にも使う。
@@ -1086,7 +1288,14 @@ document.addEventListener('keydown', (event) => {
   }
   // ボタンなどの上の Enter は、それを押すキーのままにする
   if (key === 'enter' && !event.target.closest('button, summary, select')) deselect();
-  if (event.repeat || event.altKey || event.target instanceof HTMLSelectElement) return;
+  if (event.repeat || event.target instanceof HTMLSelectElement) return;
+  const reduction = reductionFor(event);
+  if (reduction) {
+    event.preventDefault();
+    reduceColors(reduction);
+    return;
+  }
+  if (event.altKey) return;
   (event.shiftKey && SHIFT_KEYS[key] ? SHIFT_KEYS : KEYS)[key]?.();
 });
 
@@ -1104,5 +1313,7 @@ $('#show-selection').disabled = true;
 updateZoom();
 showImageSize();
 showGrid();
+showRuler(settings.ruler);
+showMarks();
 showPreview(settings.preview);
 showLayers(settings.layers);

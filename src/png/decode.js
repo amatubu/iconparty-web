@@ -4,7 +4,7 @@
 // ずれたり、色補正で値が変わったりするため、自前で画素を取り出す。
 
 import {
-  CHANNELS, GRAY, GRAY_ALPHA, INDEXED, MAX_SIDE, PngError, RGB, RGBA, SIGNATURE, crc32, paeth,
+  CHANNELS, GRAY, GRAY_ALPHA, INDEXED, MAX_SIDE, PngError, RGB, RGBA, SIGNATURE, crc32, isPng, paeth,
 } from './format.js';
 
 const ALLOWED_DEPTHS = {
@@ -71,7 +71,7 @@ function broken(detail) {
 }
 
 function parseChunks(bytes, maxPixels) {
-  if (bytes.length < 8 || SIGNATURE.some((b, i) => bytes[i] !== b)) {
+  if (!isPng(bytes)) {
     throw new PngError('not-png', 'PNG ファイルではありません。');
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

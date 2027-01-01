@@ -5,6 +5,8 @@ import { loadSettings, saveSettings } from '../src/settings.js';
 const DEFAULTS = {
   gridDots: false,
   gridGuide: 16,
+  ruler: false,
+  paletteMark: 'none',
   preview: true,
   previewPosition: null,
   previewZoom: 1,
@@ -17,6 +19,13 @@ const DEFAULTS = {
   blends: false,
   patternSet: 'standard',
   figure: { kind: 'edge', dots: 1 },
+  reduce: { kind: 'web216', dither: false },
+  pointillize: { amount: 'many', background: 'white' },
+  wind: { direction: 'right', power: 'weak' },
+  text: {
+    font: 'sans-serif', size: 12, weight: 'normal', bold: false, italic: false, underline: false,
+    outline: false, shadow: false, smooth: false, fills: false, newLayer: false, previewZoom: 0,
+  },
   zoom: null,
   pencil: { width: 1, height: 1 },
   eraser: { width: 2, height: 2 },
@@ -36,6 +45,8 @@ test('保存した設定を読み戻す', () => {
   const settings = {
     gridDots: true,
     gridGuide: 0,
+    ruler: true,
+    paletteMark: 'used',
     preview: false,
     previewPosition: { x: 1, y: 0.25 },
     previewZoom: 3,
@@ -48,6 +59,13 @@ test('保存した設定を読み戻す', () => {
     blends: true,
     patternSet: 'hyperCard',
     figure: { kind: 'diamond', dots: 3 },
+    reduce: { kind: 'gray16', dither: true },
+    pointillize: { amount: 'few', background: 'paleSource' },
+    wind: { direction: 'left', power: 'strong' },
+    text: {
+      font: 'Osaka', size: 9, weight: 'thick', bold: true, italic: true, underline: true,
+      outline: true, shadow: true, smooth: true, fills: true, newLayer: true, previewZoom: 1,
+    },
     newImage: { width: 32, height: 48, fill: 'transparent' },
     zoom: 16,
     pencil: { width: 3, height: 1 },
@@ -61,7 +79,7 @@ test('保存した設定を読み戻す', () => {
 
 test('壊れた設定や使えない保存先では既定値になる', () => {
   assert.deepEqual(loadSettings(memoryStorage('{')), DEFAULTS);
-  assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7}')), DEFAULTS);
+  assert.deepEqual(loadSettings(memoryStorage('{"gridDots":1,"gridGuide":7,"ruler":1,"paletteMark":"all"}')), DEFAULTS);
   const broken = '{"zoom":3,"alpha":0,"blends":1,"pencil":{"width":9},"eraser":2,"fore":"red","back":5,"previewPosition":{"x":2,"y":0},"previewZoom":5,"previewBackground":"red"}';
   assert.deepEqual(loadSettings(memoryStorage(broken)), DEFAULTS);
   assert.deepEqual(loadSettings(null), DEFAULTS);

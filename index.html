@@ -14,7 +14,7 @@
       <h1><img src="assets/redrawn/ip.png" alt="IconParty" title="IconParty" width="50" height="52"></h1>
       <div class="group">
         <button type="button" id="new" title="大きさを決めて、新しい絵を作る">新規</button>
-        <button type="button" id="open" title="PNG か、レイヤー付きの OpenRaster (.ora) を開く (Ctrl / ⌘ + O)">開く</button>
+        <button type="button" id="open" title="PNG、JPEG などの画像、レイヤー付きの OpenRaster (.ora)、ブレンドパレットを開く (Ctrl / ⌘ + O)">開く</button>
         <button type="button" id="save" title="保存 (Ctrl / ⌘ + S)">保存</button>
         <button type="button" id="save-as" title="別のファイルに保存 (Shift + Ctrl / ⌘ + S)" hidden>別名で保存</button>
         <details class="menu" id="export-menu" name="menu">
@@ -22,6 +22,8 @@
           <div class="menu-items">
             <button type="button" id="export" title="見えているとおりに 1 枚にまとめた PNG を作る。レイヤーは編集中の絵に残る">全体を PNG で</button>
             <button type="button" id="export-selection" title="見えている絵から選んだ所を切り抜いて、PNG を作る。選んでいない所は透明になる">選択部分を PNG で</button>
+            <hr>
+            <button type="button" id="export-blend" title="ブレンドパレットの色をファイルに残す。「開く」で読み込める">ブレンドパレット</button>
           </div>
         </details>
       </div>
@@ -58,9 +60,14 @@
           <button type="button" id="erase-all" title="マウスでは、消しゴムのダブルクリックでも使えます"><span>全消去<small>選んでいれば、その中だけ</small></span></button>
         </div>
       </details>
+      <div class="group">
+        <button type="button" id="insert-text" title="文字を入れる">文字</button>
+      </div>
       <details class="menu" id="effects" name="menu">
         <summary>効果</summary>
         <div class="menu-items">
+          <button type="button" id="repeat-effect" data-effect="repeat" disabled><span>効果の繰り返し<small id="last-effect"></small></span><kbd>R</kbd></button>
+          <hr>
           <div role="group" aria-labelledby="layer-effects">
             <p id="layer-effects">今のレイヤー<small>選んでいれば、その中だけ</small></p>
             <button type="button" data-effect="flipHorizontal">左右反転<kbd>H</kbd></button>
@@ -75,6 +82,11 @@
             <hr>
             <button type="button" data-effect="lighten">明るく</button>
             <button type="button" data-effect="darken">暗く</button>
+            <button type="button" data-effect="blur">ぼかし<kbd>A</kbd></button>
+            <button type="button" data-effect="reduceColors">減色…</button>
+            <hr>
+            <button type="button" data-effect="pointillize">点描…</button>
+            <button type="button" data-effect="wind">風…</button>
           </div>
           <hr>
           <div role="group" aria-labelledby="image-effects">
@@ -100,6 +112,15 @@
             </select>
           </label>
           <label title="隠しても、選択をやめると元に戻ります (Shift + H)"><input type="checkbox" id="show-selection" checked>選択枠<kbd>Shift+H</kbd></label>
+          <label title="マウスやペンのあるドットの行と列を、絵の端まで線で示す"><input type="checkbox" id="ruler">ルーラー</label>
+          <label title="パレットの色に付ける印">色の印
+            <select id="palette-mark">
+              <option value="none">なし</option>
+              <option value="used">使っている色</option>
+              <option value="appleIcon">Apple Icon Colors</option>
+              <option value="color16">16色カラー</option>
+            </select>
+          </label>
           <label><input type="checkbox" id="show-preview">プレビュー</label>
           <label><input type="checkbox" id="show-layers">レイヤー</label>
         </div>
@@ -202,6 +223,7 @@
         <div class="overlay">
           <div class="selection-frame" hidden><svg preserveAspectRatio="none" aria-hidden="true"><path/><path class="dashes"/></svg></div>
           <div class="lasso-frame" hidden><svg preserveAspectRatio="none" aria-hidden="true"><path/><path class="dashes"/></svg></div>
+          <div class="ruler" hidden><div></div><div></div></div>
           <div class="pen-frame" hidden></div>
         </div>
       </div>
@@ -292,6 +314,33 @@
       </form>
     </dialog>
 
+    <dialog id="reduce-dialog" aria-labelledby="reduce-title">
+      <form method="dialog">
+        <h2 id="reduce-title">減色</h2>
+        <p class="reduce-target"></p>
+        <div class="reduce-kinds" role="radiogroup" aria-label="減らしたあとの色">
+          <p>絵に合わせて選んだ色</p>
+          <div class="reduce-adaptive">
+            <label><input type="radio" name="kind" value="adaptive256">256色</label>
+            <label><input type="radio" name="kind" value="adaptive32">32色</label>
+            <label><input type="radio" name="kind" value="adaptive16">16色</label>
+          </div>
+          <p>決まった色</p>
+          <label><input type="radio" name="kind" value="web216"><span>Webセーフカラー (216色)</span><kbd>6</kbd></label>
+          <label><input type="radio" name="kind" value="appleIcon"><span>Apple Icon Colors (34色)</span><kbd>3</kbd></label>
+          <label><input type="radio" name="kind" value="color16"><span>16色カラー</span><kbd>4</kbd></label>
+          <label><input type="radio" name="kind" value="gray16"><span>16色グレー</span><kbd>Option / Alt + 4</kbd></label>
+          <label><input type="radio" name="kind" value="mono"><span>白黒</span><kbd>1</kbd></label>
+        </div>
+        <label><input type="checkbox" name="dither">ディザ (足りない色を細かい点で表す)</label>
+        <p>右のキーなら、この画面を開かずに減らせます。<kbd>Shift</kbd> も押すとディザになります。透明な所と不透明度は変わりません。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">減らす</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="figure-dialog" aria-labelledby="figure-title">
       <form method="dialog">
         <h2 id="figure-title">図形を描く</h2>
@@ -320,6 +369,117 @@
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit">描く</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="pointillize-dialog" aria-labelledby="pointillize-title">
+      <form method="dialog">
+        <h2 id="pointillize-title">点描</h2>
+        <p class="effect-target"></p>
+        <fieldset class="choices">
+          <legend>点の量</legend>
+          <label><input type="radio" name="amount" value="many">多め</label>
+          <label><input type="radio" name="amount" value="normal">普通</label>
+          <label><input type="radio" name="amount" value="few">少なめ</label>
+          <label><input type="radio" name="amount" value="sparse">まばら</label>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>背景</legend>
+          <label><input type="radio" name="background" value="white">白</label>
+          <label><input type="radio" name="background" value="transparent">透明</label>
+          <label><input type="radio" name="background" value="fore">前景色</label>
+          <label><input type="radio" name="background" value="source">元の絵</label>
+          <label><input type="radio" name="background" value="paleSource">元の絵を薄く</label>
+        </fieldset>
+        <p>点の位置は、かけるたびに変わります。取り消してから <kbd>R</kbd> を押すと、別の並びを試せます。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">かける</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="wind-dialog" aria-labelledby="wind-title">
+      <form method="dialog">
+        <h2 id="wind-title">風</h2>
+        <p class="effect-target"></p>
+        <fieldset class="choices">
+          <legend>向き</legend>
+          <label><input type="radio" name="direction" value="right">右へ</label>
+          <label><input type="radio" name="direction" value="left">左へ</label>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>強さ</legend>
+          <label><input type="radio" name="power" value="weak">弱い</label>
+          <label><input type="radio" name="power" value="normal">普通</label>
+          <label><input type="radio" name="power" value="strong">強い</label>
+        </fieldset>
+        <p>流れる行は、かけるたびに変わります。取り消してから <kbd>R</kbd> を押すと、別の流れ方を試せます。</p>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit">かける</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="text-dialog" aria-labelledby="text-title">
+      <form method="dialog">
+        <h2 id="text-title">文字を入れる</h2>
+        <textarea name="text" rows="2" maxlength="200" aria-label="入れる文字" placeholder="入れる文字" autocomplete="off" spellcheck="false"></textarea>
+        <div class="text-font">
+          <label>フォント <select name="font"></select></label>
+          <label>大きさ <input type="number" name="size" step="1" inputmode="numeric" required></label>
+          <button type="button" class="more-fonts" title="この端末に入っているフォントを全部、一覧に加える。初めてのときは、ブラウザが許可を求めます">ほかのフォントも一覧に出す</button>
+          <p class="font-note" role="status"></p>
+        </div>
+        <div class="text-styles">
+          <label><input type="checkbox" name="bold">太字</label>
+          <label><input type="checkbox" name="italic">斜体</label>
+          <label><input type="checkbox" name="underline">下線</label>
+          <label title="縁を前景色、中を背景色にする"><input type="checkbox" name="outline">袋文字</label>
+          <label title="袋文字の右下に影を付ける"><input type="checkbox" name="shadow">影文字</label>
+        </div>
+        <div class="text-edges">
+          <label title="字の線が途切れるときは太く、つぶれるときは細くします">線の太さ
+            <select name="weight">
+              <option value="thin">細め</option>
+              <option value="normal">標準</option>
+              <option value="thick">太め</option>
+            </select>
+          </label>
+          <label title="縁に半透明のドットを使う (アンチエイリアス)"><input type="checkbox" name="smooth">縁をなめらかに</label>
+          <label><input type="checkbox" name="fills">背景色で四角く塗る</label>
+        </div>
+        <div class="text-zoom">
+          <p class="text-result" role="status"></p>
+          <label>見本
+            <select name="previewZoom" aria-label="見本の倍率">
+              <option value="0">自動</option>
+              <option value="1">100% (原寸)</option>
+              <option value="2">200%</option>
+              <option value="4">400%</option>
+              <option value="8">800%</option>
+            </select>
+          </label>
+        </div>
+        <div class="text-preview" aria-label="入れる文字の見本"><canvas></canvas></div>
+        <label title="今のレイヤーの上に、文字だけのレイヤーを加える"><input type="checkbox" name="newLayer">新しいレイヤーに入れる</label>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit" title="Ctrl / ⌘ + Enter">入れる</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="shrink-dialog" aria-labelledby="shrink-title">
+      <form method="dialog">
+        <h2 id="shrink-title">大きい画像を開く</h2>
+        <p>元の大きさは <span class="original-size"></span> ドットです。大きいままだと、描くのが遅くなることがあります。</p>
+        <label>開く大きさ <select></select></label>
+        <div class="dialog-buttons">
+          <button type="button" class="cancel">キャンセル</button>
+          <button type="submit" value="open">開く</button>
         </div>
       </form>
     </dialog>

@@ -2,12 +2,15 @@ import {
   Bitmap, alphaOf, blendPixels, copyRect, packColor, pasteRect, shiftPixel,
   unpackColor,
 } from './bitmap.js';
+import { blur } from './blur.js';
 import { drawLine, markSameColor, stamp } from './drawing.js';
 import { figureMarks } from './figure.js';
 import { History } from './history.js';
 import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
 import { SOLID, isForeAt } from './patterns.js';
+import { pointillize } from './pointillize.js';
+import { reduceColors } from './reduce.js';
 import { resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, cropToSelection, expandSelection, invertSelection, isSelected, sameArea,
@@ -15,6 +18,7 @@ import {
   shrinkSelection, trimBlank,
 } from './selection.js';
 import { flipPicture, rotatePicture, transformBitmap } from './transform.js';
+import { wind } from './wind.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
 /** @typedef {import('./layers.js').Layer} Layer */
@@ -277,9 +281,9 @@ export class Editor extends EventTarget {
     this.#insertLayer(createLayer(`${name}のコピー`, copy, { visible, opacity }));
   }
 
-  #insertLayer(layer) {
+  #insertLayer(layer, selection = this.#settled) {
     const layers = this.layers.toSpliced(this.#activeIndex + 1, 0, layer);
-    this.#changeLayers({ layers, activeId: layer.id }, this.#settled);
+    this.#changeLayers({ layers, activeId: layer.id }, selection);
   }
 
   /** 選んでいるレイヤーを消して、すぐ下のレイヤーを選ぶ。最後の 1 枚は消さない。 */
@@ -459,16 +463,60 @@ export class Editor extends EventTarget {
    * @returns {boolean} 変わったかどうか
    */
   shade(direction) {
+    return this.#filter(({ pixels }, mask) => {
+      for (let i = 0; i < pixels.length; i++) {
+        if (mask === null || mask[i] === 1) pixels[i] = shiftPixel(pixels[i], direction * TONE_STEP);
+      }
+    });
+  }
+
+  /**
+   * 選んだ所を上下左右の隣と混ぜてぼかす。範囲の外の色は混ぜない。選んでいなければ、レイヤーの全体にかける。
+   * @returns {boolean} 変わったかどうか
+   */
+  blur() {
+    return this.#filter(blur);
+  }
+
+  /**
+   * 選んだ所の色を、決まった色だけに減らす。選んでいなければ、レイヤーの全体にかける。
+   * @param {{kind: string, dither?: boolean}} options reduceColors と同じ
+   * @returns {boolean} 変わったかどうか
+   */
+  reduceColors(options) {
+    return this.#filter((bitmap, mask) => reduceColors(bitmap, mask, options));
+  }
+
+  /**
+   * 選んだ所を点描風にする。選んでいなければ、レイヤーの全体にかける。点の位置は、かけるたびに変わる。
+   * @param {{amount: string, background: string}} options pointillize と同じ
+   * @returns {boolean} 変わったかどうか
+   */
+  pointillize(options) {
+    return this.#filter((bitmap, mask) => pointillize(bitmap, mask, { ...options, fore: this.colors.fore }));
+  }
+
+  /**
+   * 選んだ所に風を吹かせる。選んでいなければ、レイヤーの全体にかける。流れる行は、かけるたびに変わる。
+   * @param {{direction: string, power: string}} options wind と同じ
+   * @returns {boolean} 変わったかどうか
+   */
+  wind(options) {
+    return this.#filter((bitmap, mask) => wind(bitmap, mask, options));
+  }
+
+  /**
+   * 選んだ所か、選んでいなければレイヤーの全体の色を変える。浮いた絵は浮いたまま変える。
+   * @param {(bitmap: Bitmap, mask: Uint8Array | null) => void} convert mask が 0 の所は変えないこと
+   * @returns {boolean} 変わったかどうか
+   */
+  #filter(convert) {
     if (!this.#canEdit()) return false;
     const transaction = this.#transaction();
-    const { bitmap: { pixels }, mask, show, finish } = this.#paintTarget(true);
-    let changed = false;
-    for (let i = 0; i < pixels.length; i++) {
-      if (mask !== null && mask[i] === 0) continue;
-      const shaded = shiftPixel(pixels[i], direction * TONE_STEP);
-      if (shaded !== pixels[i]) changed = true;
-      pixels[i] = shaded;
-    }
+    const { bitmap, mask, show, finish } = this.#paintTarget(true);
+    const before = bitmap.pixels.slice();
+    convert(bitmap, mask);
+    const changed = bitmap.pixels.some((pixel, i) => pixel !== before[i]);
     show();
     finish();
     transaction.commit();
@@ -689,6 +737,32 @@ export class Editor extends EventTarget {
   }
 
   /**
+   * 新しい絵を浮かせて入れる。選んだ所があればその中央、なければ見えている範囲の中央に置く。
+   * @param {{width: number, height: number, pixels: Uint32Array}} picture
+   * @param {{left: number, top: number, width: number, height: number}} visible 画像の中の見えている範囲
+   * @param {{layerName?: string}} options layerName があれば、その名前の新しいレイヤーを今のレイヤーの上に加えて、そこに入れる
+   * @returns {boolean} 入れたかどうか
+   */
+  insert({ width, height, pixels }, visible, { layerName } = {}) {
+    if (layerName === undefined && !this.#canEdit()) return false;
+    const area = this.selection ?? visible;
+    const left = Math.floor(area.left + (area.width - width) / 2);
+    const top = Math.floor(area.top + (area.height - height) / 2);
+    if (layerName !== undefined) {
+      const layer = createLayer(layerName, new Bitmap(this.bitmap.width, this.bitmap.height));
+      const floating = { pixels, base: layer.bitmap.pixels.slice() };
+      const selection = { ...this.#keepInside({ left, top, width, height, mask: null }), floating };
+      stamp(layer.bitmap, selection, pixels);
+      this.#insertLayer(layer, selection);
+      return true;
+    }
+    const transaction = this.#transaction();
+    this.#float({ pixels, base: this.bitmap.pixels.slice() }, { left, top, width, height, mask: null });
+    transaction.commit();
+    return true;
+  }
+
+  /**
    * 選んだ絵を動かす。
    * @param {{merge?: boolean}} options merge は、直前もこの操作なら取り消しの 1 段階にまとめる
    */
@@ -813,19 +887,23 @@ export class Editor extends EventTarget {
     return { pixels, base: this.bitmap.pixels.slice() };
   }
 
-  /** 浮いた絵を、選択範囲と同じ形の area の位置に重ねる。矩形の 1 ドットは画像の中に残す。 */
-  #float(floating, { left, top, width, height, mask, overlay = OPAQUE }) {
-    this.selection = {
+  /** 矩形の 1 ドットが画像の中に残るように、選択範囲と同じ形の area の位置を直す。 */
+  #keepInside({ left, top, width, height, mask, overlay = OPAQUE }) {
+    return {
       left: clamp(left, 1 - width, this.bitmap.width - 1),
       top: clamp(top, 1 - height, this.bitmap.height - 1),
       width,
       height,
       mask,
-      floating,
       overlay,
     };
+  }
+
+  /** 浮いた絵を、選択範囲と同じ形の area の位置に重ねる。 */
+  #float(floating, area) {
+    this.selection = { ...this.#keepInside(area), floating };
     this.bitmap.pixels.set(floating.base);
-    stamp(this.bitmap, this.selection, floating.pixels, overlay);
+    stamp(this.bitmap, this.selection, floating.pixels, this.selection.overlay);
   }
 
   /**

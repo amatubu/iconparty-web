@@ -38,6 +38,7 @@ export class ColorPalette extends EventTarget {
   #targetButtons = {};
   #removing = false; // お気に入りの削除モード
   #removeButton;
+  #marks = null;
 
   constructor(root, { fore, back, storage = browserStorage() } = {}) {
     super();
@@ -79,6 +80,21 @@ export class ColorPalette extends EventTarget {
   // 前景色を1段階暗くする。
   darken() {
     this.#pick('fore', this.#state.blend.tones[3]);
+  }
+
+  // ブレンドパレットの中身のもとになった 2 色 { current, previous }。ロック中は、ロックしたときの色。
+  get blendSource() { return this.#state.blendSource; }
+
+  // 保存してあった 2 色のブレンドにして、ロックする。
+  loadBlend(source) {
+    this.#state.loadBlend(source);
+    this.#render();
+  }
+
+  // marks.has(色) が true の色に印を付ける。null なら付けない。
+  setMarks(marks) {
+    this.#marks = marks;
+    this.#render();
   }
 
   #copy(target) {
@@ -272,9 +288,14 @@ export class ColorPalette extends EventTarget {
       cell.classList.toggle('is-empty', i >= favorites.length);
     });
 
-    for (const { cells, colors: list } of [
-      ...this.#grids, { cells: this.#favoriteCells, colors: favorites },
-    ]) {
+    const grids = [...this.#grids, { cells: this.#favoriteCells, colors: favorites }];
+    for (const { cells, colors: list } of [...grids, { cells: this.#blendCells, colors }]) {
+      cells.forEach((cell, i) => {
+        const marked = list[i] !== undefined && (this.#marks?.has(list[i]) ?? false);
+        cell.classList.toggle('is-marked', marked);
+      });
+    }
+    for (const { cells, colors: list } of grids) {
       // 黒はカラーパレット2に3つある。元のアプリと同じく、最後の灰色の列に印を付ける
       const selected = list.findLastIndex((c) => sameColor(c, fore));
       cells.forEach((cell, i) => {
