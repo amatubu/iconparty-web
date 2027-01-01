@@ -1,5 +1,6 @@
 import { isAnimated } from './animation.js';
 import { Bitmap } from './bitmap.js';
+import { ChoiceDialog } from './choice-dialog.js';
 import { Editor } from './editor.js';
 import {
   canOverwrite, download, pickFile, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
@@ -26,6 +27,7 @@ import { loadSettings, saveSettings } from './settings.js';
 import { ShrinkDialog } from './shrink-dialog.js';
 import { NewImageDialog, ResizeDialog } from './size-dialogs.js';
 import { browserStorage } from './storage.js';
+import { TextDialog } from './text-dialog.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -606,6 +608,25 @@ function paste() {
   editor.paste(view.visibleRect);
 }
 
+const textDialog = new TextDialog($('#text-dialog'), settings.text, (picture, text, layerName) => {
+  remember({ text });
+  if (!editor.insert(picture, view.visibleRect, { layerName })) return;
+  // 入れた文字をすぐに動かせるようにする
+  selectTool('select');
+  setCombineMode('new');
+  const place = layerName === undefined ? '' : `新しいレイヤー「${layerName}」に`;
+  showMessage(editor.hidesFloating ? OVERFLOWING : `${place}文字を入れました。ドラッグか矢印キーで動かせます。`);
+});
+
+function openTextDialog() {
+  if (!view.busy) textDialog.open(editor);
+}
+
+$('#insert-text').addEventListener('click', () => {
+  document.activeElement.blur();
+  openTextDialog();
+});
+
 $('#select-all').addEventListener('click', selectAll);
 $('#auto-select').addEventListener('click', autoSelect);
 $('#deselect').addEventListener('click', deselect);
@@ -711,6 +732,30 @@ function openReduceDialog() {
   reduceDialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}の色を、減らします。`);
 }
 
+function pointillize(options) {
+  runFilter('点描', () => editor.pointillize(options), (changed) => (changed ? '' : '点描にしても変わる所がありません。'));
+}
+
+const pointillizeDialog = new ChoiceDialog($('#pointillize-dialog'), settings.pointillize, (options) => {
+  remember({ pointillize: options });
+  pointillize(options);
+});
+
+function blowWind(options) {
+  runFilter('風', () => editor.wind(options), (changed) => (changed ? '' : '風で流れる絵がありません。'));
+}
+
+const windDialog = new ChoiceDialog($('#wind-dialog'), settings.wind, (options) => {
+  remember({ wind: options });
+  blowWind(options);
+});
+
+/** かける所を説明して、効果の画面を開く。 */
+function openEffectDialog(dialog, action) {
+  if (view.busy || !canEdit()) return;
+  dialog.open(`${editor.selection ? '選んだ所' : '今のレイヤーの全体'}${action}`);
+}
+
 function applyFigure({ kind, name, dots }) {
   if (!editor.drawFigure(kind, { dots })) return false;
   showMessage(`${name}を${opacityNote()}${dots}ドットの太さで描きました。`);
@@ -753,6 +798,8 @@ const EFFECTS = {
   darken: () => shade(-1),
   blur,
   reduceColors: openReduceDialog,
+  pointillize: () => openEffectDialog(pointillizeDialog, 'を、絵の色の点で描き直します。'),
+  wind: () => openEffectDialog(windDialog, 'の絵を、ところどころ横に流します。'),
   imageFlipHorizontal: () => transformImage('画像を左右反転', () => editor.flipImage()),
   imageFlipVertical: () => transformImage('画像を上下反転', () => editor.flipImage({ vertical: true })),
   imageRotateRight: () => transformImage('画像を右に90°回転', () => editor.rotateImage(90)),
