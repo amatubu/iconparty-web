@@ -269,6 +269,16 @@ function selectToolOrNextShape() {
 }
 
 for (const input of shapeInputs) input.addEventListener('change', () => selectShape(input.value));
+const combineInputs = [...document.querySelectorAll('input[name="combine-mode"]')];
+
+function setCombineMode(mode) {
+  editor.combineMode = mode;
+  for (const input of combineInputs) input.checked = input.value === mode;
+}
+
+for (const input of combineInputs) {
+  input.addEventListener('change', () => setCombineMode(input.value));
+}
 $('#apart').addEventListener('change', (event) => {
   editor.selectsApart = event.target.checked;
 });
@@ -308,6 +318,8 @@ function cut() {
 function paste() {
   if (view.busy || !editor.canPaste) return;
   selectTool('select');
+  // 貼った絵をすぐに動かせるようにする
+  setCombineMode('new');
   editor.paste(view.visibleRect);
 }
 
@@ -463,6 +475,7 @@ window.addEventListener('beforeunload', (event) => {
 
 selectTool(editor.tool);
 selectShape(editor.selectShape);
+setCombineMode(editor.combineMode);
 showOpacity();
 updateEditButtons();
 updateZoom();

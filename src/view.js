@@ -28,6 +28,7 @@ export class CanvasView extends EventTarget {
   #grid;
   #penFrame;
   #selectionFrame;
+  #lassoFrame;
   /** 枠の線を作ったときの選択範囲 */
   #outlined = null;
   /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
@@ -55,6 +56,7 @@ export class CanvasView extends EventTarget {
     this.#grid = viewport.querySelector('.grid');
     this.#penFrame = viewport.querySelector('.pen-frame');
     this.#selectionFrame = viewport.querySelector('.selection-frame');
+    this.#lassoFrame = viewport.querySelector('.lasso-frame');
 
     editor.addEventListener('change', () => this.#requestRender());
     editor.addEventListener('load', () => this.#showNewImage());
@@ -167,17 +169,14 @@ export class CanvasView extends EventTarget {
     this.#placeFrame(this.#penFrame, { ...penRect(this.#toImage(hover), pen), ...pen });
   }
 
-  /** 選択範囲を枠で示す。 */
+  /** 選択範囲と、なげなわでなぞっている線を示す。 */
   #updateSelectionFrame() {
     const { selection, lassoPoints, bitmap } = this.#editor;
+    this.#lassoFrame.hidden = !lassoPoints;
     if (lassoPoints) {
-      const { width, height } = bitmap;
-      this.#selectionFrame.hidden = false;
-      this.#placeFrame(this.#selectionFrame, { left: 0, top: 0, width, height });
+      this.#placeFrame(this.#lassoFrame, { left: 0, top: 0, width: bitmap.width, height: bitmap.height });
       const line = lassoPoints.map(({ x, y }) => `${x + 0.5} ${y + 0.5}`).join('L');
-      this.#drawOutline(width, height, `M${line}`);
-      this.#outlined = null;
-      return;
+      this.#drawOutline(this.#lassoFrame, bitmap, `M${line}`);
     }
     this.#selectionFrame.hidden = !selection;
     if (!selection) return;
@@ -186,12 +185,12 @@ export class CanvasView extends EventTarget {
     const last = this.#outlined;
     this.#outlined = selection;
     if (last?.mask === mask && last.width === width && last.height === height) return;
-    this.#drawOutline(width, height, outlinePath(selection));
+    this.#drawOutline(this.#selectionFrame, selection, outlinePath(selection));
   }
 
-  #drawOutline(width, height, path) {
-    this.#selectionFrame.firstElementChild.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    for (const line of this.#selectionFrame.querySelectorAll('path')) line.setAttribute('d', path);
+  #drawOutline(frame, { width, height }, path) {
+    frame.firstElementChild.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    for (const line of frame.querySelectorAll('path')) line.setAttribute('d', path);
   }
 
   #placeFrame({ style }, { left, top, width, height }) {
@@ -204,7 +203,9 @@ export class CanvasView extends EventTarget {
   /** 選択ツールで選択範囲の中にあるときは、動かせることをカーソルで示す。 */
   #updateCursor(event) {
     if (this.#action) return;
-    const grabs = this.#editor.tool === 'select' && this.#isOnSelection(event);
+    const { tool, combineMode } = this.#editor;
+    const grabs =
+      tool === 'select' && combineMode === 'new' && !event.shiftKey && this.#isOnSelection(event);
     this.#viewport.classList.toggle('on-selection', grabs);
     this.#viewport.classList.toggle('duplicates', grabs && event.altKey);
   }
@@ -318,12 +319,15 @@ export class CanvasView extends EventTarget {
       constrain: event.shiftKey,
       replace: command || undefined,
       duplicate: event.altKey,
+      combine: event.shiftKey ? (event.altKey ? 'subtract' : 'add') : undefined,
     });
     return {
       tool,
       move: (moveEvent) => {
         const events = moveEvent.getCoalescedEvents?.() ?? [];
-        for (const e of events.length > 0 ? events : [moveEvent]) gesture.move(this.#toImage(e));
+        for (const e of events.length > 0 ? events : [moveEvent]) {
+          gesture.move(this.#toImage(e), { constrain: e.shiftKey });
+        }
       },
       end: gesture.end,
       cancel: gesture.cancel,
