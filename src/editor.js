@@ -4,8 +4,8 @@ import {
 import { drawLine, floodFill, replaceColor, stamp } from './drawing.js';
 import { History } from './history.js';
 import {
-  boundsOf, combineSelections, invertSelection, isSelected, sameArea, selectColor, selectEllipse,
-  selectLasso, selectRect,
+  boundsOf, combineSelections, expandSelection, invertSelection, isSelected, sameArea, selectBorder,
+  selectColor, selectEllipse, selectLasso, selectRect, shrinkSelection,
 } from './selection.js';
 
 /** @typedef {import('./selection.js').Selection} Selection */
@@ -138,6 +138,21 @@ export class Editor extends EventTarget {
   invertSelection() {
     if (!this.selection) return;
     this.#select(invertSelection(this.selection, this.bitmap));
+  }
+
+  /**
+   * 選択範囲を広げる ('expand')、狭める ('shrink')、すぐ外側の縁だけにする ('border')。
+   * 浮いている絵は、範囲が変わるときにその場所に固定する。
+   * @param {{dots?: number, corners?: boolean}} options corners は、斜めの隣も含めるかどうか
+   * @returns {boolean} 範囲が変わったかどうか。選ぶ所がなくなるときは、変えずに false を返す
+   */
+  reshapeSelection(kind, { dots = 1, corners = false } = {}) {
+    if (!this.selection) return false;
+    const reshape = { expand: expandSelection, shrink: shrinkSelection, border: selectBorder }[kind];
+    const reshaped = reshape(this.selection, this.bitmap, { dots, corners });
+    if (!reshaped || sameArea(reshaped, this.selection)) return false;
+    this.#select(reshaped);
+    return true;
   }
 
   /** 選択をやめる。浮いている絵はその場所に固定する。 */

@@ -102,6 +102,17 @@
           <button type="button" id="select-all" title="Ctrl / ⌘ + A">全体</button>
           <button type="button" id="deselect" title="Enter か Esc">解除</button>
           <button type="button" id="invert" title="選んだ所と選んでいない所を入れ替える (Shift + Ctrl / ⌘ + I)">反転</button>
+        </div>
+        <div class="reshape-options">
+          <label><select id="reshape-dots" aria-label="広げる、狭める、縁のドット数"></select>ドット</label>
+          <label title="入れると斜めの隣も含め、角が四角くなります"><input type="checkbox" id="reshape-corners">角も</label>
+        </div>
+        <div class="reshape-buttons">
+          <button type="button" id="expand" title="選択範囲を、選んだドット数だけ広げる">広げる</button>
+          <button type="button" id="shrink" title="選択範囲を、選んだドット数だけ狭める">狭める</button>
+          <button type="button" id="border" title="選択範囲のすぐ外側の縁だけを選ぶ。塗るとふちどりになる">縁</button>
+        </div>
+        <div class="selection-buttons">
           <button type="button" id="cut" title="Ctrl / ⌘ + X">切り取り</button>
           <button type="button" id="copy" title="Ctrl / ⌘ + C">コピー</button>
           <button type="button" id="paste" title="Ctrl / ⌘ + V">貼り付け</button>

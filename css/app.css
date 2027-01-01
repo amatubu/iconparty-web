@@ -306,6 +306,24 @@ fieldset {
   grid-column: span 2;
 }
 
+.reshape-options {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0;
+}
+
+.reshape-buttons {
+  margin-bottom: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.reshape-buttons button {
+  padding: 0;
+  white-space: nowrap;
+}
+
 kbd {
   padding: 0 5px;
   border: 1px solid currentcolor;

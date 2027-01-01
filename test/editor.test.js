@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { packColor, unpackColor } from '../src/bitmap.js';
 import { Editor } from '../src/editor.js';
-import { isSelected, outlinePath } from '../src/selection.js';
+import { isSelected, outlinePath, selectRect } from '../src/selection.js';
 
 const RED = { r: 255, g: 0, b: 0 };
 const BLACK = { r: 0, g: 0, b: 0 };
@@ -701,5 +701,67 @@ test('浮いた絵は、範囲が変わるときだけ固定する', () => {
   run(editor, [[3, 0], [4, 0]], { combine: 'add' });
   assert.equal(editor.selection.floating, null);
   assert.deepEqual(dumpSelection(editor), ['.####', '.##..']);
+  assert.deepEqual(dump(editor), moved);
+});
+
+/** 白地の真ん中の 1 ドットだけを選んだもの */
+function singleDot(size) {
+  const editor = new Editor(size, size);
+  const center = (size - 1) / 2;
+  editor.selection = selectRect({ left: center, top: center, width: 1, height: 1 }, editor.bitmap);
+  return editor;
+}
+
+test('範囲を広げると、角を含めれば四角、含めなければ角の取れた形になる', () => {
+  const round = singleDot(5);
+  assert.ok(round.reshapeSelection('expand', { dots: 2 }));
+  assert.deepEqual(dumpSelection(round), ['..#..', '.###.', '#####', '.###.', '..#..']);
+  const square = singleDot(5);
+  square.reshapeSelection('expand', { dots: 1, corners: true });
+  assert.deepEqual(dumpSelection(square), ['.....', '.###.', '.###.', '.###.', '.....']);
+  square.undo();
+  assert.deepEqual(dumpSelection(square), ['.....', '.....', '..#..', '.....', '.....']);
+});
+
+test('狭めると画像の端の側も狭まり、何も残らないときは変えない', () => {
+  const editor = new Editor(4, 4);
+  editor.selectAll();
+  assert.ok(editor.reshapeSelection('shrink'));
+  assert.deepEqual(dumpSelection(editor), ['....', '.##.', '.##.', '....']);
+  const before = editor.selection;
+  assert.equal(editor.reshapeSelection('shrink'), false);
+  assert.equal(editor.selection, before);
+});
+
+test('縁は選択範囲の外側で、塗っても中の絵は変わらない', () => {
+  const editor = singleDot(5);
+  run(editor, [[2, 2]], { tool: 'bucket' });
+  editor.colors.fore = RED;
+  assert.ok(editor.reshapeSelection('border'));
+  run(editor, [[2, 1]], { tool: 'bucket', replace: true });
+  assert.deepEqual(dump(editor), ['.....', '..*..', '.*#*.', '..*..', '.....']);
+  const square = singleDot(3);
+  square.reshapeSelection('border', { corners: true });
+  assert.deepEqual(dumpSelection(square), ['###', '#.#', '###']);
+});
+
+test('画像全体の外側に縁はなく、画像の外は切り捨てる', () => {
+  const editor = new Editor(3, 3);
+  editor.selectAll();
+  assert.equal(editor.reshapeSelection('border'), false);
+  assert.equal(editor.reshapeSelection('expand'), false);
+  editor.selection = selectRect({ left: 0, top: 0, width: 1, height: 1 }, editor.bitmap);
+  editor.reshapeSelection('border');
+  assert.deepEqual(dumpSelection(editor), ['.#.', '#..', '...']);
+});
+
+test('浮いた絵の範囲を広げると、その場所に固定する', () => {
+  const editor = checkered(5, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  editor.nudge(1, 0);
+  const moved = dump(editor);
+  editor.reshapeSelection('expand');
+  assert.equal(editor.selection.floating, null);
+  assert.deepEqual(dumpSelection(editor), ['####.', '####.']);
   assert.deepEqual(dump(editor), moved);
 });
