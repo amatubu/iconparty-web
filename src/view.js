@@ -1,11 +1,18 @@
+import { isMouseWheel } from './wheel.js';
+
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 16;
 
+/** 起動したときと画像を開いたときの倍率。収まらなければ縮小する。 */
+const DEFAULT_ZOOM = 8;
 /** 1 ドットごとのグリッドを出す最小の倍率 (元アプリと同じ) */
 const MIN_GRID_ZOOM = 4;
 const WHEEL_ZOOM_STEP = 40;
+const WHEEL_BURST_MS = 150;
+const WHEEL_NOTCH_MS = 100;
 const PINCH_ZOOM_STEP = 1.5;
 const PEN_ERASER_BUTTONS = 32;
+const IS_MAC = /^Mac/.test(navigator.platform);
 
 /**
  * 画像の表示と、マウス、ペン、指の入力。
@@ -17,9 +24,11 @@ export class CanvasView extends EventTarget {
   #stage;
   #canvas;
   #grid;
-  #zoom = 4;
+  #zoom = DEFAULT_ZOOM;
   #renderRequested = false;
   #wheelDelta = 0;
+  /** 直前のホイール操作。{time, isMouse, zoomedAt} */
+  #wheelBurst = { time: -Infinity, isMouse: false, zoomedAt: -Infinity };
   /** 進行中の操作。{pointerId, move, end, cancel} */
   #action = null;
   #touches = new Map();
@@ -43,7 +52,7 @@ export class CanvasView extends EventTarget {
     viewport.addEventListener('wheel', (event) => this.#wheel(event), { passive: false });
     viewport.addEventListener('contextmenu', (event) => event.preventDefault());
 
-    this.#layout();
+    this.#showNewImage();
     this.#requestRender();
   }
 
@@ -83,19 +92,21 @@ export class CanvasView extends EventTarget {
     this.#grid.style.setProperty('--guide', guide);
   }
 
-  /** 今の倍率で収まらない画像は、収まるまで縮小する。 */
+  /** 既定の倍率で表示し、収まらなければ収まるまで縮小する。 */
   #showNewImage() {
-    const { width, height } = this.#editor.bitmap;
-    const { clientWidth, clientHeight } = this.#viewport;
-    while (
-      this.#zoom > MIN_ZOOM &&
-      (width * this.#zoom > clientWidth || height * this.#zoom > clientHeight)
-    ) {
-      this.#zoom /= 2;
-    }
+    this.#zoom = DEFAULT_ZOOM;
     this.#layout();
+    while (this.#zoom > MIN_ZOOM && this.#overflows()) {
+      this.#zoom /= 2;
+      this.#layout();
+    }
     this.#viewport.scrollTo(0, 0);
     this.dispatchEvent(new Event('zoomchange'));
+  }
+
+  #overflows() {
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.#viewport;
+    return scrollWidth > clientWidth || scrollHeight > clientHeight;
   }
 
   #center() {
@@ -169,11 +180,13 @@ export class CanvasView extends EventTarget {
       // ペンを使う人の指、または画像の外に触れた指は、表示を動かす
       (event.pointerType === 'touch' && (this.#penSeen || !onImage));
     if (pans) return this.#panAction(event);
-    if (!onImage || (event.button !== 0 && !isPenEraser)) return null;
+    // Mac では Control + クリックも右クリックになる
+    const isRightClick = event.button === 2 || (IS_MAC && event.button === 0 && event.ctrlKey);
+    if (!onImage || (event.button !== 0 && !isRightClick && !isPenEraser)) return null;
 
     let tool = this.#editor.tool;
     if (isPenEraser) tool = 'eraser';
-    else if (event.altKey) tool = 'eyedropper';
+    else if (event.altKey || isRightClick) tool = 'eyedropper';
     const gesture = this.#editor.begin(this.#toImage(event), {
       tool,
       constrain: event.shiftKey,
@@ -243,14 +256,34 @@ export class CanvasView extends EventTarget {
     this.#pinch = now;
   }
 
-  /** トラックパッドのピンチと Ctrl + ホイール。ふつうのホイールはブラウザのスクロールに任せる。 */
+  /**
+   * マウスのホイールと、トラックパッドのピンチ (ctrlKey が付いて届く) は倍率を変える。
+   * トラックパッドの 2 本指のスクロールと Shift + ホイールは、ブラウザのスクロールに任せる。
+   */
   #wheel(event) {
-    if (!event.ctrlKey && !event.metaKey) return;
+    const burst = this.#wheelBurst;
+    // 1 回の操作の途中で判定が変わらないよう、続いている間は最初の判定を使う
+    if (event.timeStamp - burst.time > WHEEL_BURST_MS) burst.isMouse = isMouseWheel(event);
+    burst.time = event.timeStamp;
+
+    const isMouseZoom = burst.isMouse && !event.ctrlKey && !event.shiftKey;
+    if (!isMouseZoom && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
+    if (isMouseZoom) {
+      // ホイールの 1 目盛りが複数のイベントに分かれて届いても、1 段階だけ変える
+      if (event.deltaY === 0 || event.timeStamp - burst.zoomedAt < WHEEL_NOTCH_MS) return;
+      burst.zoomedAt = event.timeStamp;
+      this.#zoomByWheel(event, event.deltaY);
+      return;
+    }
     this.#wheelDelta += event.deltaY;
     if (Math.abs(this.#wheelDelta) < WHEEL_ZOOM_STEP) return;
-    const zoom = this.#wheelDelta < 0 ? this.#zoom * 2 : this.#zoom / 2;
+    this.#zoomByWheel(event, this.#wheelDelta);
     this.#wheelDelta = 0;
+  }
+
+  #zoomByWheel(event, delta) {
+    const zoom = delta < 0 ? this.#zoom * 2 : this.#zoom / 2;
     this.setZoom(zoom, { x: event.clientX, y: event.clientY });
   }
 

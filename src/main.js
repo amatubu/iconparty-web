@@ -6,8 +6,9 @@ import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
 const $ = (selector) => document.querySelector(selector);
 
 const editor = new Editor();
-const view = new CanvasView($('#viewport'), editor);
 const palette = new ColorPalette($('#palette'), editor.colors);
+// 画面に収まる倍率を決めるので、パレットを置いたあとに作る
+const view = new CanvasView($('#viewport'), editor);
 
 // ツール
 const toolInputs = [...document.querySelectorAll('input[name="tool"]')];
@@ -146,9 +147,11 @@ $('#grid-guide').addEventListener('change', updateGrid);
 
 // キーボード
 const KEYS = {
-  p: () => selectTool('pencil'),
-  e: () => selectTool('eraser'),
+  // 元アプリと同じく、もう一度押すと鉛筆と消しゴムが入れ替わる
+  p: () => selectTool(editor.tool === 'pencil' ? 'eraser' : 'pencil'),
+  e: () => selectTool(editor.tool === 'eraser' ? 'pencil' : 'eraser'),
   i: () => selectTool('eyedropper'),
+  k: () => selectTool('bucket'),
   b: () => selectTool('bucket'),
   g: () => $('#grid-dots').click(),
   '+': zoomIn,
@@ -165,7 +168,7 @@ document.addEventListener('keydown', (event) => {
     if (!event.repeat || command === undo || command === redo) command();
     return;
   }
-  if (event.altKey || event.target instanceof HTMLSelectElement) return;
+  if (event.repeat || event.altKey || event.target instanceof HTMLSelectElement) return;
   KEYS[key]?.();
 });
 

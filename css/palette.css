@@ -25,7 +25,7 @@
 
 .ip-palette-web { --ip-columns: 6; }
 .ip-palette-basic { --ip-columns: 4; }
-.ip-palette-favorites { --ip-columns: 16; }
+.ip-palette-favorites { --ip-columns: 8; }
 .ip-palette-blend { --ip-columns: 5; --ip-cell: 26px; }
 
 .ip-palette-blocks {
