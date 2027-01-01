@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="src/main.js"></script>
   </head>
-  <body>
+  <body class="with-preview">
     <header class="toolbar">
       <h1>IconParty</h1>
       <div class="group">
@@ -32,7 +32,7 @@
         <button type="button" id="zoom-in" title="拡大 (+)" aria-label="拡大">＋</button>
       </div>
       <details class="menu">
-        <summary>線の表示</summary>
+        <summary>表示</summary>
         <div class="menu-items">
           <label title="400% 以上で表示 (G)"><input type="checkbox" id="grid-dots">1ドットごとの線<kbd>G</kbd></label>
           <label>区切り線
@@ -42,6 +42,7 @@
               <option value="32">32ドット</option>
             </select>
           </label>
+          <label><input type="checkbox" id="show-preview">実寸のプレビュー</label>
         </div>
       </details>
     </header>
@@ -86,6 +87,10 @@
         <button type="button" data-palette="basic" aria-pressed="false">RGBとグレー</button>
       </div>
       <div id="palette"></div>
+      <section class="preview">
+        <h2>実寸</h2>
+        <div class="preview-box"><canvas aria-label="実寸のプレビュー"></canvas></div>
+      </section>
     </aside>
 
     <footer id="message" role="status"></footer>

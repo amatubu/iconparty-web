@@ -5,6 +5,7 @@ import { loadSettings, saveSettings } from '../src/settings.js';
 const DEFAULTS = {
   gridDots: false,
   gridGuide: 16,
+  preview: true,
   zoom: null,
   pencil: { width: 1, height: 1 },
   eraser: { width: 2, height: 2 },
@@ -23,6 +24,7 @@ test('保存した設定を読み戻す', () => {
   const settings = {
     gridDots: true,
     gridGuide: 0,
+    preview: false,
     zoom: 16,
     pencil: { width: 3, height: 1 },
     eraser: { width: 4, height: 4 },

@@ -6,6 +6,7 @@ import { ColorPalette } from './palette/color-palette.js';
 import {
   PngError, downloadPng, encodePng, pickPngFile, pngFileName, readPngFile,
 } from './png/index.js';
+import { Preview } from './preview.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { browserStorage } from './storage.js';
 import { CanvasView, MAX_ZOOM, MIN_ZOOM } from './view.js';
@@ -25,8 +26,22 @@ const editor = new Editor();
 editor.colors = { fore: settings.fore, back: settings.back };
 editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
 const palette = new ColorPalette($('#palette'), editor.colors);
-// 画面に収まる倍率を決めるので、パレットを置いたあとに作る
+
+function showPreview() {
+  $('.preview').hidden = !settings.preview;
+  document.body.classList.toggle('with-preview', settings.preview);
+}
+
+$('#show-preview').checked = settings.preview;
+$('#show-preview').addEventListener('change', (event) => {
+  remember({ preview: event.target.checked });
+  showPreview();
+});
+showPreview();
+
+// 画面に収まる倍率を決めるので、パレットとプレビューを置いたあとに作る
 const view = new CanvasView($('#viewport'), editor, { zoom: settings.zoom });
+new Preview($('.preview-box'), editor, view);
 
 // ツール
 const toolInputs = [...document.querySelectorAll('input[name="tool"]')];

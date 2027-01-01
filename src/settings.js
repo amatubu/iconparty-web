@@ -43,6 +43,7 @@ export function loadSettings(storage) {
   return {
     gridDots: flag(saved?.gridDots, false),
     gridGuide: guide(saved?.gridGuide, 16),
+    preview: flag(saved?.preview, true),
     zoom: zoom(saved?.zoom, null),
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),
