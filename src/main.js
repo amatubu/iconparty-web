@@ -47,20 +47,62 @@ function selectTool(tool) {
   $('#selection-options').hidden = tool !== 'select';
   // 選択ツールでは、Option はコピーのキーになる
   $('#eyedropper-hint').hidden = tool === 'select';
-  if (pen) {
-    $('#pen-width').value = pen.width;
-    $('#pen-height').value = pen.height;
-  }
+  if (pen) showPenSize(pen);
   view.updatePenFrame();
 }
 
 for (const input of toolInputs) input.addEventListener('change', () => selectTool(input.value));
-for (const side of ['width', 'height']) {
-  $(`#pen-${side}`).addEventListener('change', (event) => {
-    editor.penSizes[editor.tool][side] = Number(event.target.value);
-    remember({ [editor.tool]: editor.penSizes[editor.tool] });
-  });
+
+// 鉛筆と消しゴムの大きさ。マス目の左上から選んだマスまでが、描く形になる
+const MAX_PEN_SIZE = 4;
+const penSizeCells = [];
+for (let height = 1; height <= MAX_PEN_SIZE; height += 1) {
+  for (let width = 1; width <= MAX_PEN_SIZE; width += 1) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'pen-size';
+    input.setAttribute('aria-label', `幅 ${width}、高さ ${height}`);
+    input.addEventListener('change', () => setPenSize(width, height));
+    label.append(input);
+    $('.pen-sizes').append(label);
+    penSizeCells.push({ width, height, label, input });
+  }
 }
+
+function showPenSize(pen) {
+  $('#pen-size-value').textContent = `${pen.width} × ${pen.height}`;
+  for (const { width, height, label, input } of penSizeCells) {
+    input.checked = width === pen.width && height === pen.height;
+    label.classList.toggle('covered', width <= pen.width && height <= pen.height);
+  }
+}
+
+/** 範囲を超えた大きさは、いちばん近い大きさにする。 */
+function setPenSize(width, height) {
+  const clamp = (size) => Math.min(Math.max(size, 1), MAX_PEN_SIZE);
+  const pen = { width: clamp(width), height: clamp(height) };
+  editor.penSizes[editor.tool] = pen;
+  remember({ [editor.tool]: pen });
+  showPenSize(pen);
+  view.updatePenFrame();
+}
+
+function resizePen(dx, dy) {
+  const pen = editor.penSizes[editor.tool];
+  if (pen && !view.busy) setPenSize(pen.width + dx, pen.height + dy);
+}
+
+// ラジオボタンの矢印キーは1列の並びとして動くので、マス目の向きに合わせる
+$('.pen-sizes').addEventListener('keydown', (event) => {
+  const step = {
+    ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
+  }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  resizePen(...step);
+  penSizeCells.find(({ input }) => input.checked).input.focus();
+});
 
 // 不透明度。画素には 1〜255 で入れ、画面には % で見せる
 const opacityInputs = [...document.querySelectorAll('input[name="opacity"]')];
@@ -387,6 +429,8 @@ const KEYS = {
   '+': zoomIn,
   '=': zoomIn,
   '-': zoomOut,
+  '[': () => resizePen(-1, -1),
+  ']': () => resizePen(1, 1),
 };
 
 /**
