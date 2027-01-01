@@ -9,7 +9,7 @@ export class ColorState {
     this.back = normalizeColor(back);
     this.#previous = this.fore;
     this.locked = false;
-    this.blend = blendTiles(this.fore, this.#previous);
+    this.#updateBlend();
   }
 
   get previous() {
@@ -41,7 +41,18 @@ export class ColorState {
     this.#updateBlend();
   }
 
+  // 前に保存した 2 色のブレンドにして、ロックする。前景色などは変えない。
+  loadBlend({ current, previous }) {
+    this.locked = true;
+    this.#setBlend(normalizeColor(current), normalizeColor(previous));
+  }
+
   #updateBlend() {
-    if (!this.locked) this.blend = blendTiles(this.fore, this.#previous);
+    if (!this.locked) this.#setBlend(this.fore, this.#previous);
+  }
+
+  #setBlend(current, previous) {
+    this.blendSource = { current, previous }; // ブレンドの中身のもとになった 2 色
+    this.blend = blendTiles(current, previous);
   }
 }

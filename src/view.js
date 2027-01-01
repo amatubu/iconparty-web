@@ -27,12 +27,16 @@ export class CanvasView extends EventTarget {
   #canvas;
   #grid;
   #penFrame;
+  #ruler;
   #selectionFrame;
   #lassoFrame;
   /** 枠の線を作ったときの選択範囲 */
   #outlined = null;
   /** 最後にマウスかペンがあった位置。画像の外や指のときは null。{clientX, clientY, altKey} */
   #hover = null;
+  /** ルーラーで示す位置。{clientX, clientY}。描いている指も含む。画像の外では null */
+  #rulerPoint = null;
+  #showsRuler = false;
   #zoom = DEFAULT_ZOOM;
   #preferredZoom;
   #renderRequested = false;
@@ -55,6 +59,7 @@ export class CanvasView extends EventTarget {
     this.#canvas = viewport.querySelector('canvas');
     this.#grid = viewport.querySelector('.grid');
     this.#penFrame = viewport.querySelector('.pen-frame');
+    this.#ruler = viewport.querySelector('.ruler');
     this.#selectionFrame = viewport.querySelector('.selection-frame');
     this.#lassoFrame = viewport.querySelector('.lasso-frame');
 
@@ -145,6 +150,12 @@ export class CanvasView extends EventTarget {
     this.#grid.style.setProperty('--guide', guide);
   }
 
+  /** マウスやペンのある行と列を、画像の端まで示すかどうか */
+  setRuler(shown) {
+    this.#showsRuler = shown;
+    this.#updateRuler();
+  }
+
   /** 最後に選んだ倍率か既定の倍率で表示し、収まらなければ収まるまで縮小する。 */
   #showNewImage() {
     this.#zoom = this.#preferredZoom ?? DEFAULT_ZOOM;
@@ -171,12 +182,23 @@ export class CanvasView extends EventTarget {
    * ツールや太さを変えたときは外から呼ぶ。
    */
   updatePenFrame() {
+    this.#updateRuler();
     const hover = this.#hover;
     const tool = this.#action ? this.#action.tool : hover?.altKey ? 'eyedropper' : this.#editor.tool;
     const pen = this.#editor.penSizes[tool];
     this.#penFrame.hidden = !hover || !pen;
     if (this.#penFrame.hidden) return;
     this.#placeFrame(this.#penFrame, { ...penRect(this.#toImage(hover), pen), ...pen });
+  }
+
+  #updateRuler() {
+    this.#ruler.hidden = !this.#showsRuler || !this.#rulerPoint;
+    if (this.#ruler.hidden) return;
+    const { x, y } = this.#toImage(this.#rulerPoint);
+    const { width, height } = this.#editor.image;
+    const [row, column] = this.#ruler.children;
+    this.#placeFrame(row, { left: 0, top: y, width, height: 1 });
+    this.#placeFrame(column, { left: x, top: 0, width: 1, height });
   }
 
   /** 選択範囲と、なげなわでなぞっている線を示す。 */
@@ -231,6 +253,10 @@ export class CanvasView extends EventTarget {
       onImage && event.pointerType !== 'touch'
         ? { clientX: event.clientX, clientY: event.clientY, altKey: event.altKey }
         : null;
+    const draws = Boolean(this.#action?.tool);
+    this.#rulerPoint = onImage && (draws || event.pointerType !== 'touch')
+      ? { clientX: event.clientX, clientY: event.clientY }
+      : null;
     this.updatePenFrame();
   }
 
@@ -372,6 +398,7 @@ export class CanvasView extends EventTarget {
     this.#touches.delete(event.pointerId);
     if (this.#touches.size < 2) this.#pinch = null;
     if (this.#action?.pointerId === event.pointerId) this.#finish(how);
+    if (event.pointerType === 'touch' && !this.#action) this.#setHover(null);
   }
 
   #finish(how) {
