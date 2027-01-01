@@ -30,29 +30,34 @@
         </select>
         <button type="button" id="zoom-in" title="拡大 (+)" aria-label="拡大">＋</button>
       </div>
-      <div class="group">
-        <label title="400% 以上で表示 (G)"><input type="checkbox" id="grid-dots">1ドットごとの線</label>
-        <label>区切り線
-          <select id="grid-guide">
-            <option value="0">なし</option>
-            <option value="16" selected>16ドット</option>
-            <option value="32">32ドット</option>
-          </select>
-        </label>
-      </div>
+      <details class="menu">
+        <summary>線の表示</summary>
+        <div class="menu-items">
+          <label title="400% 以上で表示 (G)"><input type="checkbox" id="grid-dots">1ドットごとの線<kbd>G</kbd></label>
+          <label>区切り線
+            <select id="grid-guide">
+              <option value="0">なし</option>
+              <option value="16" selected>16ドット</option>
+              <option value="32">32ドット</option>
+            </select>
+          </label>
+        </div>
+      </details>
     </header>
 
     <aside class="sidebar">
       <fieldset class="tools">
         <legend>ツール</legend>
-        <label><input type="radio" name="tool" value="pencil">鉛筆<kbd>P</kbd></label>
-        <label><input type="radio" name="tool" value="eraser">消しゴム<kbd>E</kbd></label>
-        <label><input type="radio" name="tool" value="eyedropper">スポイト<kbd>I</kbd></label>
-        <label><input type="radio" name="tool" value="bucket">バケツ<kbd>K</kbd></label>
+        <div class="tool-buttons">
+          <label><input type="radio" name="tool" value="pencil"><img src="assets/images/tools/ja/pencil.png" alt="" width="58" height="44"><span>鉛筆 <kbd>P</kbd></span></label>
+          <label><input type="radio" name="tool" value="eraser"><img src="assets/images/tools/ja/eraser.png" alt="" width="58" height="44"><span>消しゴム <kbd>E</kbd></span></label>
+          <label><input type="radio" name="tool" value="eyedropper"><img src="assets/images/tools/ja/spoit.png" alt="" width="58" height="44"><span>スポイト <kbd>I</kbd></span></label>
+          <label><input type="radio" name="tool" value="bucket"><img src="assets/images/tools/ja/bucket.png" alt="" width="58" height="44"><span>バケツ <kbd>K</kbd></span></label>
+        </div>
         <p class="hint">右クリックか、<kbd>Option</kbd> / <kbd>Alt</kbd> を押している間はスポイト</p>
       </fieldset>
       <fieldset id="pen-options">
-        <legend>太さ</legend>
+        <legend>大きさ</legend>
         <label>幅
           <select id="pen-width"><option>1<option>2<option>3<option>4</select>
         </label>
@@ -73,7 +78,11 @@
       </div>
     </main>
 
-    <aside class="palette-panel" aria-label="パレット">
+    <aside class="palette-panel" data-shown="favorites" aria-label="パレット">
+      <div class="palette-tabs">
+        <button type="button" data-palette="favorites" aria-pressed="true">お気に入り</button>
+        <button type="button" data-palette="basic" aria-pressed="false">RGBとグレー</button>
+      </div>
       <div id="palette"></div>
     </aside>
 
