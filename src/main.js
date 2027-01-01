@@ -24,6 +24,7 @@ function remember(changes) {
 
 const editor = new Editor();
 editor.colors = { fore: settings.fore, back: settings.back };
+editor.masksToSelection = settings.masksToSelection;
 editor.penSizes = { pencil: settings.pencil, eraser: settings.eraser };
 const palette = new ColorPalette($('#palette'), editor.colors);
 // 画面に収まる倍率を決めるので、パレットを置いたあとに作る
@@ -38,6 +39,7 @@ function selectTool(tool) {
   const pen = editor.penSizes[tool];
   $('#pen-options').hidden = !pen;
   $('#bucket-options').hidden = tool !== 'bucket';
+  $('#mask-options').hidden = !pen && tool !== 'bucket';
   $('#select-options').hidden = tool !== 'select';
   // 選択ツールでは、Option はコピーのキーになる
   $('#eyedropper-hint').hidden = tool === 'select';
@@ -57,6 +59,11 @@ for (const side of ['width', 'height']) {
 }
 $('#replace').addEventListener('change', (event) => {
   editor.replaceMode = event.target.checked;
+});
+$('#mask').checked = editor.masksToSelection;
+$('#mask').addEventListener('change', (event) => {
+  editor.masksToSelection = event.target.checked;
+  remember({ masksToSelection: editor.masksToSelection });
 });
 
 // 色

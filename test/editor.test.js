@@ -349,11 +349,75 @@ test('全体を選んだときは、中を押すと選択をやめる', () => {
   assert.deepEqual(bounds(editor), [0, 0, 2, 2]);
 });
 
-test('描くと選択は外れ、取り消すと戻る', () => {
+test('マスクを使わなければ、描くと選択は外れ、取り消すと戻る', () => {
   const editor = checkered(4, 2);
+  editor.masksToSelection = false;
   run(editor, [[0, 0], [1, 1]]);
   run(editor, [[3, 0]], { tool: 'pencil' });
   assert.equal(editor.selection, null);
   editor.undo();
   assert.deepEqual(bounds(editor), [0, 0, 2, 2]);
+});
+
+test('選択範囲があると、線は中だけに描かれ、選択は残る', () => {
+  const editor = new Editor(6, 3);
+  run(editor, [[1, 0], [3, 1]], { tool: 'select' });
+  run(editor, [[0, 0], [5, 0]]);
+  run(editor, [[0, 2], [5, 2]]);
+  assert.deepEqual(dump(editor), ['.###..', '......', '......']);
+  assert.deepEqual(bounds(editor), [1, 0, 3, 2]);
+  run(editor, [[5, 0]], { tool: 'eraser' });
+  run(editor, [[3, 1]], { tool: 'eraser' });
+  assert.deepEqual(dump(editor), ['.#....', '......', '......']);
+  editor.undo();
+  assert.deepEqual(dump(editor), ['.###..', '......', '......']);
+  editor.undo();
+  assert.deepEqual(dump(editor), ['......', '......', '......'], '外に描いただけの操作は段階にならない');
+});
+
+test('バケツと置き換えは、選択範囲の外に広がらない', () => {
+  const editor = new Editor(5, 2);
+  run(editor, [[1, 0], [2, 1]], { tool: 'select' });
+  run(editor, [[4, 0]], { tool: 'bucket' });
+  assert.deepEqual(dump(editor), ['.....', '.....']);
+  run(editor, [[1, 0]], { tool: 'bucket' });
+  assert.deepEqual(dump(editor), ['.##..', '.##..']);
+  editor.deselect();
+  run(editor, [[4, 0]]);
+  run(editor, [[1, 0], [2, 0]], { tool: 'select' });
+  editor.colors.fore = RED;
+  run(editor, [[1, 0]], { tool: 'bucket', replace: true });
+  assert.deepEqual(dump(editor), ['.**.#', '.##..']);
+});
+
+test('浮いた絵に描いたものは一緒に動き、透明で消すと下の絵が見える', () => {
+  const editor = checkered(7, 2);
+  editor.penSizes.eraser = { width: 1, height: 1 };
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[0, 0], [2, 0]], { duplicate: true });
+  const floated = dump(editor);
+  run(editor, [[0, 0], [6, 0]], { tool: 'pencil' });
+  assert.deepEqual(dump(editor), ['#***...', '*#*#...']);
+  editor.nudge(-2, 0);
+  assert.deepEqual(dump(editor), ['**.....', '*#.....']);
+  editor.colors.back = null;
+  run(editor, [[0, 0]], { tool: 'eraser' });
+  assert.deepEqual(dump(editor), ['#*.....', '*#.....']);
+  editor.undo();
+  editor.undo();
+  editor.undo();
+  assert.deepEqual(dump(editor), floated);
+});
+
+test('マスクして描くのを中止すると、浮いた絵も元に戻る', () => {
+  const editor = checkered(5, 2);
+  run(editor, [[0, 0], [1, 1]]);
+  run(editor, [[0, 0], [2, 0]]);
+  const original = dump(editor);
+  const gesture = editor.begin({ x: 2, y: 0 }, { tool: 'pencil' });
+  gesture.move({ x: 3, y: 1 });
+  gesture.cancel();
+  editor.nudge(1, 0);
+  editor.nudge(-1, 0);
+  assert.deepEqual(dump(editor), original);
 });
