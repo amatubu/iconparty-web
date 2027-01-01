@@ -570,17 +570,18 @@ function paste() {
   editor.paste(view.visibleRect);
 }
 
-const textDialog = new TextDialog($('#text-dialog'), settings.text, (picture, text) => {
+const textDialog = new TextDialog($('#text-dialog'), settings.text, (picture, text, layerName) => {
   remember({ text });
-  if (!editor.insert(picture, view.visibleRect)) return;
+  if (!editor.insert(picture, view.visibleRect, { layerName })) return;
   // 入れた文字をすぐに動かせるようにする
   selectTool('select');
   setCombineMode('new');
-  showMessage(editor.hidesFloating ? OVERFLOWING : '文字を入れました。ドラッグか矢印キーで動かせます。');
+  const place = layerName === undefined ? '' : `新しいレイヤー「${layerName}」に`;
+  showMessage(editor.hidesFloating ? OVERFLOWING : `${place}文字を入れました。ドラッグか矢印キーで動かせます。`);
 });
 
 function openTextDialog() {
-  if (!view.busy && canEdit()) textDialog.open(editor);
+  if (!view.busy) textDialog.open(editor);
 }
 
 $('#insert-text').addEventListener('click', () => {

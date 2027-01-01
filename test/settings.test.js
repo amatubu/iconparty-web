@@ -22,7 +22,7 @@ const DEFAULTS = {
   wind: { direction: 'right', power: 'weak' },
   text: {
     font: 'sans-serif', size: 12, weight: 'normal', bold: false, italic: false, underline: false,
-    outline: false, shadow: false, smooth: false, fills: false,
+    outline: false, shadow: false, smooth: false, fills: false, newLayer: false, previewZoom: 0,
   },
   zoom: null,
   pencil: { width: 1, height: 1 },
@@ -60,7 +60,7 @@ test('保存した設定を読み戻す', () => {
     wind: { direction: 'left', power: 'strong' },
     text: {
       font: 'Osaka', size: 9, weight: 'thick', bold: true, italic: true, underline: true,
-      outline: true, shadow: true, smooth: true, fills: true,
+      outline: true, shadow: true, smooth: true, fills: true, newLayer: true, previewZoom: 1,
     },
     newImage: { width: 32, height: 48, fill: 'transparent' },
     zoom: 16,

@@ -422,8 +422,20 @@
           <label title="縁に半透明のドットを使う (アンチエイリアス)"><input type="checkbox" name="smooth">縁をなめらかに</label>
           <label><input type="checkbox" name="fills">背景色で四角く塗る</label>
         </div>
+        <div class="text-zoom">
+          <p class="text-result" role="status"></p>
+          <label>見本
+            <select name="previewZoom" aria-label="見本の倍率">
+              <option value="0">自動</option>
+              <option value="1">100% (原寸)</option>
+              <option value="2">200%</option>
+              <option value="4">400%</option>
+              <option value="8">800%</option>
+            </select>
+          </label>
+        </div>
         <div class="text-preview" aria-label="入れる文字の見本"><canvas></canvas></div>
-        <p class="text-result" role="status"></p>
+        <label title="今のレイヤーの上に、文字だけのレイヤーを加える"><input type="checkbox" name="newLayer">新しいレイヤーに入れる</label>
         <div class="dialog-buttons">
           <button type="button" class="cancel">キャンセル</button>
           <button type="submit" title="Ctrl / ⌘ + Enter">入れる</button>

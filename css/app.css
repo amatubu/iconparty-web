@@ -1202,6 +1202,22 @@ dialog textarea {
   gap: 8px 14px;
 }
 
+#text-dialog {
+  width: min(560px, calc(100vw - 32px));
+}
+
+#text-dialog form {
+  gap: 10px;
+}
+
+.text-zoom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
 .text-font select {
   width: 168px;
 }
@@ -1214,7 +1230,9 @@ dialog textarea {
   display: grid;
   place-items: safe center;
   overflow: auto;
-  height: 140px;
+  height: 180px;
+  padding: 8px;
+  box-sizing: border-box;
   border: 1px solid #8a9099;
   background: repeating-conic-gradient(#d5d8dd 0% 25%, #fff 0% 50%) 0 0 / 16px 16px;
 }

@@ -133,3 +133,26 @@ test('入れた文字は、選んだ所か見えている所の中央に浮き�
   assert.equal(editor.selection, null);
   assert.ok(reds(editor.bitmap).every((v) => v === 255));
 });
+
+test('新しいレイヤーに入れると、隠れたレイヤーの上にも入り、取り消し 1 回でレイヤーごと戻る', () => {
+  const editor = new Editor();
+  editor.load(bitmapWith(10, 10, () => WHITE));
+  editor.updateLayer(editor.activeLayer.id, { visible: false });
+  const below = editor.bitmap.pixels.slice();
+  const picture = { width: 2, height: 1, pixels: Uint32Array.of(packColor(BLACK, 90), 0) };
+  const visible = { left: 0, top: 0, width: 10, height: 10 };
+  assert.equal(editor.insert(picture, visible), false);
+  assert.equal(editor.insert(picture, visible, { layerName: '文字' }), true);
+  assert.deepEqual(editor.layers.map(({ name }) => name), ['背景', '文字']);
+  assert.equal(editor.activeLayer.name, '文字');
+  assert.equal(editor.bitmap.get(4, 4), packColor(BLACK, 90));
+  editor.nudge(1, 0);
+  assert.deepEqual([editor.bitmap.get(4, 4), editor.bitmap.get(5, 4)], [0, packColor(BLACK, 90)]);
+  assert.deepEqual(editor.layers[0].bitmap.pixels, below);
+  editor.undo();
+  editor.undo();
+  assert.deepEqual([editor.layers.length, editor.selection], [1, null]);
+  editor.redo();
+  assert.equal(editor.bitmap.get(4, 4), packColor(BLACK, 90));
+  assert.ok(editor.selection.floating);
+});

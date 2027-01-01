@@ -47,7 +47,10 @@ const dotBackground = oneOf(DOT_BACKGROUNDS);
 const windDirection = oneOf(WIND_DIRECTIONS);
 const windPower = oneOf(WIND_POWERS);
 
-/** 文字の形。フォントは、入っていなければ使うときに標準のものに替える */
+/** 文字の見本の倍率。0 は、収まるいちばん大きい整数倍 */
+export const TEXT_PREVIEW_ZOOMS = [0, 1, 2, 4, 8];
+
+/** 文字の形と、入れる画面の設定。フォントは、入っていなければ使うときに標準のものに替える */
 const textStyle = (value) => ({
   font: typeof value?.font === 'string' && value.font !== '' ? value.font : GENERIC_FONTS[0],
   size: Number.isInteger(value?.size) && value.size >= MIN_TEXT_SIZE && value.size <= MAX_TEXT_SIZE ? value.size : 12,
@@ -59,6 +62,8 @@ const textStyle = (value) => ({
   shadow: flag(value?.shadow, false),
   smooth: flag(value?.smooth, false),
   fills: flag(value?.fills, false),
+  newLayer: flag(value?.newLayer, false),
+  previewZoom: oneOf(TEXT_PREVIEW_ZOOMS)(value?.previewZoom, 0),
 });
 
 const isRatio = (value) => typeof value === 'number' && value >= 0 && value <= 1;
