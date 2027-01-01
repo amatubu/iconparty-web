@@ -4,7 +4,7 @@ import { MARK_KINDS } from './palette/marks.js';
 import { DOT_AMOUNTS, DOT_BACKGROUNDS } from './pointillize.js';
 import { REDUCTIONS } from './reduce.js';
 import { readShapes } from './repeat.js';
-import { isValidSide } from './resize.js';
+import { DEFAULT_SIZE, isValidSide } from './resize.js';
 import { GENERIC_FONTS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TEXT_WEIGHTS } from './text.js';
 import { WIND_DIRECTIONS, WIND_POWERS } from './wind.js';
 
@@ -137,8 +137,8 @@ export function loadSettings(storage) {
     pencil: pen(saved?.pencil, { width: 1, height: 1 }),
     eraser: pen(saved?.eraser, { width: 2, height: 2 }),
     newImage: {
-      width: imageSide(saved?.newImage?.width, 96),
-      height: imageSide(saved?.newImage?.height, 64),
+      width: imageSide(saved?.newImage?.width, DEFAULT_SIZE.width),
+      height: imageSide(saved?.newImage?.height, DEFAULT_SIZE.height),
       fill: imageFill(saved?.newImage?.fill, 'white'),
     },
     fore: color(saved?.fore, BLACK),

@@ -12,7 +12,7 @@ import { SOLID, isForeAt } from './patterns.js';
 import { pointillize } from './pointillize.js';
 import { reduceColors } from './reduce.js';
 import { repeatLine, turnShape } from './repeat.js';
-import { resizeCanvas, scaleImage } from './resize.js';
+import { DEFAULT_SIZE, resizeCanvas, scaleImage } from './resize.js';
 import {
   boundsOf, combineSelections, cropToSelection, expandSelection, invertSelection, isSelected, sameArea,
   selectBorder, selectColor, selectEllipse, selectLasso, selectRect, selectWhere, settleSelection,
@@ -105,9 +105,10 @@ export class Editor extends EventTarget {
   /** 最後に知らせた画像の大きさ */
   #size;
 
-  constructor(width = 96, height = 64) {
+  /** @param {import('./bitmap.js').Color} fill 初めの絵の背景 */
+  constructor(width = DEFAULT_SIZE.width, height = DEFAULT_SIZE.height, fill = WHITE) {
     super();
-    this.#setLayers([createLayer(BACKGROUND_NAME, new Bitmap(width, height, WHITE))]);
+    this.#setLayers([createLayer(BACKGROUND_NAME, new Bitmap(width, height, fill))]);
     this.tool = 'pencil';
     this.colors = { fore: BLACK, back: WHITE };
     this.penSizes = {
