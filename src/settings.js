@@ -14,7 +14,7 @@ const flag = oneOf([true, false]);
 const guide = oneOf(GUIDES);
 const zoom = oneOf(ZOOMS);
 const previewZoom = oneOf(PREVIEW_ZOOMS);
-const previewBackground = oneOf(['checker', 'white', 'black']);
+const previewBackground = oneOf(['checker', 'white', 'gray', 'black']);
 const side = oneOf(PEN_SIDES);
 
 const pen = (value, fallback) => ({

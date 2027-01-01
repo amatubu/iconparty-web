@@ -1,7 +1,7 @@
 const clamp = (value, max) => Math.min(Math.max(value, 0), max);
 
 /** 透明な所の後ろに見せる背景と、その名前。ボタンを押すとこの順に変わる */
-const BACKGROUNDS = { checker: '市松模様', white: '白', black: '黒' };
+const BACKGROUNDS = { checker: '市松模様', white: '白', gray: 'グレー', black: '黒' };
 /** ボタンの上で押しても、これより動けば小窓の移動とみなす (px) */
 const MOVE_THRESHOLD = 4;
 

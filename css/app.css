@@ -480,6 +480,10 @@ kbd {
   --background: repeating-conic-gradient(#c3c8cf 0 25%, #fff 0 50%) 0 0 / 8px 8px;
 }
 
+.preview[data-background="gray"] {
+  --background: #808080;
+}
+
 .preview[data-background="black"] {
   --background: #000;
 }
@@ -537,10 +541,15 @@ kbd {
   overflow: auto;
 }
 
-.preview canvas {
+/* canvas に直接付けた背景は、単色から市松模様に変えても Chrome が描き直さないので、外側に付ける */
+.preview-image {
   flex: none;
   margin: auto;
   background: var(--background);
+}
+
+.preview canvas {
+  display: block;
   image-rendering: pixelated;
 }
 
