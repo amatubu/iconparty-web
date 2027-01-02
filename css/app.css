@@ -1278,6 +1278,37 @@ dialog::backdrop {
   background: rgb(0 0 0 / 25%);
 }
 
+/* ホーム画面から開いたときのマニュアル。画面の全体に出す */
+#manual-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+#manual-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.manual-bar {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.manual-bar button {
+  padding: 0 16px;
+}
+
+#manual-dialog iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 dialog form {
   display: grid;
   gap: 14px;
