@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Bitmap, alphaOf, packColor, unpackColor } from '../src/bitmap.js';
 import { Editor } from '../src/editor.js';
 import { pointillize } from '../src/pointillize.js';
-import { composeText } from '../src/text.js';
+import { composeText, indentFor } from '../src/text.js';
 import { wind } from '../src/wind.js';
 
 const BLACK = { r: 0, g: 0, b: 0 };
@@ -155,4 +155,9 @@ test('新しいレイヤーに入れると、隠れたレイヤーの上にも�
   editor.redo();
   assert.equal(editor.bitmap.get(4, 4), packColor(BLACK, 90));
   assert.ok(editor.selection.floating);
+});
+
+test('行は揃え方に合わせて字下げし、半端なドットは切り捨てる', () => {
+  assert.deepEqual(['left', 'center', 'right'].map((align) => indentFor(align, 10, 21)), [0, 5, 11]);
+  assert.deepEqual(['left', 'center', 'right'].map((align) => indentFor(align, 21, 21)), [0, 0, 0]);
 });

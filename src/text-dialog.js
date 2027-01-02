@@ -44,6 +44,7 @@ export class TextDialog {
     elements.size.max = MAX_TEXT_SIZE;
     elements.size.value = initial.size;
     elements.weight.value = initial.weight;
+    elements.align.value = initial.align;
     for (const flag of FLAGS) elements[flag].checked = initial[flag];
     elements.previewZoom.value = initial.previewZoom;
     this.#prefersNewLayer = initial.newLayer;
@@ -107,6 +108,7 @@ export class TextDialog {
       font: elements.font.value,
       size: elements.size.valueAsNumber,
       weight: elements.weight.value,
+      align: elements.align.value,
       ...Object.fromEntries(FLAGS.map((flag) => [flag, elements[flag].checked])),
     };
   }

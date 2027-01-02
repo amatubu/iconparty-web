@@ -906,12 +906,13 @@ export class Editor extends EventTarget {
    * 選んだ絵を動かすときは、move(point, {constrain: true}) の間だけ縦か横に固定する。
    * @param {{x: number, y: number}} point 画像の座標
    * @param {{tool?: string, constrain?: boolean, replace?: boolean, duplicate?: boolean,
-   *   combine?: 'new' | 'add' | 'subtract', trim?: boolean}} options
+   *   combine?: 'new' | 'add' | 'subtract', trim?: boolean, erasesSame?: boolean}} options
    *   constrain は線の縦横の固定と直線 (Shift)、replace は離れた所も含めて同じ色をすべて対象にすること
    *   (Command / Ctrl。バケツと、同じ色の選択で使う)、
    *   duplicate は選んだ絵を元の場所に残して動かす (Option / Alt)、
    *   combine は選んだ所を今の範囲にどう合わせるか (Shift で add、Shift と Option / Alt で subtract)、
-   *   trim は囲んで選ぶときに外側の白と透明を除くこと (Command / Ctrl)
+   *   trim は囲んで選ぶときに外側の白と透明を除くこと (Command / Ctrl)、
+   *   erasesSame は鉛筆を描画色と同じ色の点から始めたら消しゴムにすること
    */
   begin(
     point,
@@ -922,6 +923,7 @@ export class Editor extends EventTarget {
       duplicate = false,
       combine = this.combineMode,
       trim = this.trimsBlank,
+      erasesSame = true,
     } = {},
   ) {
     switch (tool) {
@@ -943,7 +945,7 @@ export class Editor extends EventTarget {
         if (!this.#canEdit()) return NO_ACTION;
         return this.repeatShape
           ? this.#beginRepeat(point, tool, constrain)
-          : this.#beginStroke(point, tool, constrain);
+          : this.#beginStroke(point, tool, constrain, erasesSame);
     }
   }
 
@@ -1248,10 +1250,11 @@ export class Editor extends EventTarget {
     };
   }
 
-  #beginStroke(start, tool, constrain) {
+  #beginStroke(start, tool, constrain, erasesSame = true) {
     const transaction = this.#transaction();
     const target = this.#paintTarget();
-    const fill = this.#strokeFill(target.bitmap, tool === 'eraser' || this.#startsErasing(start));
+    const erases = tool === 'eraser' || (erasesSame && this.#startsErasing(start));
+    const fill = this.#strokeFill(target.bitmap, erases);
     const painted = new Uint8Array(target.bitmap.pixels.length);
     const fillRow = (from, to) => {
       fill(from, to);

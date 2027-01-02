@@ -566,7 +566,7 @@ kbd {
   font-size: 10px;
 }
 
-:is(.tools, .pen-sizes, .line-shapes, .opacity-buttons, .patterns, .figure-kinds) input {
+:is(.tools, .pen-sizes, .line-shapes, .opacity-buttons, .patterns, .figure-kinds, .text-align) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -1278,6 +1278,37 @@ dialog::backdrop {
   background: rgb(0 0 0 / 25%);
 }
 
+/* ホーム画面から開いたときのマニュアル。画面の全体に出す */
+#manual-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+#manual-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.manual-bar {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.manual-bar button {
+  padding: 0 16px;
+}
+
+#manual-dialog iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 dialog form {
   display: grid;
   gap: 14px;
@@ -1445,6 +1476,50 @@ dialog textarea {
 
 #text-dialog form {
   gap: 10px;
+}
+
+.text-align {
+  display: flex;
+  margin-left: auto;
+}
+
+.text-align label {
+  position: relative;
+  justify-content: center;
+  width: 38px;
+  min-height: 34px;
+  margin-left: -1px;
+  border: 1px solid #8a9099;
+  background: #fff;
+  cursor: pointer;
+}
+
+.text-align label:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.text-align label:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.text-align label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.text-align label:has(:focus-visible) {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.text-align svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
 }
 
 .text-zoom {

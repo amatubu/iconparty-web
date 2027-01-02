@@ -5,7 +5,7 @@ import { DOT_AMOUNTS, DOT_BACKGROUNDS } from './pointillize.js';
 import { REDUCTIONS } from './reduce.js';
 import { readShapes } from './repeat.js';
 import { DEFAULT_SIZE, isValidSide } from './resize.js';
-import { GENERIC_FONTS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TEXT_WEIGHTS } from './text.js';
+import { GENERIC_FONTS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TEXT_ALIGNMENTS, TEXT_WEIGHTS } from './text.js';
 import { WIND_DIRECTIONS, WIND_POWERS } from './wind.js';
 
 const STORAGE_KEY = 'iconparty.settings';
@@ -58,6 +58,7 @@ const textStyle = (value) => ({
   font: typeof value?.font === 'string' && value.font !== '' ? value.font : GENERIC_FONTS[0],
   size: Number.isInteger(value?.size) && value.size >= MIN_TEXT_SIZE && value.size <= MAX_TEXT_SIZE ? value.size : 12,
   weight: oneOf(TEXT_WEIGHTS)(value?.weight, 'normal'),
+  align: oneOf(TEXT_ALIGNMENTS)(value?.align, 'left'),
   bold: flag(value?.bold, false),
   italic: flag(value?.italic, false),
   underline: flag(value?.underline, false),
