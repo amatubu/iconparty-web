@@ -1143,9 +1143,11 @@ const shapeDialog = new ShapeDialog($('#shape-dialog'), {
 });
 $('#edit-shapes').addEventListener('click', () => { if (!view.busy) shapeDialog.open(); });
 
-// 倍率
+// 倍率。幅の狭いタブレットでは、上のバーの代わりに「表示」メニューに出す
+const zoomSelects = [$('#zoom'), $('#menu-zoom select')];
+
 function updateZoom() {
-  $('#zoom').value = view.zoom;
+  for (const select of zoomSelects) select.value = view.zoom;
   $('#zoom-in').disabled = view.zoom === MAX_ZOOM;
   $('#zoom-out').disabled = view.zoom === MIN_ZOOM;
 }
@@ -1154,9 +1156,13 @@ const zoomIn = () => view.setZoom(view.zoom * 2);
 const zoomOut = () => view.setZoom(view.zoom / 2);
 $('#zoom-in').addEventListener('click', zoomIn);
 $('#zoom-out').addEventListener('click', zoomOut);
-$('#zoom').addEventListener('change', (event) => view.setZoom(Number(event.target.value)));
+for (const select of zoomSelects) {
+  select.addEventListener('change', () => view.setZoom(Number(select.value)));
+}
 view.addEventListener('zoomchange', () => {
   updateZoom();
+  // 上のバーに倍率が出ていなければ、変わったことを文で知らせる
+  if (!$('#zoom').offsetParent) showMessage(`倍率 ${view.zoom * 100}%`);
   remember({ zoom: view.preferredZoom });
 });
 

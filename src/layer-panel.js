@@ -2,6 +2,10 @@ import { FloatingWindow } from './floating-window.js';
 
 /** 押してからこれより動けば、並べ替えとみなす (px) */
 const DRAG_THRESHOLD = 4;
+/** 並べ替えの間、一覧の上下の端からこの範囲に入ると、続きの行までスクロールする (px) */
+const SCROLL_EDGE = 24;
+/** そのときに 1 回の描画で進む量 (px) */
+const SCROLL_STEP = 4;
 /** 同じ行をこの間に 2 回押すと、名前を変える (ms) */
 const DOUBLE_CLICK_MS = 400;
 
@@ -21,7 +25,7 @@ export class LayerPanel extends EventTarget {
   /** レイヤーの id から、行の部品を引く */
   #rows = new Map();
   #renderRequested = false;
-  /** 並べ替えている間の状態。{id, pointerId, startY, index, moved} */
+  /** 並べ替えている間の状態。{id, pointerId, startY, y, index, moved} */
   #drag = null;
   #lastClick = { id: null, time: -Infinity };
   /** 不透明度のつまみを動かしている途中か */
@@ -255,23 +259,41 @@ export class LayerPanel extends EventTarget {
     if (event.target.closest('.eye, input')) return;
     // 指では、行のドラッグは一覧のスクロールに使う
     if (event.pointerType === 'touch' && !event.target.closest('.handle')) return;
-    this.#drag = { id, pointerId: event.pointerId, startY: event.clientY, index: null, moved: false };
+    this.#drag = { id, pointerId: event.pointerId, startY: event.clientY, y: event.clientY, index: null, moved: false };
   }
 
   #moveDrag(event) {
     const drag = this.#drag;
     if (drag?.pointerId !== event.pointerId) return;
+    drag.y = event.clientY;
     if (!drag.moved) {
       if (Math.abs(event.clientY - drag.startY) < DRAG_THRESHOLD) return;
       drag.moved = true;
       this.#list.setPointerCapture(event.pointerId);
       this.#rows.get(drag.id)?.row.classList.add('dragged');
+      this.#scrollWhileDragging(drag);
     }
+    this.#showDropPlace(drag);
+  }
+
+  /** つかんだ行が一覧の端に来ている間、見えていない行が出るまで動かす。 */
+  #scrollWhileDragging(drag) {
+    if (this.#drag !== drag) return;
+    const { top, bottom } = this.#list.getBoundingClientRect();
+    const before = this.#list.scrollTop;
+    if (drag.y < top + SCROLL_EDGE) this.#list.scrollTop -= SCROLL_STEP;
+    else if (drag.y > bottom - SCROLL_EDGE) this.#list.scrollTop += SCROLL_STEP;
+    if (this.#list.scrollTop !== before) this.#showDropPlace(drag);
+    requestAnimationFrame(() => this.#scrollWhileDragging(drag));
+  }
+
+  /** 今の位置で放したときに入る所を、線で示す。 */
+  #showDropPlace(drag) {
     const rows = [...this.#list.children];
     // 上から何行分の下に入れるか
     const gap = rows.filter((row) => {
       const { top, height } = row.getBoundingClientRect();
-      return event.clientY > top + height / 2;
+      return drag.y > top + height / 2;
     }).length;
     const from = rows.findIndex((row) => Number(row.dataset.id) === drag.id);
     const position = gap > from ? gap - 1 : gap;
