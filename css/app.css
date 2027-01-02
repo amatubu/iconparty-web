@@ -49,6 +49,7 @@ label {
 
 /*
  * 枠と背景を決めないと、iPad の Safari がボタンの幅によって違う形 (丸い形、角の丸い四角) で描く。
+ * 文字の色も決めないと、iPad の Safari では青くなる。
  * 左右の余白も、iPad の標準 (文字 1 つ分) より詰めて、上のバーを 1 段に収めやすくする。
  * 下の個別の指定を優先するように、:where() で弱くしておく
  */
@@ -57,6 +58,7 @@ label {
   border: 1px solid #767676;
   border-radius: 5px;
   background: #efefef;
+  color: inherit;
 }
 
 @media (hover: hover) {
@@ -72,6 +74,7 @@ label {
 :where(button:disabled) {
   border-color: #c5c9cf;
   background: #f5f5f5;
+  color: #a8adb5;
 }
 
 :is(.toolbar, .sidebar) :is(button, select, label, summary) {
