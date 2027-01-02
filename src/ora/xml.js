@@ -1,4 +1,5 @@
 import { broken } from './format.js';
+import { t } from '../i18n.js';
 
 /** コメントなど、読み飛ばすものか、タグ 1 つ */
 const TOKEN = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<(\/?)([^\s<>/=]+)((?:\s+[^\s<>/=]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
@@ -33,7 +34,7 @@ export function parseXml(source) {
   for (const [, closing, name, attributes, selfClosing] of source.matchAll(TOKEN)) {
     if (!name) continue;
     if (closing) {
-      if (open.length === 1 || open.pop().name !== name) throw broken('stack.xml のタグが合いません');
+      if (open.length === 1 || open.pop().name !== name) throw broken(t('stack.xml のタグが合いません'));
       continue;
     }
     const element = { name, attributes: {}, children: [] };
@@ -43,6 +44,6 @@ export function parseXml(source) {
     open.at(-1).children.push(element);
     if (!selfClosing) open.push(element);
   }
-  if (open.length !== 1 || root.children.length !== 1) throw broken('stack.xml が読めません');
+  if (open.length !== 1 || root.children.length !== 1) throw broken(t('stack.xml が読めません'));
   return root.children[0];
 }

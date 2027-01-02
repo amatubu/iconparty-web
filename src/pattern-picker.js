@@ -1,4 +1,5 @@
 import { Bitmap, packColor } from './bitmap.js';
+import { t } from './i18n.js';
 import { SOLID, isForeAt, parsePattern } from './patterns.js';
 
 /** 見本の一辺 (ドット数)。1 ドットを CSS の 1px で見せ、マスからはみ出す分は隠す */
@@ -65,7 +66,7 @@ export class PatternPicker extends EventTarget {
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = 'pattern';
-      input.setAttribute('aria-label', `模様 ${i + 1}`);
+      input.setAttribute('aria-label', t`模様 ${i + 1}`);
       input.addEventListener('change', () => this.#pick(pattern));
       const canvas = document.createElement('canvas');
       canvas.width = SAMPLE_SIDE;

@@ -1,16 +1,18 @@
+import { t } from './i18n.js';
+
 // 手元のファイルの読み書き。Chrome と Edge などでは、選んだファイルに上書きできる (File System Access API)。
 // 使えないブラウザでは、ファイル選択の画面とダウンロードを使う。
 
 const MIME_TYPES = { png: 'image/png', ora: 'image/openraster', json: 'application/json', shapes: 'application/json' };
 const PICKER_TYPES = {
-  png: { description: 'PNG 画像', accept: { [MIME_TYPES.png]: ['.png'] } },
-  ora: { description: 'OpenRaster (レイヤー付き)', accept: { [MIME_TYPES.ora]: ['.ora'] } },
-  json: { description: 'ブレンドパレット', accept: { [MIME_TYPES.json]: ['.json'] } },
-  shapes: { description: 'くり返す形', accept: { [MIME_TYPES.shapes]: ['.json'] } },
+  png: { description: t('PNG 画像'), accept: { [MIME_TYPES.png]: ['.png'] } },
+  ora: { description: t('OpenRaster (レイヤー付き)'), accept: { [MIME_TYPES.ora]: ['.ora'] } },
+  json: { description: t('ブレンドパレット'), accept: { [MIME_TYPES.json]: ['.json'] } },
+  shapes: { description: t('くり返す形'), accept: { [MIME_TYPES.shapes]: ['.json'] } },
 };
 /** ブラウザが読めるかどうかは、開くときに確かめる。 */
 const OPEN_TYPES = [{
-  description: '画像とブレンドパレット',
+  description: t('画像とブレンドパレット'),
   accept: {
     'image/*': ['.png', '.jpg', '.jpeg', '.jfif', '.gif', '.bmp', '.webp', '.avif', '.heic', '.heif'],
     [MIME_TYPES.ora]: ['.ora'],

@@ -1,6 +1,7 @@
 import {
   BASIC_COLORS, BASIC_COLUMNS, WEB_COLORS, WEB_COLUMNS, fromHex, sameColor, toHex,
 } from './colors.js';
+import { t } from '../i18n.js';
 import { browserStorage } from '../storage.js';
 import { ColorState } from './color-state.js';
 import { FAVORITE_COLUMNS, Favorites, MAX_FAVORITES } from './favorites.js';
@@ -11,7 +12,8 @@ const BASIC_ROWS = BASIC_COLORS.map((_, i) => (
   BASIC_COLORS[(i % BASIC_STEPS) * BASIC_COLUMNS + Math.floor(i / BASIC_STEPS)]
 ));
 
-const TARGET_NAMES = { fore: '前景色', back: '背景色' };
+const TARGET_NAMES = { fore: t('前景色'), back: t('背景色') };
+const TARGET_BUTTONS = { fore: t('前景色@ボタン'), back: t('背景色@ボタン') };
 
 function element(tag, className, props = {}) {
   return Object.assign(document.createElement(tag), { className, ...props });
@@ -184,7 +186,7 @@ export class ColorPalette extends EventTarget {
   }
 
   #label(cell, color) {
-    cell.title = color === undefined ? '空き' : color ? toHex(color) : '透明';
+    cell.title = color === undefined ? t('空き') : color ? toHex(color) : t('透明');
     cell.setAttribute('aria-label', cell.title);
   }
 
@@ -198,30 +200,30 @@ export class ColorPalette extends EventTarget {
   }
 
   #buildBlend(foreOptions) {
-    const section = this.#section('ブレンドパレット', 'blend');
+    const section = this.#section(t('ブレンドパレット'), 'blend');
     const current = element('div', 'ip-palette-current');
     for (const target of ['fore', 'back']) {
       const name = TARGET_NAMES[target];
-      const label = element('label', 'ip-palette-swatch', { title: `${name}を選ぶ` });
+      const label = element('label', 'ip-palette-swatch', { title: t`${name}を選ぶ` });
       const input = element('input', '', { type: 'color' });
       input.setAttribute('aria-label', name);
       // input イベントは選んでいる途中にも出るため、確定時の change だけを使う
       input.addEventListener('change', () => this.#pick(target, fromHex(input.value)));
       label.append(input);
-      const button = this.#button(name, () => { this.#activeTarget = target; });
-      button.title = `クリックやタップで${name}を変える`;
+      const button = this.#button(TARGET_BUTTONS[target], () => { this.#activeTarget = target; });
+      button.title = t`クリックやタップで${name}を変える`;
       this.#targetButtons[target] = button;
       current.append(button, label);
       this.#swatches[target] = { label, input };
     }
-    const swap = this.#button('入替', () => {
+    const swap = this.#button(t('入替'), () => {
       if (!this.#state.swap()) return;
       this.#render();
       this.#emit('fore');
       this.#emit('back');
     });
-    swap.title = '前景色と背景色を入れ替える';
-    this.#lock = this.#button('ロック', () => this.#state.setLocked(!this.#state.locked));
+    swap.title = t('前景色と背景色を入れ替える');
+    this.#lock = this.#button(t('ロック'), () => this.#state.setLocked(!this.#state.locked));
     const actions = element('div', 'ip-palette-actions');
     actions.append(swap, this.#lock);
 
@@ -236,7 +238,7 @@ export class ColorPalette extends EventTarget {
   }
 
   #buildWebColors() {
-    const section = this.#section('216色', 'web');
+    const section = this.#section(t('216色'), 'web');
     const container = element('div', 'ip-palette-blocks');
     const blocks = Array.from({ length: 6 }, () => element('div', 'ip-palette-grid'));
     container.append(...blocks);
@@ -247,7 +249,7 @@ export class ColorPalette extends EventTarget {
   }
 
   #buildBasicColors() {
-    const section = this.#section('RGBとグレー', 'basic');
+    const section = this.#section(t('RGBとグレー'), 'basic');
     const grid = element('div', 'ip-palette-grid');
     this.#fixedGrid(grid, BASIC_ROWS, BASIC_STEPS);
     section.append(grid);
@@ -255,20 +257,20 @@ export class ColorPalette extends EventTarget {
   }
 
   #buildFavorites() {
-    const section = this.#section('お気に入り', 'favorites');
+    const section = this.#section(t('お気に入り'), 'favorites');
     const grid = element('div', 'ip-palette-grid');
     this.#favoriteCells = this.#grid(grid, MAX_FAVORITES, FAVORITE_COLUMNS,
       (i) => this.#favorites.colors[i], {
         onEmpty: () => { if (this.#favorites.add(this.#state.fore)) this.#render(); },
         onRemove: (i) => { if (this.#favorites.removeAt(i)) this.#render(); },
       });
-    this.#removeButton = this.#button('削除', () => { this.#removing = !this.#removing; });
-    this.#removeButton.title = 'オンの間は、選んだお気に入りを削除する';
+    this.#removeButton = this.#button(t('削除'), () => { this.#removing = !this.#removing; });
+    this.#removeButton.title = t('オンの間は、選んだお気に入りを削除する');
     // 透明のマスは「RGBとグレー」にある。切り替えて片方だけを出す画面では、お気に入りの側にも出す
     const clear = element('div', 'ip-palette-clear');
     this.#fixedGrid(clear, [null], 1);
     section.append(clear, element('p', 'ip-palette-hint', {
-      textContent: '空きを選ぶと登録',
+      textContent: t('空きを選ぶと登録'),
     }), this.#removeButton, grid);
     return section;
   }
@@ -282,8 +284,9 @@ export class ColorPalette extends EventTarget {
     label.style.setProperty('--ip-color', fore && toHex(fore));
     label.style.setProperty('--ip-opacity', note || null);
     label.dataset.opacity = note;
-    label.title = `${TARGET_NAMES.fore}を選ぶ${note && ` (不透明度 ${note})`}`;
-    input.setAttribute('aria-label', `${TARGET_NAMES.fore}${note && ` (不透明度 ${note})`}`);
+    const opacity = note && t` (不透明度 ${note})`;
+    label.title = `${t`${TARGET_NAMES.fore}を選ぶ`}${opacity}`;
+    input.setAttribute('aria-label', `${TARGET_NAMES.fore}${opacity}`);
   }
 
   #render() {

@@ -4,6 +4,7 @@
 // 保存できないため、自前で書き出す。
 
 import { CHANNELS, INDEXED, MAX_SIDE, PngError, RGB, RGBA, SIGNATURE, crc32, paeth } from './format.js';
+import { t } from '../i18n.js';
 
 /**
  * 画像を PNG にする。見える画素の値は変えない。完全に透明な画素の色は 0,0,0 にそろえる。
@@ -16,7 +17,7 @@ import { CHANNELS, INDEXED, MAX_SIDE, PngError, RGB, RGBA, SIGNATURE, crc32, pae
 export async function encodePng({ width, height, data }, { indexed: allowsIndexed = true } = {}) {
   const validSide = (n) => Number.isInteger(n) && n > 0 && n <= MAX_SIDE;
   if (!validSide(width) || !validSide(height) || data.length !== width * height * 4) {
-    throw new PngError('bad-image', '画像の大きさが正しくないため、PNG にできません。');
+    throw new PngError('bad-image', t('画像の大きさが正しくないため、PNG にできません。'));
   }
 
   const indexed = allowsIndexed ? toIndexed(width, height, data) : null;

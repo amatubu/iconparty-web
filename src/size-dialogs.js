@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { MAX_IMAGE_SIDE, fromDots, isValidSide, toDots } from './resize.js';
 
 /** 新規作成の画面に並べる、よく使う大きさ */
@@ -13,7 +14,7 @@ export function showDialog(dialog, input) {
 function checkSide(input, side, current) {
   const max = Math.max(MAX_IMAGE_SIDE, current ?? 0);
   input.setCustomValidity(
-    input.value !== '' && isValidSide(side, current) ? '' : `1〜${max} ドットになるように入れてください。`,
+    input.value !== '' && isValidSide(side, current) ? '' : t`1〜${max} ドットになるように入れてください。`,
   );
 }
 
@@ -155,8 +156,9 @@ export class ResizeDialog {
     // 元アプリと同じく、余白ができないときは色を選べない
     fill.disabled = !(size.width > current.width || size.height > current.height);
     const valid = width.validity.valid && height.validity.valid;
+    const result = valid ? `${size.width}×${size.height}` : '?';
     this.#dialog.querySelector('.size-result').textContent =
-      `${current.width}×${current.height} → ${valid ? `${size.width}×${size.height}` : '?'} ドット`;
+      t`${current.width}×${current.height} → ${result} ドット`;
     const uneven = valid && ['width', 'height'].some((name) => size[name] % current[name] !== 0);
     this.#dialog.querySelector('.uneven').classList.toggle('shown', uneven);
   }

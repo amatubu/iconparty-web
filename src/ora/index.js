@@ -2,6 +2,7 @@
 // 仕様: https://www.openraster.org/
 
 import { Bitmap } from '../bitmap.js';
+import { t } from '../i18n.js';
 import { createLayer, flatten } from '../layers.js';
 import { decodePng, encodePng } from '../png/index.js';
 import { scaleImage } from '../resize.js';
@@ -73,16 +74,16 @@ export async function decodeOra(bytes) {
   const files = openZip(bytes);
   const read = async (name) => {
     const file = files.get(name);
-    if (!file) throw broken(`${name} がありません`);
+    if (!file) throw broken(t`${name} がありません`);
     return file();
   };
   const type = new TextDecoder().decode(await read('mimetype')).trim();
-  if (type !== MIME_TYPE) throw new OraError('OpenRaster ファイルではありません。');
+  if (type !== MIME_TYPE) throw new OraError(t('OpenRaster ファイルではありません。'));
   const image = parseXml(new TextDecoder().decode(await read('stack.xml')));
   const [width, height] = [Number(image.attributes.w), Number(image.attributes.h)];
   const isSide = (side) => Number.isInteger(side) && side > 0;
-  if (!isSide(width) || !isSide(height)) throw broken('画像の大きさが正しくありません');
-  if (width * height > MAX_PIXELS) throw new OraError('画像が大きすぎるため、開けません。');
+  if (!isSide(width) || !isSide(height)) throw broken(t('画像の大きさが正しくありません'));
+  if (width * height > MAX_PIXELS) throw new OraError(t('画像が大きすぎるため、開けません。'));
 
   const found = [];
   let simplified = false;
@@ -116,13 +117,13 @@ export async function decodeOra(bytes) {
     const { image: picture, info } = await decodePng(await read(src));
     const placed = place(picture, x, y, width, height);
     if (placed.cropped || info.reducedFrom16Bit) simplified = true;
-    const layer = createLayer(name || `レイヤー${layers.length + 1}`, placed.bitmap, {
+    const layer = createLayer(name || t`レイヤー${layers.length + 1}`, placed.bitmap, {
       visible, opacity: Math.round(opacity * 100),
     });
     layers.push(layer);
     if (selected === 'true') active = layer;
   }
-  if (layers.length === 0) throw new OraError('開けるレイヤーがありません。');
+  if (layers.length === 0) throw new OraError(t('開けるレイヤーがありません。'));
   return { layers, active: active ?? layers.at(-1), simplified };
 }
 

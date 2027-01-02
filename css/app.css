@@ -13,6 +13,11 @@
   display: none !important;
 }
 
+/* 英語に置きかえるまで、HTML に書いてある日本語を見せない */
+html:lang(en):not([data-translated]) body {
+  visibility: hidden;
+}
+
 /* 指で広げたときに、絵ではなくページ全体が拡大されて、端のボタンが切れるのを防ぐ。絵の拡大、縮小は src/view.js が受け持つ */
 html {
   touch-action: pan-x pan-y;
@@ -1949,6 +1954,10 @@ dialog textarea {
     right: 44px;
     bottom: calc(100% + 4px);
     display: block;
+  }
+
+  html:lang(en) .ip-palette-clear {
+    margin-right: 8px;
   }
 
   .ip-palette-clear .ip-palette-cell {

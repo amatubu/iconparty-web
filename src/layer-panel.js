@@ -1,4 +1,5 @@
 import { FloatingWindow } from './floating-window.js';
+import { t } from './i18n.js';
 
 /** 押してからこれより動けば、並べ替えとみなす (px) */
 const DRAG_THRESHOLD = 4;
@@ -99,7 +100,7 @@ export class LayerPanel extends EventTarget {
   #showCollapsed() {
     this.#element.classList.toggle('collapsed', this.collapsed);
     const button = this.#element.querySelector('.collapse');
-    const label = this.collapsed ? 'レイヤーの一覧を広げる' : 'レイヤーの一覧をたたむ';
+    const label = this.collapsed ? t('レイヤーの一覧を広げる') : t('レイヤーの一覧をたたむ');
     button.title = label;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-expanded', String(!this.collapsed));
@@ -154,7 +155,7 @@ export class LayerPanel extends EventTarget {
     const opacity = document.createElement('small');
     const handle = document.createElement('span');
     handle.className = 'handle';
-    handle.title = 'ドラッグで並べ替え';
+    handle.title = t('ドラッグで並べ替え');
     row.append(eye, thumbnail, name, opacity, handle);
     return { row, eye, thumbnail, name, opacity, bitmap: null };
   }
@@ -165,12 +166,12 @@ export class LayerPanel extends EventTarget {
     row.setAttribute('aria-selected', String(active));
     row.tabIndex = active ? 0 : -1;
     row.classList.toggle('hidden-layer', !layer.visible);
-    const label = `「${layer.name}」を${layer.visible ? '隠す' : '表示する'}`;
+    const label = layer.visible ? t`「${layer.name}」を隠す` : t`「${layer.name}」を表示する`;
     eye.title = label;
     eye.setAttribute('aria-label', label);
     if (!name.querySelector('input')) {
       name.textContent = layer.name;
-      name.title = `${layer.name} (ダブルクリックで名前を変える)`;
+      name.title = t`${layer.name} (ダブルクリックで名前を変える)`;
     }
     opacity.textContent = layer.opacity === 100 ? '' : `${layer.opacity}%`;
     // 描かれて変わるのは、選んでいるレイヤーだけ
@@ -229,7 +230,7 @@ export class LayerPanel extends EventTarget {
     input.type = 'text';
     input.value = layer.name;
     input.maxLength = 40;
-    input.setAttribute('aria-label', 'レイヤーの名前');
+    input.setAttribute('aria-label', t('レイヤーの名前'));
     name.replaceChildren(input);
     input.select();
     input.focus();

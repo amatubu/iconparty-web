@@ -1,7 +1,8 @@
 import { FloatingWindow } from './floating-window.js';
+import { t } from './i18n.js';
 
 /** 透明な所の後ろに見せる背景と、その名前。ボタンを押すとこの順に変わる */
-const BACKGROUNDS = { checker: '市松模様', white: '白', gray: 'グレー', black: '黒' };
+const BACKGROUNDS = { checker: t('市松模様'), white: t('白'), gray: t('グレー'), black: t('黒') };
 
 /**
  * 絵を実寸か、その数倍で見せる、動かせる小窓。元アプリのプレビューウィンドウにあたる。
@@ -79,7 +80,7 @@ export class Preview extends EventTarget {
 
   #showOptions() {
     this.#zoomSelect.value = this.zoom;
-    const label = `プレビューの背景: ${BACKGROUNDS[this.background]}`;
+    const label = t`プレビューの背景: ${BACKGROUNDS[this.background]}`;
     this.#backgroundButton.title = label;
     this.#backgroundButton.setAttribute('aria-label', label);
     this.#element.dataset.background = this.background;
