@@ -117,6 +117,11 @@
   grid-column: 1 / -1;
 }
 
+/* お気に入りの側の透明のマス。「RGBとグレー」と切り替えて出す画面だけで使う */
+.ip-palette-clear {
+  display: none;
+}
+
 .ip-palette-swatch {
   display: block;
   width: 32px;
