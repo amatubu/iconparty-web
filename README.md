@@ -1,6 +1,6 @@
 # IconParty Web版
 
-<p align="center"><img src="assets/redrawn/30th.png" width="696" alt="30周年! 1997 - 2027"></p>
+<p align="center"><img src="assets/redrawn/30th.png" width="720" alt="30周年! 1997 - 2027"></p>
 
 **IconParty は、2027年1月11日に30周年を迎えました!** 最初の版は1997年1月11日です。当時からの節目は「[30年の歩み](https://amatubu.github.io/iconparty-web/manual/history.html)」で読めます。
 
