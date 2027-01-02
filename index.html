@@ -8,6 +8,21 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/palette.css">
     <link rel="stylesheet" href="css/app.css">
+    <script>
+      // 更新の直後は、ブラウザに残った古いファイルと新しいファイルが混ざり、始められないことがある。
+      // main.js が最後まで動かなければ、読んだファイルを全部取り直して、1 度だけ開き直す
+      addEventListener('load', async () => {
+        const key = 'iconparty-refetched';
+        if (document.documentElement.dataset.started) return sessionStorage.removeItem(key);
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        const files = performance.getEntriesByType('resource').map(({ name }) => name);
+        await Promise.allSettled([location.href, ...files].map((url) => fetch(url, { cache: 'reload' })));
+        location.reload();
+      });
+      // 開くたびに全部のファイルを確かめて、混ざらないようにする。https か localhost でだけ使える
+      navigator.serviceWorker?.register('sw.js').catch(() => {});
+    </script>
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
