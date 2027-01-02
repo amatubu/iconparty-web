@@ -566,7 +566,7 @@ kbd {
   font-size: 10px;
 }
 
-:is(.tools, .pen-sizes, .line-shapes, .opacity-buttons, .patterns, .figure-kinds) input {
+:is(.tools, .pen-sizes, .line-shapes, .opacity-buttons, .patterns, .figure-kinds, .text-align) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -1476,6 +1476,50 @@ dialog textarea {
 
 #text-dialog form {
   gap: 10px;
+}
+
+.text-align {
+  display: flex;
+  margin-left: auto;
+}
+
+.text-align label {
+  position: relative;
+  justify-content: center;
+  width: 38px;
+  min-height: 34px;
+  margin-left: -1px;
+  border: 1px solid #8a9099;
+  background: #fff;
+  cursor: pointer;
+}
+
+.text-align label:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.text-align label:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.text-align label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.text-align label:has(:focus-visible) {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.text-align svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
 }
 
 .text-zoom {
