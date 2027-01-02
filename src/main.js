@@ -23,6 +23,7 @@ import { WHITE } from './palette/colors.js';
 import { FIXED_MARKS, usedMarks } from './palette/marks.js';
 import { PatternPicker } from './pattern-picker.js';
 import { isSolid } from './patterns.js';
+import { showPhoneNotice } from './phone-notice.js';
 import { PngError, decodePng, encodePng, isPng } from './png/index.js';
 import { Preview } from './preview.js';
 import { ReduceDialog } from './reduce-dialog.js';
@@ -1611,6 +1612,12 @@ showRuler(settings.ruler);
 showMarks();
 showPreview(settings.preview);
 showLayers(settings.layers);
+if (!settings.phoneNoticeClosed) {
+  showPhoneNotice($('#phone-notice'), {
+    openManual: () => $('.help').click(),
+    onClose: () => remember({ phoneNoticeClosed: true }),
+  });
+}
 
 // index.html が、最後まで動いたかをこの印で確かめる。必ずいちばん下に置く
 document.documentElement.dataset.started = 'true';
