@@ -42,6 +42,12 @@
 `icons/iconparty-128.png` は、元のリポジトリの `resource/IconParty.icns` から取り出した 128×128 の絵。
 ホーム画面用の `apple-touch-icon.png` は、これから `tools/make_favicon.py` で作る。
 
+`manifest.webmanifest` で指定する次の2枚は、これから `tools/make_app_icons.py` で 512×512 に描き直したもの。
+パソコンの Chrome などで、アプリとしてインストールしたときに使われる。
+
+- `icons/iconparty-512.png`: 丸の外が透明
+- `icons/iconparty-maskable-512.png`: 角を丸く切られる所のためのもの。白い地で、`apple-touch-icon.png` と同じ余白
+
 ## 使うときの注意
 
 - 色は元の 16 ビット値の上位 8 ビット。`colorPalette2` の `null` は透明色。

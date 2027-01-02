@@ -1,0 +1,10 @@
+{
+  "name": "IconParty",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "icons": [
+    { "src": "assets/icons/iconparty-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/iconparty-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
