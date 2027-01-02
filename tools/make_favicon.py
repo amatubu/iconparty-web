@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""assets/redrawn/ip.png から、favicon.ico を作る (Pillow が必要)。
+"""assets/redrawn/ip.png から、favicon.ico と apple-touch-icon.png を作る (Pillow が必要)。
 
     python3 tools/make_favicon.py
 
-中間色を作らないように、1 ドットごとに赤、白、透明のどれかに決めて縮める。
+favicon.ico は、中間色を作らないように、1 ドットごとに赤、白、透明のどれかに決めて縮める。
+apple-touch-icon.png は iPad などのホーム画面用。角は iPadOS が丸く切るので、四角いまま作る。
 """
 from collections import Counter
 from pathlib import Path
@@ -15,6 +16,8 @@ RED = (222, 0, 0, 255)
 WHITE = (255, 255, 255, 255)
 CLEAR = (0, 0, 0, 0)
 SAMPLES = 8
+HOME_DOTS = 64
+HOME_SCALE = 8
 
 
 def shrink(source, size):
@@ -36,10 +39,19 @@ def shrink(source, size):
     return icon
 
 
+def home_icon(source):
+    """白い地の中央に置き、1 ドットを同じ大きさの四角に広げる。透明のままだと、地が黒くなる。"""
+    icon = Image.new('RGBA', (HOME_DOTS, HOME_DOTS), WHITE)
+    icon.alpha_composite(source, ((HOME_DOTS - source.width) // 2, (HOME_DOTS - source.height) // 2))
+    size = HOME_DOTS * HOME_SCALE
+    return icon.convert('RGB').resize((size, size), Image.Resampling.NEAREST)
+
+
 def main():
     source = Image.open(ROOT / 'assets/redrawn/ip.png').convert('RGBA')
     icons = [shrink(source, size) for size in (48, 32, 16)]
     icons[0].save(ROOT / 'favicon.ico', sizes=[icon.size for icon in icons], append_images=icons[1:])
+    home_icon(source).save(ROOT / 'apple-touch-icon.png', optimize=True)
 
 
 if __name__ == '__main__':
