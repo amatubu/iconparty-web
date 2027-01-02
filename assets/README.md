@@ -37,6 +37,11 @@
 リポジトリのいちばん上の `favicon.ico` は、`redrawn/ip.png` から `tools/make_favicon.py` で作る。
 「ip」の絵を直したら作り直す。
 
+## アプリのアイコン
+
+`icons/iconparty-128.png` は、元のリポジトリの `resource/IconParty.icns` から取り出した 128×128 の絵。
+ホーム画面用の `apple-touch-icon.png` は、これから `tools/make_favicon.py` で作る。
+
 ## 使うときの注意
 
 - 色は元の 16 ビット値の上位 8 ビット。`colorPalette2` の `null` は透明色。
