@@ -2,6 +2,7 @@
 
 import { crc32 } from '../png/format.js';
 import { OraError, broken } from './format.js';
+import { t } from '../i18n.js';
 
 const LOCAL = 0x04034b50;
 const CENTRAL = 0x02014b50;
@@ -75,14 +76,14 @@ export function openZip(bytes) {
   let end = bytes.length - END_SIZE;
   const last = Math.max(end - MAX_COMMENT, 0);
   while (end >= last && view.getUint32(end, true) !== END) end--;
-  if (end < last) throw broken('ZIP の目次がありません');
+  if (end < last) throw broken(t('ZIP の目次がありません'));
 
   const files = new Map();
   try {
     const count = view.getUint16(end + 10, true);
     let position = view.getUint32(end + 16, true);
     for (let i = 0; i < count; i++) {
-      if (view.getUint32(position, true) !== CENTRAL) throw broken('ZIP の目次が読めません');
+      if (view.getUint32(position, true) !== CENTRAL) throw broken(t('ZIP の目次が読めません'));
       const nameLength = view.getUint16(position + 28, true);
       const entry = {
         flags: view.getUint16(position + 8, true),
@@ -99,16 +100,16 @@ export function openZip(bytes) {
         view.getUint16(position + 30, true) + view.getUint16(position + 32, true);
     }
   } catch (error) {
-    if (error instanceof RangeError) throw broken('ZIP の目次が途中で切れています');
+    if (error instanceof RangeError) throw broken(t('ZIP の目次が途中で切れています'));
     throw error;
   }
   return files;
 }
 
 async function extract(bytes, view, name, { flags, method, crc, packedSize, size, offset }) {
-  if (flags & ENCRYPTED) throw new OraError('暗号化されたファイルは開けません。');
+  if (flags & ENCRYPTED) throw new OraError(t('暗号化されたファイルは開けません。'));
   if (offset + LOCAL_SIZE > bytes.length || view.getUint32(offset, true) !== LOCAL) {
-    throw broken(`${name} がありません`);
+    throw broken(t`${name} がありません`);
   }
   const start = offset + LOCAL_SIZE +
     view.getUint16(offset + 26, true) + view.getUint16(offset + 28, true);
@@ -116,8 +117,8 @@ async function extract(bytes, view, name, { flags, method, crc, packedSize, size
   let content;
   if (method === STORED) content = packed;
   else if (method === DEFLATED) content = await inflate(packed, size, name);
-  else throw new OraError('対応していない圧縮方式のファイルです。');
-  if (content.length !== size || crc32(content) !== crc) throw broken(`${name} が読めません`);
+  else throw new OraError(t('対応していない圧縮方式のファイルです。'));
+  if (content.length !== size || crc32(content) !== crc) throw broken(t`${name} が読めません`);
   return content;
 }
 
@@ -135,7 +136,7 @@ async function inflate(packed, size, name) {
       length += value.length;
     }
   } catch {
-    throw broken(`${name} を展開できません`);
+    throw broken(t`${name} を展開できません`);
   }
   return content.subarray(0, length);
 }

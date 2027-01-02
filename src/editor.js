@@ -6,6 +6,7 @@ import { blur } from './blur.js';
 import { drawLine, markSameColor, stamp } from './drawing.js';
 import { figureMarks } from './figure.js';
 import { History } from './history.js';
+import { t } from './i18n.js';
 import { Composite, createLayer, flatten } from './layers.js';
 import { TONE_STEP } from './palette/colors.js';
 import { SOLID, isForeAt } from './patterns.js';
@@ -39,7 +40,7 @@ const OPAQUE = { clearsWhite: false, blends: false };
 const NO_ACTION = { move() {}, end() {}, cancel() {} };
 
 /** 初めからあるレイヤーの名前 */
-const BACKGROUND_NAME = '背景';
+const BACKGROUND_NAME = t('背景');
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -287,8 +288,8 @@ export class Editor extends EventTarget {
   #createEmptyLayer() {
     const { width, height } = this.bitmap;
     let number = 1;
-    while (this.layers.some(({ name }) => name === `レイヤー${number}`)) number += 1;
-    return createLayer(`レイヤー${number}`, new Bitmap(width, height));
+    while (this.layers.some(({ name }) => name === t`レイヤー${number}`)) number += 1;
+    return createLayer(t`レイヤー${number}`, new Bitmap(width, height));
   }
 
   /** 選んでいるレイヤーの写しを、その上に加えて選ぶ。 */
@@ -296,7 +297,7 @@ export class Editor extends EventTarget {
     const { name, bitmap, visible, opacity } = this.activeLayer;
     const copy = new Bitmap(bitmap.width, bitmap.height);
     copy.pixels.set(bitmap.pixels);
-    this.#insertLayer(createLayer(`${name}のコピー`, copy, { visible, opacity }));
+    this.#insertLayer(createLayer(t`${name}のコピー`, copy, { visible, opacity }));
   }
 
   /** 透明なレイヤー layer に絵を浮かせて、今のレイヤーの上に加えて選ぶ。取り消しの 1 段階になる。 */

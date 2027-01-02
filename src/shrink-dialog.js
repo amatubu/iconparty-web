@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import {
   DEFAULT_SHRUNK_SIDE, MAX_PIXELS, enlargementOf, fitInside, openingSizes,
 } from './image-size.js';
@@ -46,9 +47,9 @@ export class ShrinkDialog {
     const sizes = openingSizes(image);
     const initial = sizes.find(({ side }) => side === DEFAULT_SHRUNK_SIDE) ?? sizes[0];
     return this.#ask({
-      title: '大きい画像を開く',
-      note: '大きいままだと、描くのが遅くなることがあります。',
-      action: '開く',
+      title: t('大きい画像を開く'),
+      note: t('大きいままだと、描くのが遅くなることがあります。'),
+      action: t('開く'),
       image,
       sizes,
       initial,
@@ -62,14 +63,14 @@ export class ShrinkDialog {
    * @param {import('./bitmap.js').Bitmap} picture
    */
   askToPaste(picture, canvas, render) {
-    const fitted = { ...fitInside(picture, canvas), note: '今の画像に収まる' };
+    const fitted = { ...fitInside(picture, canvas), note: t('今の画像に収まる') };
     return this.#ask({
-      title: '大きい絵を貼り付ける',
-      note: `今の画像は ${canvas.width}×${canvas.height} ドットです。`,
-      action: '貼り付け',
+      title: t('大きい絵を貼り付ける'),
+      note: t`今の画像は ${canvas.width}×${canvas.height} ドットです。`,
+      action: t('貼り付け'),
       image: picture,
       sizes: [
-        { width: picture.width, height: picture.height, note: 'そのまま。はみ出す' },
+        { width: picture.width, height: picture.height, note: t('そのまま。はみ出す') },
         fitted,
       ],
       initial: fitted,
@@ -84,15 +85,15 @@ export class ShrinkDialog {
     const times = (scale, note) => ({
       width: Math.max(Math.round(width * scale), 1), height: Math.max(Math.round(height * scale), 1), note,
     });
-    const current = times(1, 'そのまま');
-    const sizes = [times(4, '4倍'), times(3, '3倍'), times(2, '2倍'), current, times(0.5, '半分'), times(0.25, '4分の1')]
+    const current = times(1, t('そのまま'));
+    const sizes = [times(4, t('4倍')), times(3, t('3倍')), times(2, t('2倍')), current, times(0.5, t('半分')), times(0.25, t('4分の1'))]
       .filter((size) => Math.max(size.width, size.height) <= Math.max(MAX_IMAGE_SIDE, width, height));
-    const fitted = { ...fitInside(picture, canvas), note: '今の画像に収まる' };
+    const fitted = { ...fitInside(picture, canvas), note: t('今の画像に収まる') };
     if (!sizes.some((size) => sameSize(size, fitted))) sizes.push(fitted);
     return this.#ask({
-      title: '選んだ絵の大きさ',
+      title: t('選んだ絵の大きさ'),
       note: '',
-      action: '変更',
+      action: t('変更'),
       image: picture,
       sizes,
       initial: current,
@@ -109,7 +110,7 @@ export class ShrinkDialog {
   #ask({ title, note, action, image, sizes, initial, enlargement, free = false, render }) {
     const { width, height } = image;
     if (enlargement > 1) {
-      const dots = { width: width / enlargement, height: height / enlargement, note: `元のドットの大きさ。${enlargement}分の1` };
+      const dots = { width: width / enlargement, height: height / enlargement, note: t`元のドットの大きさ。${enlargement}分の1` };
       // 収める大きさより細かければ、崩れずに戻る、元のドットの大きさを勧める
       if (!sizes.some((size) => sameSize(size, dots))) sizes.push(dots);
       if (!free && dots.width <= initial.width) initial = sizes.find((size) => sameSize(size, dots));
@@ -129,9 +130,9 @@ export class ShrinkDialog {
     find('.keeps-ratio').hidden = !free;
     const { preset, ratio, method } = this.#fields;
     preset.replaceChildren(...sizes.map((size, i) => {
-      const text = size.note ?? (size.width === width ? 'そのまま' : '');
+      const text = size.note ?? (size.width === width ? t('そのまま') : '');
       return new Option(`${size.width}×${size.height}${text && ` (${text})`}`, i);
-    }), new Option('数で決める', CUSTOM));
+    }), new Option(t('数で決める'), CUSTOM));
     ratio.checked = true;
     // 選んだ絵は、ここで描いたドット絵のことが多い
     method.value = free || enlargement > 1 ? 'dots' : 'smooth';
@@ -177,7 +178,7 @@ export class ShrinkDialog {
     width.max = maxWidth;
     height.max = maxHeight;
     const tooMany = choice.width * choice.height > MAX_PIXELS;
-    width.setCustomValidity(tooMany ? '画素が多すぎます。もっと小さくしてください。' : '');
+    width.setCustomValidity(tooMany ? t('画素が多すぎます。もっと小さくしてください。') : '');
     const index = sizes.findIndex((size) => sameSize(size, choice));
     preset.value = index < 0 ? CUSTOM : index;
     const shrinks = choice.width < image.width || choice.height < image.height;

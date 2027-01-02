@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { GRID_SIDE, MAX_SHAPES, createShape, placeOnGrid, sameShape } from './repeat.js';
 import { drawSample } from './shape-picker.js';
 import { setUpCancel } from './size-dialogs.js';
@@ -51,10 +52,10 @@ export class ShapeDialog {
       this.#show();
     });
     dialog.querySelector('.remove-shape').addEventListener('click', () => {
-      if (!confirm('選んでいる自分の形を消しますか? 元には戻せません。')) return;
+      if (!confirm(t('選んでいる自分の形を消しますか? 元には戻せません。'))) return;
       actions.removeSelected();
       this.#show();
-      this.#say('消しました。');
+      this.#say(t('消しました。'));
     });
     dialog.querySelector('.export-shapes').addEventListener('click', () => this.#run(actions.exportAll));
     dialog.querySelector('.import-shapes').addEventListener('click', () => this.#run(actions.importFile));
@@ -80,10 +81,10 @@ export class ShapeDialog {
   }
 
   #problemOf(shape) {
-    if (this.#dots.length === 0) return '点を 1 つ以上打ってください。';
-    if (!shape) return '「次の始まり」は、左端の点とは別のマスに置いてください。';
-    if (this.#actions.isKnown(shape)) return '同じ形がもうあります。';
-    if (this.#actions.getShapes().length >= MAX_SHAPES) return `自分の形は ${MAX_SHAPES} 個までです。`;
+    if (this.#dots.length === 0) return t('点を 1 つ以上打ってください。');
+    if (!shape) return t('「次の始まり」は、左端の点とは別のマスに置いてください。');
+    if (this.#actions.isKnown(shape)) return t('同じ形がもうあります。');
+    if (this.#actions.getShapes().length >= MAX_SHAPES) return t`自分の形は ${MAX_SHAPES} 個までです。`;
     return null;
   }
 
@@ -104,7 +105,7 @@ export class ShapeDialog {
       button.classList.toggle('next', isNext);
       button.setAttribute(
         'aria-label',
-        `横 ${x + 1}、縦 ${y + 1}${filled ? '、点あり' : ''}${isNext ? '、次の始まり' : ''}`,
+        [t`横 ${x + 1}、縦 ${y + 1}`, ...(filled ? [t('点あり')] : []), ...(isNext ? [t('次の始まり')] : [])].join(t('、')),
       );
     });
     drawSample(this.#dialog.querySelector('.shape-sample'), this.#shape);

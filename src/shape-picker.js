@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { BUILT_IN_SHAPES, repeatLine, sameShape } from './repeat.js';
 
 /** 見本の一辺 (ドット数) */
@@ -46,7 +47,7 @@ export class ShapePicker extends EventTarget {
   /** 自分の形を並べ直す。選んでいた形がなくなったら、ふつうの線に戻す。 */
   update(shapes) {
     for (const { label } of this.#cells) label.remove();
-    const own = shapes.map((shape, i) => ({ name: `自分の形 ${i + 1}`, shape }));
+    const own = shapes.map((shape, i) => ({ name: t`自分の形 ${i + 1}`, shape }));
     this.#cells = [...BUILT_IN_SHAPES, ...own].map(({ name, shape }) => {
       const label = document.createElement('label');
       label.title = name;

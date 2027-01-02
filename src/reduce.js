@@ -1,5 +1,6 @@
 import { choosePalette } from './adaptive-palette.js';
 import { WEB_COLORS, fromHex } from './palette/colors.js';
+import { t } from './i18n.js';
 
 const grays = (count) => Array.from({ length: count }, (_, i) => {
   const v = 255 - (i * 255) / (count - 1);
@@ -13,10 +14,10 @@ const colorsOf = (hexes) => hexes.split(' ').map(fromHex);
  * gray は先に明るさだけにすること。決まった色は元アプリの素材 (assets/palettes.json の colorModes) と同じ。
  */
 export const REDUCTIONS = {
-  adaptive256: { name: '絵に合わせた256色', max: 256 },
-  adaptive32: { name: '絵に合わせた32色', max: 32 },
-  adaptive16: { name: '絵に合わせた16色', max: 16 },
-  web216: { name: 'Webセーフカラー', colors: WEB_COLORS },
+  adaptive256: { name: t('絵に合わせた256色'), max: 256 },
+  adaptive32: { name: t('絵に合わせた32色'), max: 32 },
+  adaptive16: { name: t('絵に合わせた16色'), max: 16 },
+  web216: { name: t('Webセーフカラー'), colors: WEB_COLORS },
   appleIcon: {
     name: 'Apple Icon Colors',
     colors: colorsOf(
@@ -26,14 +27,14 @@ export const REDUCTIONS = {
     ),
   },
   color16: {
-    name: '16色カラー',
+    name: t('16色カラー'),
     colors: colorsOf(
       'ffffff ffff00 ff6600 dd0000 ff0099 330099 0000dd 0099ff '
       + '00bb00 006600 663300 996633 cccccc 888888 444444 000000',
     ),
   },
-  gray16: { name: '16色グレー', colors: grays(16), gray: true },
-  mono: { name: '白黒', colors: grays(2), gray: true },
+  gray16: { name: t('16色グレー'), colors: grays(16), gray: true },
+  mono: { name: t('白黒'), colors: grays(2), gray: true },
 };
 
 /** いちばん近い色の番号を返す関数を作る。同じ色は、一度だけ調べる。 */

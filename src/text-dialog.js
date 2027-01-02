@@ -1,9 +1,10 @@
+import { t } from './i18n.js';
 import { setUpCancel, showDialog } from './size-dialogs.js';
 import {
   GENERIC_FONTS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, canListFonts, drawText, findCommonFonts, hasFont, listFonts,
 } from './text.js';
 
-const GENERIC_NAMES = { 'sans-serif': 'ゴシック体 (標準)', serif: '明朝体 (標準)', monospace: '等幅 (標準)' };
+const GENERIC_NAMES = { 'sans-serif': t('ゴシック体 (標準)'), serif: t('明朝体 (標準)'), monospace: t('等幅 (標準)') };
 const FLAGS = ['bold', 'italic', 'underline', 'outline', 'shadow', 'smooth', 'fills'];
 /** 見本の倍率を自動で決めるときの上限 */
 const MAX_PREVIEW_ZOOM = 8;
@@ -57,8 +58,8 @@ export class TextDialog {
     more.addEventListener('click', async () => {
       const fonts = await listFonts();
       dialog.querySelector('.font-note').textContent = fonts.length > 0
-        ? `${fonts.length}種類のフォントを加えました。`
-        : 'フォントの一覧を見ることが許可されませんでした。ブラウザのアドレスの左のボタンから、許可に変えられます。';
+        ? t`${fonts.length}種類のフォントを加えました。`
+        : t('フォントの一覧を見ることが許可されませんでした。ブラウザのアドレスの左のボタンから、許可に変えられます。');
       this.#addFonts(fonts);
       elements.font.focus();
     });
@@ -127,14 +128,14 @@ export class TextDialog {
   }
 
   #describe(isBlank) {
-    if (isBlank) return '文字を入れてください。';
+    if (isBlank) return t('文字を入れてください。');
     if (!this.#form.elements.size.validity.valid) {
-      return `大きさは ${MIN_TEXT_SIZE}〜${MAX_TEXT_SIZE} の整数にしてください。`;
+      return t`大きさは ${MIN_TEXT_SIZE}〜${MAX_TEXT_SIZE} の整数にしてください。`;
     }
-    if (!this.#picture) return '見える所がありません。前景色が透明なときは「背景色で四角く塗る」を入れてください。';
+    if (!this.#picture) return t('見える所がありません。前景色が透明なときは「背景色で四角く塗る」を入れてください。');
     const { width, height } = this.#picture;
     const overflows = width > this.#imageSize.width || height > this.#imageSize.height;
-    return `${width}×${height} ドット${overflows ? ' (絵より大きいので、はみ出します)' : ''}`;
+    return `${t`${width}×${height} ドット`}${overflows ? t(' (絵より大きいので、はみ出します)') : ''}`;
   }
 
   #showPreview() {
@@ -151,7 +152,7 @@ export class TextDialog {
       const fit = Math.floor(Math.min((box.clientWidth - 16) / width, (box.clientHeight - 16) / height));
       const automatic = Math.min(Math.max(fit, 1), MAX_PREVIEW_ZOOM);
       const { previewZoom } = this.#form.elements;
-      previewZoom.options[0].textContent = `自動 (${automatic * 100}%)`;
+      previewZoom.options[0].textContent = t`自動 (${automatic * 100}%)`;
       const zoom = Number(previewZoom.value) || automatic;
       canvas.style.width = `${width * zoom}px`;
       canvas.style.height = `${height * zoom}px`;

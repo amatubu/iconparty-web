@@ -3,6 +3,7 @@
 
 import { Bitmap } from './bitmap.js';
 import { FileError } from './file-error.js';
+import { t } from './i18n.js';
 import { MAX_PIXELS } from './image-size.js';
 import { scaleImage } from './resize.js';
 
@@ -14,7 +15,7 @@ export async function readImageFile(file) {
   try {
     return await createImageBitmap(file);
   } catch {
-    throw new FileError('開けませんでした。このブラウザで読めない形式か、ファイルが壊れています。');
+    throw new FileError(t('開けませんでした。このブラウザで読めない形式か、ファイルが壊れています。'));
   }
 }
 
@@ -23,7 +24,7 @@ function draw(source, width, height, smooth = true) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) throw new FileError('画像が大きすぎて開けませんでした。');
+  if (!context) throw new FileError(t('画像が大きすぎて開けませんでした。'));
   context.imageSmoothingEnabled = smooth;
   context.imageSmoothingQuality = 'high';
   context.drawImage(source, 0, 0, width, height);

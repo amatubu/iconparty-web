@@ -25,6 +25,13 @@ npm start        # python3 -m http.server 8000 と同じ
 使い方は [manual/](manual/index.html)、オリジナルとの違いは [manual/differences.html](manual/differences.html)、30年の歩みは [manual/history.html](manual/history.html) にあり、画面の「?」から開けます。
 機能を足したり変えたりしたら、マニュアルも直します。画面を変えたら、`npm start` で動かしたまま `node tools/make_manual_images.mjs` で絵を撮り直します (Playwright が要ります)。
 
+## 日本語と英語
+
+ブラウザの設定が日本語なら日本語、それ以外なら英語で出します。「表示」メニューの「言語」で選ぶこともできます。
+
+画面の文は、`index.html` と `src/` に日本語で書き、英語は `src/english.js` の表に足します。`src/` では、画面に出す文を `t('保存')` や `` t`${name} に保存しました。` `` のように `t` に通します。足りない英語は `npm test` が知らせます。
+英語の用語は、なるべくオリジナルの英語版に合わせます。
+
 ## 仕様のメモ
 
 マニュアルに書かない細かい決まりです。
@@ -94,6 +101,14 @@ npm start        # python3 -m http.server 8000 と同じ
 
 画面の右上に番号を出します。版ごとの内容は [CHANGELOG.md](CHANGELOG.md) にまとめます。
 番号を変えるときは、`package.json`、`index.html`、`CHANGELOG.md` の 3 か所を直します。そろっていないとテストが失敗します。
+
+## 謝辞
+
+IconParty のアイコンは、alexander さんが作ってくださったものが元になっています。Web版のアプリのアイコンと、画面の左上にある「ip」も、そのアイコンを受け継いだものです。ありがとうございます。
+
+> アプリケーション及び書類のアイコンはalexanderさんが作成してくれたものを元に私が細部をいじって作ったものです。
+>
+> (当時のドキュメントから)
 
 ## ライセンス
 

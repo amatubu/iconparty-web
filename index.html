@@ -10,6 +10,17 @@
     <link rel="stylesheet" href="css/palette.css">
     <link rel="stylesheet" href="css/app.css">
     <script>
+      // 画面の言葉。「表示」メニューで選んでいなければ、ブラウザの設定に合わせる。英語に置きかえるのは src/i18n.js
+      {
+        let chosen = null;
+        try {
+          chosen = localStorage.getItem('iconparty.language');
+        } catch {
+          // 設定を残せないブラウザでは、いつもブラウザの設定に合わせる
+        }
+        const language = chosen ?? navigator.language;
+        document.documentElement.lang = language.startsWith('ja') ? 'ja' : 'en';
+      }
       // 更新の直後は、ブラウザに残った古いファイルと新しいファイルが混ざり、始められないことがある。
       // main.js が最後まで動かなければ、読んだファイルを全部取り直して、1 度だけ開き直す
       addEventListener('load', async () => {
@@ -151,6 +162,13 @@
           </label>
           <label><input type="checkbox" id="show-preview">プレビュー</label>
           <label><input type="checkbox" id="show-layers">レイヤー</label>
+          <label title="画面の言葉。変えると、ページを読み直します">言語 (Language)
+            <select id="language">
+              <option value="">自動 (ブラウザの設定)</option>
+              <option value="ja">日本語</option>
+              <option value="en">English</option>
+            </select>
+          </label>
         </div>
       </details>
       <a class="help" href="manual/" target="_blank" title="使い方 (新しいタブで開く)" aria-label="使い方">?</a>
