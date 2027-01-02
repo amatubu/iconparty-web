@@ -33,6 +33,8 @@
 | ファイル | 中身 | 元の絵 |
 | --- | --- | --- |
 | `redrawn/ip.png` | 画面左上の「ip」。50×52 ドットで、そのままの大きさで表示する | `images/title-ip.png` (25×26) |
+| `redrawn/30th.png` | README の「30周年!」。240×68 ドットの絵を6倍にしたもの | `redrawn/ip.png` と新しく描いた文字 |
+| `redrawn/share.png` | リンクを SNS などに貼ったときに出る絵。240×126 ドットの絵を5倍にした 1200×630 | `redrawn/30th.png` と新しく描いた文字 |
 
 リポジトリのいちばん上の `favicon.ico` は、`redrawn/ip.png` から `tools/make_favicon.py` で作る。
 「ip」の絵を直したら作り直す。
