@@ -338,9 +338,12 @@ const saveFormat = () => (editor.layers.length > 1 || isOra(fileName) ? 'ora' : 
 const encodeAs = (format) =>
   (format === 'ora' ? encodeOra(editor.layers, editor.activeLayer) : encodePng(editor.image));
 
-/** ダウンロードしたあとに知らせる文。iPad でホーム画面から開くと、ダウンロードにならず、渡す先を選ぶ画面が出る。 */
+/**
+ * ダウンロードを頼んだあとに知らせる文。iPad の Safari などは、このあとで、ダウンロードするかどうかを尋ねる。
+ * iPad でホーム画面から開くと、ダウンロードにならず、渡す先を選ぶ画面が出る。
+ */
 function downloadNote(name) {
-  if (!isHomeScreenApp() || navigator.maxTouchPoints === 0) return `${name} をダウンロードしました。`;
+  if (!isHomeScreenApp() || navigator.maxTouchPoints === 0) return `${name} のダウンロードを始めます。`;
   return /\.png$/i.test(name)
     ? `${name} は、出てきた画面の共有ボタンから「画像を保存」を選ぶと、写真アプリに入ります。`
     : `${name} は、出てきた画面の共有ボタンから「"ファイル"に保存」を選ぶと残ります。`;
