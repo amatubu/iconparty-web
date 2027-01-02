@@ -89,6 +89,14 @@ npm start        # python3 -m http.server 8000 と同じ
 画面の右上に番号を出します。版ごとの内容は [CHANGELOG.md](CHANGELOG.md) にまとめます。
 番号を変えるときは、`package.json`、`index.html`、`CHANGELOG.md` の 3 か所を直します。そろっていないとテストが失敗します。
 
+## 謝辞
+
+IconParty のアイコンは、alexander さんが作ってくださったものが元になっています。Web版のアプリのアイコンと、画面の左上にある「ip」も、そのアイコンを受け継いだものです。ありがとうございます。
+
+> アプリケーション及び書類のアイコンはalexanderさんが作成してくれたものを元に私が細部をいじって作ったものです。
+>
+> (当時のドキュメントから)
+
 ## ライセンス
 
 元の IconParty と同じ、2条項 BSD 型のライセンスです。条文は [LICENSE](LICENSE) にあります。
