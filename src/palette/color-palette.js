@@ -264,7 +264,10 @@ export class ColorPalette extends EventTarget {
       });
     this.#removeButton = this.#button('削除', () => { this.#removing = !this.#removing; });
     this.#removeButton.title = 'オンの間は、選んだお気に入りを削除する';
-    section.append(element('p', 'ip-palette-hint', {
+    // 透明のマスは「RGBとグレー」にある。切り替えて片方だけを出す画面では、お気に入りの側にも出す
+    const clear = element('div', 'ip-palette-clear');
+    this.#fixedGrid(clear, [null], 1);
+    section.append(clear, element('p', 'ip-palette-hint', {
       textContent: '空きを選ぶと登録',
     }), this.#removeButton, grid);
     return section;

@@ -13,6 +13,11 @@
   display: none !important;
 }
 
+/* 指で広げたときに、絵ではなくページ全体が拡大されて、端のボタンが切れるのを防ぐ。絵の拡大、縮小は src/view.js が受け持つ */
+html {
+  touch-action: pan-x pan-y;
+}
+
 body {
   display: grid;
   grid-template:
@@ -1702,6 +1707,73 @@ dialog textarea {
   }
 }
 
+/*
+ * 13 インチを横に持ったとき以外のタブレット: 上のバーと左の欄を詰める。
+ * 倍率は「表示」メニューに移す。拡大、縮小は 2 本の指でできる
+ */
+#menu-zoom {
+  display: none;
+}
+
+@media (pointer: coarse) and (max-width: 1239px) {
+  .toolbar {
+    column-gap: 8px;
+  }
+
+  #zoom-buttons {
+    display: none;
+  }
+
+  #menu-zoom {
+    display: inline-flex;
+  }
+
+  .help {
+    margin-left: 0;
+  }
+
+  /* ツールは 3 列にする。元の絵の 1.5 倍は、2 倍の細かさの画面でドットがそろう */
+  .sidebar {
+    padding: 6px;
+  }
+
+  :is(.tools, #mask-options) legend {
+    display: none;
+  }
+
+  .tool-buttons {
+    grid-template-columns: repeat(3, 45.5px);
+    gap: 3px;
+  }
+
+  .tools img {
+    width: 43.5px;
+    height: 33px;
+  }
+
+  .sidebar .tools label {
+    font-size: 10px;
+  }
+
+  .tools kbd {
+    display: none;
+  }
+
+  .sidebar legend {
+    margin-bottom: 2px;
+    line-height: 16px;
+  }
+
+  .sidebar fieldset {
+    margin-bottom: 6px;
+  }
+
+  /* 見出しの右に置く、種類の切り替えの高さを空ける */
+  .sidebar #pattern-options legend {
+    line-height: 24px;
+  }
+}
+
 @media (pointer: coarse) and (max-width: 1159px) {
   .palette-panel section:not(.ip-palette-blend) {
     --ip-cell: 18px;
@@ -1745,7 +1817,7 @@ dialog textarea {
 
   .palette-tabs button {
     height: var(--tab-height);
-    padding: 0 8px;
+    padding: 0 var(--tab-padding, 5px);
     border: 1px solid #888;
     border-radius: 4px;
     background: #fff;
@@ -1795,16 +1867,30 @@ dialog textarea {
     bottom: calc(100% + 4px);
     height: var(--tab-height);
   }
-}
 
-/* 横に持ったタブレットでは、ブレンドパレットを画面の右に置く */
-/* 低い画面では、レイヤーの一覧が見えるように、「編集」メニューにもあるボタンを省く */
-@media (pointer: coarse) and (min-width: 1000px) and (max-height: 899px) and (orientation: landscape) {
-  .layer-buttons button.wide {
-    display: none;
+  /* 透明のマスは、削除ボタンの左に置く */
+  .palette-panel .ip-palette-clear {
+    position: absolute;
+    right: 44px;
+    bottom: calc(100% + 4px);
+    display: block;
+  }
+
+  .ip-palette-clear .ip-palette-cell {
+    display: block;
+    width: var(--tab-height);
+    height: var(--tab-height);
+    border: 1px solid #222;
   }
 }
 
+@media (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
+  .palette-panel .ip-palette-clear {
+    right: 58px;
+  }
+}
+
+/* 横に持ったタブレットでは、ブレンドパレットを画面の右に置く */
 @media (pointer: coarse) and (min-width: 1000px) and (orientation: landscape) {
   body {
     position: relative;
@@ -1818,6 +1904,7 @@ dialog textarea {
 
   .palette-panel {
     --tab-height: 40px;
+    --tab-padding: 8px;
     grid-template:
       "web tabs" var(--tab-height)
       "web list" auto
@@ -1871,6 +1958,103 @@ dialog textarea {
   }
 
   .layers-bar button {
+    display: none;
+  }
+}
+
+/*
+ * 横に持った、13 インチより小さいタブレット: 高さが 640〜740px ほどしかないので、
+ * 左の欄の「線の形」と、右のレイヤーの一覧が見えるように、上下と右も詰める
+ */
+@media (pointer: coarse) and (min-width: 1000px) and (max-height: 899px) and (orientation: landscape) {
+  /* 知らせの文は、216色の見出しの右の空いた所に出す */
+  body {
+    --blend-height: 190px;
+    grid-template:
+      "toolbar toolbar toolbar" auto
+      "tools canvas side" minmax(0, 1fr)
+      "palette palette palette" auto
+      / 156px minmax(0, 1fr) 236px;
+  }
+
+  #message {
+    display: flex;
+    grid-area: palette;
+    align-items: safe center;
+    align-self: start;
+    width: 600px;
+    height: 40px;
+    min-height: 0;
+    margin: 6px 0 0 72px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    font-size: 13px;
+    line-height: 20px;
+    pointer-events: none;
+  }
+
+  .palette-panel {
+    padding-block: 6px;
+  }
+
+  /* 「入替」と「ロック」は、ブレンドパレットの右に縦に並べる */
+  .palette-panel .ip-palette-blend {
+    grid-template-columns: max-content 1fr;
+    padding: 8px 10px;
+  }
+
+  .palette-panel .ip-palette-blend .ip-palette-grid {
+    grid-template-columns: repeat(5, 30px);
+  }
+
+  .palette-panel .ip-palette-actions {
+    flex-direction: column;
+    grid-column: auto;
+    gap: 3px;
+  }
+
+  .palette-panel .ip-palette-actions .ip-palette-button {
+    min-height: 37px;
+    padding-inline: 0;
+  }
+
+  .layers,
+  .layers.collapsed {
+    --bar-height: 22px;
+    height: calc(100% - var(--blend-height));
+  }
+
+  .layer-opacity {
+    padding-top: 4px;
+  }
+
+  /* ボタンは 1 段に並べ、「編集」メニューにもあるものは省く */
+  .layer-buttons {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
+    padding: 4px 6px 6px;
+  }
+
+  .layer-buttons button,
+  .layer-buttons button:nth-child(n + 4) {
+    grid-column: auto;
+    margin: 0;
+    border: 1px solid #888;
+    border-radius: 4px;
+    background: #fff;
+    color: inherit;
+    font-size: 11px;
+    line-height: 14px;
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .layer-buttons button:disabled {
+    color: #a8adb5;
+  }
+
+  .layer-buttons button.wide {
     display: none;
   }
 }
