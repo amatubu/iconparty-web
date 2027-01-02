@@ -1,6 +1,7 @@
 // マニュアル (manual/) の画面の絵を、アプリを実際に動かして撮り直す。画面を変えたときに使う。
 //   npm start          … 別のターミナルで動かしておく
-//   node tools/make_manual_images.mjs
+//   node tools/make_manual_images.mjs      … 日本語の画面の絵と、どちらの言語でも使う見本
+//   node tools/make_manual_images.mjs en   … 英語の画面の絵 (manual/en/images)
 // Playwright が要る (アプリには不要なので、package.json には入れていない)。
 // Linux では、漢字を日本語の字形にするために Noto Sans CJK JP も要る (Ubuntu では fonts-noto-cjk)。
 import { writeFile } from 'node:fs/promises';
@@ -8,7 +9,17 @@ import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_TO_SHOOT = process.env.MANUAL_URL ?? 'http://localhost:8000/';
-const save = (name) => new URL(`../manual/images/${name}.png`, import.meta.url).pathname;
+const ENGLISH = process.argv[2] === 'en';
+/** 画面の言葉が写る絵。英語版は、これだけを別に持つ */
+const WITH_WORDS = new Set([
+  'new-dialog', 'blend', 'screen', 'palettes', 'pattern-options', 'reshape-options', 'select-options', 'layers',
+  'text-dialog', 'resize-dialog',
+]);
+/** 絵の置き場所。残さない絵なら null */
+function save(name) {
+  if (ENGLISH && !WITH_WORDS.has(name)) return null;
+  return new URL(`../manual/${ENGLISH ? 'en/' : ''}images/${name}.png`, import.meta.url).pathname;
+}
 
 // 「はじめてのドット絵」のりんご。K 輪郭、G 葉、S 影、W 光
 const APPLE = [
@@ -34,7 +45,7 @@ const browser = await chromium.launch({
   env: { ...process.env, FONTCONFIG_FILE: new URL('manual-fonts.conf', import.meta.url).pathname }, // Linux だけで効く
 });
 const context = await browser.newContext({
-  viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'ja-JP', permissions: ['clipboard-read', 'clipboard-write'],
+  viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: ENGLISH ? 'en-US' : 'ja-JP', permissions: ['clipboard-read', 'clipboard-write'],
 });
 const page = await context.newPage();
 page.setDefaultTimeout(5000);
@@ -59,6 +70,7 @@ async function draw(mark) {
 const pick = (hex, section = 'web') => page.locator(`.ip-palette-${section} [title="${hex}"]`).first().click();
 
 async function crop(name, locators, margin = 8) {
+  if (!save(name)) return;
   await page.mouse.move(700, 797); // 鉛筆の枠を絵の外へ出す
   const boxes = [];
   for (const locator of locators) boxes.push(await locator.boundingBox());
@@ -78,7 +90,7 @@ await page.locator('#new-dialog button[type=submit]').click();
 
 await page.selectOption('#zoom', '16');
 // 消した所が透明になるように、背景色を透明にする
-await page.locator('.ip-palette-basic [title="透明"]').click({ button: 'right' });
+await page.locator('.ip-palette-basic .is-transparent').click({ button: 'right' });
 
 await draw('K');
 await crop('apple-1-outline', [canvas]);
@@ -123,6 +135,7 @@ await crop('palettes', [page.locator('.palette-panel')], 0);
 
 // 絵そのものを、1ドット1画素で残す
 async function saveImage(name) {
+  if (!save(name)) return;
   await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); })); // 描き終わるのを待つ
   const data = await canvas.evaluate((el) => el.toDataURL('image/png').split(',')[1]);
   await writeFile(save(name), Buffer.from(data, 'base64'));
@@ -312,7 +325,7 @@ const choose = async (dialog, values) => {
   for (const [name, value] of Object.entries(values)) await page.locator(`#${dialog} [name=${name}][value=${value}]`).check();
   await page.locator(`#${dialog} [type=submit]`).click();
 };
-await page.locator('.ip-palette-basic [title="透明"]').click({ button: 'right' });
+await page.locator('.ip-palette-basic .is-transparent').click({ button: 'right' });
 const samples = {
   'effect-none': () => {},
   'effect-blur': () => press('a'),
@@ -333,8 +346,8 @@ for (const [name, run] of Object.entries(samples)) {
 await open(96, 64, white);
 await pick('#cc0000');
 await page.click('#insert-text');
-await page.fill('#text-dialog textarea', 'ドット絵\nIconParty');
-await page.locator('#text-dialog [aria-label="中央揃え"]').check({ force: true });
+await page.fill('#text-dialog textarea', ENGLISH ? 'Pixel Art\nIconParty' : 'ドット絵\nIconParty');
+await page.locator('#text-dialog [name=align][value=center]').check({ force: true });
 await page.waitForTimeout(300);
 await crop('text-dialog', [page.locator('#text-dialog')], 0);
 await page.locator('#text-dialog .cancel').click();

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>IconParty Manual</title>
+    <link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+    <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+    <link rel="stylesheet" href="../manual.css">
+  </head>
+  <body>
+    <header class="page-header">
+      <img src="../../assets/redrawn/ip.png" alt="" width="50" height="52">
+      <p>IconParty Manual</p>
+      <a class="language" href="../" lang="ja" hreflang="ja">日本語</a>
+      <a class="open-app" href="../../">Open IconParty</a>
+    </header>
+    <div class="layout">
+      <nav class="contents" aria-label="Contents">
+        <ol>
+          <li><a href="#first">Your First Pixel Art</a></li>
+          <li><a href="#screen">The Screen</a></li>
+          <li><a href="#draw">Drawing</a></li>
+          <li><a href="#color">Choosing Colors</a></li>
+          <li><a href="#select">Selecting and Moving</a></li>
+          <li><a href="#layers">Layers</a></li>
+          <li><a href="#effects">Text and Effects</a></li>
+          <li><a href="#files">Opening and Saving</a></li>
+          <li><a href="#keys">Keyboard Shortcuts</a></li>
+          <li><a href="#browsers">Browsers and Tablets</a></li>
+          <li><a href="#trouble">Troubleshooting</a></li>
+        </ol>
+        <ul>
+          <li><a href="differences.html">Differences from the Original</a></li>
+          <li><a href="history.html">30 Years of IconParty</a></li>
+        </ul>
+      </nav>
+
+      <main>
+        <h1>IconParty Manual</h1>
+        <p>IconParty is a tool for drawing pixel art. Open it in a browser and you can start drawing right away. It works on computers and tablets.</p>
+
+        <h2 id="first">1. Your First Pixel Art</h2>
+        <p>Let's draw a 16×16 pixel apple and save it. Along the way you will learn the basics of the pencil, the bucket and the palettes.</p>
+
+        <h3>Create a new picture</h3>
+        <ol>
+          <li>Press <b>New</b> at the top and choose <b>16×16</b>.</li>
+          <li>Set <b>Background</b> to <b>Transparent</b> and press <b>Create</b>.</li>
+          <li>The picture is too small to draw on, so set the zoom at the top to <b>1600%</b>. On a tablet, spread two fingers.</li>
+          <li>Right-click the checkered cell at the top right of <b>RGB &amp; Gray</b> (on screens where you switch to and from <b>Favorites</b>, there is also one to the left of <b>Delete</b>). The background color becomes transparent. On a tablet, press <b>Back</b>, press the cell, and then press <b>Fore</b> to switch back.</li>
+        </ol>
+        <figure>
+          <img class="framed" src="images/new-dialog.png" alt="The New Picture window, with a size of 16×16 and a transparent background" width="400">
+        </figure>
+        <p class="note">Erased areas take on the background color. It is white at first, but it can also be transparent. To draw a transparent picture, make the background color transparent first.</p>
+
+        <h3>Draw the outline and fill it in</h3>
+        <ol>
+          <li>With the <b>Pencil</b> on the left, draw a black outline. Leave no gaps, so that you can fill it with the bucket.</li>
+          <li>Choose red in the palettes at the bottom, switch to the <b>Bucket</b> on the left, and press inside the outline.</li>
+          <li>Choose green, go back to the <b>Pencil</b> and draw the leaf.</li>
+          <li>Add a shadow in dark red and a highlight in white. How to choose the dark red is explained next.</li>
+        </ol>
+        <div class="steps">
+          <figure>
+            <img src="../images/apple-1-outline.png" alt="An apple with only a black outline">
+            <figcaption>Draw the outline</figcaption>
+          </figure>
+          <figure>
+            <img src="../images/apple-2-fill.png" alt="The apple filled with red, with a green leaf">
+            <figcaption>Fill it in and add a leaf</figcaption>
+          </figure>
+          <figure>
+            <img src="../images/apple-3-shade.png" alt="The apple with a shadow and a highlight">
+            <figcaption>Add a shadow and a highlight</figcaption>
+          </figure>
+        </div>
+        <h4>If you make a mistake</h4>
+        <p>With a mouse, press the same pixel again in the same color and it disappears. This is because the pencil works as an eraser when the place you press is already in the foreground color. With a finger or a pen, use the <b>Eraser</b> on the left. You can also go back as many steps as you like with <b>Undo</b> at the top.</p>
+
+        <h3>Choose a slightly darker color</h3>
+        <p>When you choose red, the blend palette at the lower left shows colors based on that red. In the upper row, the current color is in the middle, with lighter colors to the left and darker ones to the right. The color at the right end works well for the shadow.</p>
+        <figure>
+          <img class="framed" src="images/blend.png" alt="The foreground color sample and the blend palette. The upper row has five colors, from light red to dark red">
+          <figcaption>After choosing the shadow color. The color you choose moves to the middle of the upper row.</figcaption>
+        </figure>
+        <p>The white for the highlight is at the upper left of the 216-color palette.</p>
+
+        <h3>Check the result and save it</h3>
+        <p>The panel at the upper right always shows the picture at its actual size. A picture that looks fine enlarged can be hard to make out when small, so check it from time to time as you draw.</p>
+        <div class="results">
+          <figure>
+            <img class="dots" src="../images/apple.png" alt="The finished apple at its actual size" width="16" height="16">
+            <figcaption>100%</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/apple.png" alt="The finished apple at four times its size" width="64" height="64">
+            <figcaption>400%</figcaption>
+          </figure>
+        </div>
+        <p>Press <b>Save</b> at the top to make a PNG image. In Chrome and Edge, you choose where to save it, and after that it is saved over the same file. In Safari and Firefox, it is downloaded each time you save.</p>
+
+        <h2 id="screen">2. The Screen</h2>
+        <figure>
+          <img class="framed" src="images/screen.png" alt="The IconParty screen, with its parts numbered 1 to 7">
+        </figure>
+        <dl class="parts">
+          <dt>1</dt>
+          <dd><strong>Top bar</strong> From the left: files, image size, undo, zoom, <b>Edit</b>, <b>Text</b>, <b>Effects</b> and <b>View</b>. The <b>?</b> on the right opens this manual.</dd>
+          <dt>2</dt>
+          <dd><strong>Tools</strong> The five tools are the pencil, eraser, dropper, bucket and select. The letter next to each name is the key that switches to it.</dd>
+          <dt>3</dt>
+          <dd><strong>Tool settings</strong> These change with the tool: size and line style for the pencil, patterns for the bucket, and ways of selecting for the select tool.</dd>
+          <dt>4</dt>
+          <dd><strong>Canvas</strong> This is where you draw. Checkered areas are transparent.</dd>
+          <dt>5</dt>
+          <dd><strong>Preview</strong> This panel shows the picture at its actual size, and it changes as you draw. You can zoom up to 400%, and choose white, gray, black or a checkerboard to show behind transparent areas.</dd>
+          <dt>6</dt>
+          <dd><strong>Layers</strong> This panel is for drawing on several sheets laid over one another. You can ignore it while you draw on just one.</dd>
+          <dt>7</dt>
+          <dd><strong>Palettes</strong> Choose the colors to draw with here.</dd>
+        </dl>
+        <p>Drag the bar at the top of the Preview and Layers panels to move them. If one is in the way, hide it with <b>×</b>, and bring it back from <b>View</b> at the top.</p>
+        <p>The screen is in Japanese or English, depending on your browser settings. You can also choose with <b>Language</b> in the <b>View</b> menu. The picture you are drawing is kept, but the undo history is lost.</p>
+
+        <h3>Enlarge and move the canvas</h3>
+        <ul>
+          <li>With a mouse, use the wheel to zoom.</li>
+          <li>On a trackpad or a tablet, pinch with two fingers to zoom, and slide two fingers to move the view.</li>
+          <li>With a Magic Mouse, hold <kbd>⌘</kbd> and scroll to zoom.</li>
+          <li>You can also use the <kbd>+</kbd> and <kbd>-</kbd> keys, or the zoom in the top bar. On narrow tablets, the zoom is in the <b>View</b> menu.</li>
+        </ul>
+        <p>At 400% or more, press <kbd>G</kbd> to show a line around every pixel.</p>
+
+        <h3>Foreground and background colors</h3>
+        <figure>
+          <img class="framed" src="images/palettes.png" alt="The palettes along the bottom of the screen">
+        </figure>
+        <p>The pencil and the bucket draw in the foreground color, marked <b>Fore</b>. The background color, marked <b>Back</b>, is what appears where you erase. It can be transparent.</p>
+        <ul>
+          <li>To choose the foreground color, press a color in the palettes.</li>
+          <li>To choose the background color, right-click a color, or click it while holding <kbd>Option</kbd> (<kbd>Alt</kbd> on Windows).</li>
+          <li>On a tablet, press <b>Back</b> first and then choose a color. When you are done, press <b>Fore</b> to switch back.</li>
+          <li>Press <b>Swap</b> to exchange the two colors.</li>
+        </ul>
+        <p>In <b>Favorites</b>, press an empty cell to add the current color. Your favorites are kept in the browser.</p>
+
+        <h2 id="draw">3. Drawing</h2>
+
+        <h3>Pencil and eraser</h3>
+        <ul>
+          <li>The pencil becomes an eraser if the place you press is already in the foreground color. This happens only at size 1×1, and not with repeating lines or translucent colors. To prevent erasing by accident, it does not happen with a finger or a pen either.</li>
+          <li>On the bottom layer, the eraser paints with the background color. If the background color is transparent, it erases to transparent. On the layers above, it always erases to transparent.</li>
+          <li>With a mouse, double-click the eraser button to erase everything on the current layer, or only what is inside the selection if there is one. With a finger or a pen, use <b>Erase All</b> in <b>Edit</b> at the top.</li>
+          <li>Hold <kbd>Shift</kbd> and drag to draw straight across or straight down.</li>
+          <li>Hold <kbd>Shift</kbd> and click to draw a straight line from the point where you last finished drawing.</li>
+        </ul>
+        <p>Choose the <b>Size</b> in the 4×4 grid, by pressing the cell at the lower right of the shape you want. For example, the cell 3 across and 2 down gives you 3×2 pixels.</p>
+
+        <h3>Repeating lines</h3>
+        <p>Choose a <b>Line Style</b> on the left to draw diagonal lines with even steps, or dotted lines, just by dragging. The line takes the direction closest to your drag. Hold <kbd>Shift</kbd> and click to continue from the last line.</p>
+        <figure>
+          <img class="dots" src="../images/line-shapes.png" alt="Two kinds of diagonal lines and two kinds of dotted lines" width="288" height="144">
+        </figure>
+        <p>Press <b>＋</b> to make your own shape on an 8×8 grid. The next start is where the leftmost dot of the next shape goes. Your shapes are kept in the browser, and you can export them to a file and import them on another computer or tablet.</p>
+
+        <h3>Draw with keys</h3>
+        <p>Turn on <b>Draw with keys</b> and a frame blinks in the picture. Move it with the arrow keys or the numeric keypad, and press <kbd>Space</kbd> (<kbd>5</kbd> on the keypad) to draw one pixel at a time. <kbd>Enter</kbd> repeats the chosen <b>Line Style</b> once. Press <kbd>Esc</kbd> to finish.</p>
+
+        <h3>Bucket and patterns</h3>
+        <p>The bucket fills the area of the same color connected to the place you press. Turn on <b>Unconnected too</b>, or hold <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows), to fill unconnected areas at the same time. This is handy for changing one color in the picture to another.</p>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="images/pattern-options.png" alt="The grid of patterns to choose from" width="150">
+          </figure>
+          <div>
+            <p>Choose a <b>Pattern</b> to fill with a repeat of the foreground and background colors. If the background color is transparent, the gaps are transparent. Patterns line up with the picture, so areas filled separately still join. There are two sets, <b>Standard</b> and <b>HyperCard</b>.</p>
+            <img class="dots" src="../images/patterns.png" alt="Samples filled with three patterns" width="288" height="96">
+          </div>
+        </div>
+
+        <h3>Draw with translucent colors</h3>
+        <p>Choose the opacity with <b>25</b>, <b>50</b>, <b>75</b> and <b>100%</b> below the foreground color. It applies to the pencil, the bucket, <b>Fill</b>, <b>Outline</b> and figures. <b>Replace</b> decides what happens to the color below.</p>
+        <div class="samples">
+          <figure>
+            <img src="../images/opacity-replace.png" alt="A line across two colors has become a single translucent color" width="288">
+            <figcaption>Checked: removes the color below and leaves a translucent color</figcaption>
+          </figure>
+          <figure>
+            <img src="../images/opacity-blend.png" alt="A line across two colors is mixed with each of them" width="288">
+            <figcaption>Unchecked: mixes with the color below</figcaption>
+          </figure>
+        </div>
+        <p>When mixing, a single stroke of the pencil does not get stronger where it overlaps itself. Let go and draw again to make it stronger.</p>
+
+        <h2 id="color">4. Choosing Colors</h2>
+
+        <h3>Color palettes</h3>
+        <blockquote class="then">
+          <p>The color palette, which could be called one of IconParty's features. The arrangement is an unfamiliar one, but it took this form with ease of use in mind.</p>
+          <cite>From the original manual (translated from Japanese)</cite>
+        </blockquote>
+        <p><b>216 Colors</b> has every combination of six levels each of red, green and blue. <b>RGB &amp; Gray</b> has red, green, blue and gray in fine steps, with transparent at the right end of the red row. Choose transparent to draw and fill with it.</p>
+
+        <h3>Blend palette</h3>
+        <blockquote class="then">
+          <p>You can easily choose colors similar to the one selected. It should come in handy when you want a slightly lighter or darker color, or one in between.</p>
+          <cite>From the original manual (translated from Japanese)</cite>
+        </blockquote>
+        <ul>
+          <li>In the upper row, the current foreground color is in the middle, with lighter colors to the left and darker ones to the right. The <kbd>L</kbd> and <kbd>D</kbd> keys also make it one step lighter or darker.</li>
+          <li>In the lower row, the current foreground color is at the left end and the previous one at the right end, with the colors between them in the middle.</li>
+          <li>Press <b>Lock</b> to keep the palette as it is when you choose colors. This is handy when you go on drawing with a fixed set of colors.</li>
+        </ul>
+        <p>Press <kbd>Tab</kbd> to go back to the previous foreground color, and press it again to return. <kbd>Option</kbd> + <kbd>Tab</kbd> gives the color halfway between the two. This key is not available on Windows, so press the middle of the lower row instead.</p>
+        <p>To keep a set of colors you like, save it to a file with <b>Blend Palette</b> in <b>Export</b> at the top. Choose that file with <b>Open</b> to bring the palette back as you saved it, locked.</p>
+
+        <h3>Dropper</h3>
+        <p>The dropper picks up a color from the picture, along with its opacity. With the pencil, eraser or bucket, you can right-click, or hold <kbd>Option</kbd> (<kbd>Alt</kbd>), to use the dropper without switching tools. On a tablet, use this tool.</p>
+
+        <h3>Favorites and color marks</h3>
+        <p>To remove a favorite, press <b>Delete</b> and then the color. When you are done, press <b>Delete</b> again.</p>
+        <p>Choose <b>Used Colors</b> for <b>Color Marks</b> in <b>View</b> at the top to mark the colors used on the current layer. You can also mark the Apple Icon Colors and the 16 Colors.</p>
+
+        <h2 id="select">5. Selecting and Moving</h2>
+
+        <h3>Select an area</h3>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="images/select-options.png" alt="The ways of selecting, and the selection buttons" width="146">
+          </figure>
+          <div>
+            <p>Choose <b>Select</b> to show the ways of selecting on the left. Each press of <kbd>M</kbd> switches to the next one, in this order.</p>
+            <ul>
+              <li><strong>Rectangle, Ellipse</strong> Drag around the area. You can start outside the picture.</li>
+              <li><strong>Lasso</strong> Trace any shape. The end is joined to the start with a straight line.</li>
+              <li><strong>Same color</strong> Selects the area of the same color connected to the place you press. Hold <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows) to select unconnected areas too.</li>
+            </ul>
+            <p>Use <b>Add</b> and <b>Minus</b> to add to the selection or take away from it. You can also hold <kbd>Shift</kbd> to add, or <kbd>Shift</kbd> + <kbd>Option</kbd> (<kbd>Alt</kbd>) to take away.</p>
+          </div>
+        </div>
+        <p>Turn on <b>Trim white</b> and select around a picture to leave out the white and transparent areas outside it, and select along its outline. White areas enclosed by the picture stay selected. Holding <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows) while you select does the same.</p>
+        <p><b>Auto Select</b> (<kbd>S</kbd>) in <b>Adjust Edges</b> selects what you just drew. If you then move it, the picture that was there before stays as it was, which is handy when you want to shift what you just drew by one pixel. If you have not just drawn something, it selects the picture without the white and transparent areas around it.</p>
+
+        <h3>Move and copy</h3>
+        <ul>
+          <li>Drag inside the selection to move it. The arrow keys move it by 1 pixel, by 8 pixels with <kbd>Option</kbd> (<kbd>Alt</kbd>), and by 16 pixels with <kbd>Shift</kbd> as well.</li>
+          <li>Hold <kbd>Option</kbd> (<kbd>Alt</kbd>) and drag to move a copy and leave the original in place.</li>
+          <li>Press <kbd>Shift</kbd> after you start dragging to move only across or only up and down.</li>
+          <li>To deselect, press <kbd>Enter</kbd> or <kbd>Esc</kbd>, or press outside the selection.</li>
+        </ul>
+        <p>A picture that you moved or pasted floats above the picture below until you deselect. Until then, you can move it as many times as you like.</p>
+
+        <h3>Copy and paste</h3>
+        <p>Cut, copy and paste are the usual <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows) + <kbd>X</kbd>, <kbd>C</kbd> and <kbd>V</kbd>. The area you cut is filled with the background color on the bottom layer, and becomes transparent on other layers.</p>
+        <p>You can also exchange pictures with other apps. If the picture you paste is larger than the current one, you can choose its size and how to shrink it. <b>Shrink smoothly</b> suits photos, and <b>Shrink as pixels</b> suits pixel art.</p>
+        <p><b>Paste to New Layer</b> makes a new layer above the current one and pastes there. To resize only the selection, use <b>Resize Selection…</b> in <b>Edit</b> at the top.</p>
+
+        <h3>Change how the selection overlaps</h3>
+        <p>In <b>Edit</b> at the top, you can choose how a floating picture overlaps what is below. The picture itself does not change, so you can switch as often as you like until you deselect.</p>
+        <div class="samples">
+          <figure>
+            <img class="dots" src="../images/overlay-opaque.png" alt="An apple in a white square on top of a sunset" width="144" height="144">
+            <figcaption>Opaque <kbd>O</kbd></figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/overlay-clear.png" alt="An apple with the sunset showing through its white areas" width="144" height="144">
+            <figcaption>Transparent <kbd>T</kbd></figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/overlay-blend.png" alt="An apple mixed half and half with the sunset" width="144" height="144">
+            <figcaption>Blend <kbd>Shift</kbd> + <kbd>B</kbd></figcaption>
+          </figure>
+        </div>
+        <p><b>Transparent</b> removes all white areas, so the white highlight on the apple above is gone too. <b>Exchange with Below</b> (<kbd>X</kbd>) lifts the picture hidden below, and puts the selection under it.</p>
+
+        <h3>Draw only inside the selection</h3>
+        <p>Switch to the pencil, eraser or bucket with an area selected, and you can draw only inside it, without worrying about going over the edges. Press <b>Invert</b> under <b>Selection</b> to protect the area and draw only around it. Turn off <b>In selection only</b> on the left to draw anywhere (the selection is cleared when you start drawing).</p>
+        <p><b>Fill</b> fills the selection with the foreground color or a pattern. So does the <kbd>F</kbd> key.</p>
+
+        <h3>Outline a picture</h3>
+        <ol>
+          <li>Set the way of selecting to <b>Same color</b> and press the background.</li>
+          <li>Press <b>Invert</b>. Now the picture is selected instead.</li>
+          <li>Choose a color for the outline and press <b>Outline</b>.</li>
+        </ol>
+        <div class="samples">
+          <figure>
+            <img class="dots" src="../images/outline-before.png" alt="An apple on a blue background" width="144" height="144">
+            <figcaption>Before</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/outline-after.png" alt="The apple with a white outline" width="144" height="144">
+            <figcaption>After</figcaption>
+          </figure>
+        </div>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="images/reshape-options.png" alt="Adjust Edges, opened" width="151">
+          </figure>
+          <p>Change the color and press it again to add another line outside the first. Set the width, and whether the corners are square, in <b>Adjust Edges</b>. <b>Expand</b>, <b>Shrink</b> and <b>Select Border</b> in the same place change only the selection and not the picture.</p>
+        </div>
+
+        <h2 id="layers">6. Layers</h2>
+        <div class="beside">
+          <figure>
+            <img src="images/layers.png" alt="The Layers panel, with an apple layer above the background" width="212">
+          </figure>
+          <div>
+            <p>You can draw parts of a picture separately, like sheets of clear film laid over one another. If you draw the background and a character on different layers, you can change just one of them. There is no fixed limit to the number of layers.</p>
+            <ul>
+              <li>Higher rows appear in front.</li>
+              <li>Drawing, erasing, moving and so on affect only the layer you have chosen.</li>
+              <li>Press the eye to hide or show a layer. You cannot change a hidden layer.</li>
+              <li>Drag a row up or down to reorder. With a finger, drag the three lines at the right end.</li>
+              <li>Double-click a row to rename it.</li>
+            </ul>
+          </div>
+        </div>
+        <p><b>Opacity</b> in the panel changes how the layer looks. The picture itself does not change, so you can always go back.</p>
+        <p><b>Merge Down</b> combines the current layer with the one just below, and <b>Merge Visible</b> combines all the layers you can see. Both keep the picture looking the same.</p>
+        <p>A picture with two or more layers is saved as OpenRaster (<code>.ora</code>). For details, see <a href="#files">Opening and Saving</a>.</p>
+
+        <h2 id="effects">7. Text and Effects</h2>
+
+        <h3>Insert text</h3>
+        <figure>
+          <img class="framed" src="images/text-dialog.png" alt="The Insert Text window, with a sample of the text at the bottom" width="480">
+        </figure>
+        <p>Press <b>Text</b> at the top, and choose the font and size while you watch the sample. The text is in the foreground color. Inserted text floats, so you can move it until you deselect.</p>
+        <ul>
+          <li>For text of two or more lines, use the three alignment buttons to align it left, center or right.</li>
+          <li>If the strokes of small letters break up, make <b>Strokes</b> thicker. If they run together, make them thinner.</li>
+          <li><b>Outline</b> and <b>Shadow</b> put the edges in the foreground color and fill the letters with the background color.</li>
+          <li><b>Smooth edges</b> uses translucent pixels at the edges.</li>
+          <li>To change the text after you insert it, undo and press <b>Text</b> again. Your last text is still there.</li>
+        </ul>
+        <p>Check <b>Insert on a new layer</b> to put the text on a layer of its own. With <b>Smooth edges</b>, it blends nicely into the background.</p>
+
+        <h3>Draw figures</h3>
+        <p>Select an area and choose <b>Draw Figure…</b> in <b>Effects</b> at the top to draw an edge, ellipse, triangle, diamond or diagonal line that fills the area. (If the selection is not a rectangle, part of the figure may not be drawn.) You can also choose the width and the opacity. With nothing selected, the figure fills the whole picture.</p>
+
+        <h3>Apply effects</h3>
+        <blockquote class="then">
+          <p>An image processing menu with unusually many features for icon software.</p>
+          <cite>From the original manual (translated from Japanese)</cite>
+        </blockquote>
+        <p><b>Effects</b> apply to the selection, or to the whole current layer if nothing is selected. Press <kbd>R</kbd> to apply the last effect again with the same settings.</p>
+        <div class="samples">
+          <figure>
+            <img class="dots" src="../images/effect-none.png" alt="The sea at sunset" width="144" height="144">
+            <figcaption>Original</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/effect-blur.png" alt="The sea at sunset, blurred" width="144" height="144">
+            <figcaption>Blur <kbd>A</kbd></figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/effect-pointillize.png" alt="The sea at sunset, redrawn with dots" width="144" height="144">
+            <figcaption>Pointillize (many, white)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/effect-wind.png" alt="The sea at sunset, with some rows blown to the right" width="144" height="144">
+            <figcaption>Wind (to the right, normal)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/effect-rotate.png" alt="The sea at sunset, tilted" width="144" height="144">
+            <figcaption>Rotate (45°)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/effect-reduce.png" alt="The sea at sunset, reduced to 16 colors" width="144" height="144">
+            <figcaption>Reduce Colors (16 chosen colors)</figcaption>
+          </figure>
+          <figure>
+            <img class="dots" src="../images/effect-dither.png" alt="The sea at sunset, in dots of 16 fixed colors" width="144" height="144">
+            <figcaption>Reduce Colors (16 Colors, dither)</figcaption>
+          </figure>
+        </div>
+        <ul>
+          <li><strong>Blur</strong> Mixes each pixel with its neighbors. Apply it again to blur more.</li>
+          <li><strong>Pointillize</strong> Redraws the picture with scattered dots of its own colors. You can choose the number of dots and the background.</li>
+          <li><strong>Wind</strong> Blows some of the rows to the right or left.</li>
+          <li><strong>Rotate</strong> Does not mix colors, so nothing gets blurry. Lines become jagged unless the angle is a multiple of 90°. If you rotate several times in a row, each result is made from the original picture, so the damage does not build up.</li>
+          <li><strong>Reduce Colors</strong> Reduces the number of colors. <b>Colors chosen to suit the picture</b> picks colors that represent the picture well. <b>Fixed colors</b> always uses the same colors. Dither shows missing colors with fine dots.</li>
+          <li><strong>Lighten, Darken</strong> Changes the colors one step at a time.</li>
+          <li><strong>Flip Horizontal, Flip Vertical</strong> The <kbd>H</kbd> and <kbd>V</kbd> keys do the same.</li>
+        </ul>
+        <blockquote class="then">
+          <p>Gives the selection or the whole screen an effect like a blowing wind. I feel it's not quite there yet.</p>
+          <cite>From “Wind” in the original manual (translated from Japanese)</cite>
+        </blockquote>
+        <p>Pointillize and Wind come out differently each time. Undo and press <kbd>R</kbd> to try another arrangement.</p>
+        <p><b>Whole Image</b> in the menu flips or rotates all the layers together, including hidden ones.</p>
+
+        <h2 id="files">8. Opening and Saving</h2>
+
+        <h3>Open</h3>
+        <p>Use <b>Open</b> at the top, or drop a file on the screen. Besides PNG and OpenRaster, you can open any image your browser can read, such as JPEG, GIF, BMP and WebP. Only the first frame of an animated image is opened.</p>
+        <p>For images such as JPEG that are more than 2048 pixels wide or high, you can choose the size and how to shrink them before they open.</p>
+        <p>To open a picture you copied as a new picture, use <b>New from Clipboard</b> in <b>New</b>.</p>
+
+        <h3>Save</h3>
+        <div class="table">
+          <table>
+            <thead><tr><th>Format</th><th>When it is used</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">PNG</th><td>When there is one layer. Works in most apps and web pages.</td></tr>
+              <tr><th scope="row">OpenRaster (<code>.ora</code>)</th><td>When there are two or more layers. Keeps the layers, so you can go on drawing. Apps such as Krita and GIMP can open it too.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The format is chosen automatically. If you opened an <code>.ora</code> file, it stays <code>.ora</code> even if you reduce it to one layer. If you opened a JPEG or similar, the original file stays as it is and your picture is saved as a separate PNG.</p>
+        <p>Even if you close the page before saving, the picture you were drawing stays in the browser. See <a href="#resume">Pick up where you left off</a>.</p>
+        <p>On an iPad, a screen appears before the file is saved. See <a href="#ipad-save">Save on an iPad</a>.</p>
+        <p>To make a PNG of a picture with layers, choose <b>Whole Picture as PNG</b> in <b>Export</b> at the top. It makes a single image of what you see, and the picture you are editing keeps its layers. <b>Selection as PNG</b> saves only the selected part. (If the selection is not a rectangle, the area around it is transparent.)</p>
+        <blockquote class="then">
+          <p>Saves only the selection separately. I have a feeling there are a few bugs.</p>
+          <cite>From “Save Selection” in the original manual, translated from Japanese (the web version should have no such bugs)</cite>
+        </blockquote>
+
+        <h3>Change the image size</h3>
+        <figure>
+          <img class="framed" src="images/resize-dialog.png" alt="The Image Size window" width="300">
+        </figure>
+        <p>Press <b>Size</b> at the top and choose one of these.</p>
+        <ul>
+          <li><strong>Add margins or crop</strong> Keeps the pixels as they are and changes only the area. Choose where to put the current picture from nine positions.</li>
+          <li><strong>Scale the picture</strong> Changes the size without mixing colors. Whole multiples such as 2× or 3× keep the pixels even.</li>
+        </ul>
+        <p>Pictures can be up to 2048 pixels wide and high.</p>
+
+        <h2 id="keys">9. Keyboard Shortcuts</h2>
+        <p>On Windows, use <kbd>Ctrl</kbd> for <kbd>⌘</kbd> and <kbd>Alt</kbd> for <kbd>Option</kbd>.</p>
+        <h3>Tools and drawing</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">Pencil, eraser</th><td><kbd>P</kbd>, <kbd>E</kbd>. Press again to switch between the two</td></tr>
+              <tr><th scope="row">Dropper, bucket</th><td><kbd>I</kbd>, <kbd>K</kbd> (or <kbd>B</kbd>)</td></tr>
+              <tr><th scope="row">Select</th><td><kbd>M</kbd>. Press again to change the way of selecting</td></tr>
+              <tr><th scope="row">Dropper for a moment</th><td>Right-click, or hold <kbd>Option</kbd> (with the select tool, right-click only)</td></tr>
+              <tr><th scope="row">Change the size (pencil, eraser)</th><td><kbd>[</kbd>, <kbd>]</kbd></td></tr>
+              <tr><th scope="row">Draw straight across or down (pencil, eraser)</th><td><kbd>Shift</kbd> + drag</td></tr>
+              <tr><th scope="row">Draw a straight line (pencil, eraser)</th><td><kbd>Shift</kbd> + click</td></tr>
+              <tr><th scope="row">Fill unconnected areas too</th><td><kbd>⌘</kbd> + bucket</td></tr>
+              <tr><th scope="row">Fill the selection</th><td><kbd>F</kbd>. With nothing selected, the whole picture</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Colors</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">Back to the previous color</th><td><kbd>Tab</kbd></td></tr>
+              <tr><th scope="row">Halfway to the previous color</th><td><kbd>Option</kbd> + <kbd>Tab</kbd> (Mac only)</td></tr>
+              <tr><th scope="row">Lighter, darker</th><td><kbd>L</kbd>, <kbd>D</kbd></td></tr>
+              <tr><th scope="row">Choose the background color</th><td>Right-click, or <kbd>Option</kbd> + click</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Selection</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">Select all</th><td><kbd>⌘</kbd> + <kbd>A</kbd></td></tr>
+              <tr><th scope="row">Deselect</th><td><kbd>Enter</kbd>, <kbd>Esc</kbd></td></tr>
+              <tr><th scope="row">Invert</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>I</kbd></td></tr>
+              <tr><th scope="row">Auto Select</th><td><kbd>S</kbd></td></tr>
+              <tr><th scope="row">Add, take away</th><td>Select while holding <kbd>Shift</kbd>, <kbd>Shift</kbd> + <kbd>Option</kbd></td></tr>
+              <tr><th scope="row">Select without white</th><td><kbd>⌘</kbd> + drag around</td></tr>
+              <tr><th scope="row">Move</th><td>Arrow keys. 8 pixels with <kbd>Option</kbd>, 16 pixels with <kbd>Shift</kbd> + <kbd>Option</kbd></td></tr>
+              <tr><th scope="row">Move a copy</th><td><kbd>Option</kbd> + drag</td></tr>
+              <tr><th scope="row">Delete</th><td><kbd>Delete</kbd></td></tr>
+              <tr><th scope="row">Opaque, Transparent, Blend</th><td><kbd>O</kbd>, <kbd>T</kbd>, <kbd>Shift</kbd> + <kbd>B</kbd></td></tr>
+              <tr><th scope="row">Exchange with Below</th><td><kbd>X</kbd></td></tr>
+              <tr><th scope="row">Hide or show the selection edges</th><td><kbd>Shift</kbd> + <kbd>H</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Editing and files</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">Undo, redo</th><td><kbd>⌘</kbd> + <kbd>Z</kbd>, <kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>Z</kbd></td></tr>
+              <tr><th scope="row">Cut, copy, paste</th><td><kbd>⌘</kbd> + <kbd>X</kbd>, <kbd>⌘</kbd> + <kbd>C</kbd>, <kbd>⌘</kbd> + <kbd>V</kbd></td></tr>
+              <tr><th scope="row">Paste to New Layer</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>V</kbd></td></tr>
+              <tr><th scope="row">Open, save</th><td><kbd>⌘</kbd> + <kbd>O</kbd>, <kbd>⌘</kbd> + <kbd>S</kbd></td></tr>
+              <tr><th scope="row">Save As</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>S</kbd> (Chrome, Edge and similar)</td></tr>
+              <tr><th scope="row">New from Clipboard</th><td><kbd>Shift</kbd> + <kbd>⌘</kbd> + <kbd>O</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Effects</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">Flip Horizontal, Flip Vertical</th><td><kbd>H</kbd>, <kbd>V</kbd></td></tr>
+              <tr><th scope="row">Blur</th><td><kbd>A</kbd></td></tr>
+              <tr><th scope="row">Repeat Last Effect</th><td><kbd>R</kbd></td></tr>
+              <tr><th scope="row">Web Colors (216 colors)</th><td><kbd>6</kbd></td></tr>
+              <tr><th scope="row">Apple Icon Colors (34 colors)</th><td><kbd>3</kbd></td></tr>
+              <tr><th scope="row">16 Colors, 16 Grays</th><td><kbd>4</kbd>, <kbd>Option</kbd> + <kbd>4</kbd></td></tr>
+              <tr><th scope="row">Black and White</th><td><kbd>1</kbd></td></tr>
+              <tr><th scope="row">Dither</th><td>Add <kbd>Shift</kbd> to the color keys above</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>View and layers</h3>
+        <div class="table">
+          <table>
+            <tbody>
+              <tr><th scope="row">Zoom</th><td>Wheel, <kbd>+</kbd>, <kbd>-</kbd></td></tr>
+              <tr><th scope="row">Move the view</th><td>Two fingers, <kbd>⌘</kbd> + <kbd>Option</kbd> + drag, or drag with the middle button</td></tr>
+              <tr><th scope="row">Pixel Grid</th><td><kbd>G</kbd></td></tr>
+              <tr><th scope="row">Order of layers</th><td>Choose a row, then <kbd>Option</kbd> + <kbd>↑</kbd>, <kbd>Option</kbd> + <kbd>↓</kbd></td></tr>
+              <tr><th scope="row">Name of a layer</th><td>Choose a row, then <kbd>F2</kbd></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="browsers">10. Browsers and Tablets</h2>
+
+        <h3>Differences between browsers</h3>
+        <ul>
+          <li><strong>Saving</strong> Chrome and Edge save over the file you opened or saved before, and you can also use <b>Save As</b>. Safari and Firefox download a file each time you save.</li>
+          <li><strong>Fonts</strong> In Chrome and Edge, <b>List More Fonts</b> lets you use all the fonts on your computer. Other browsers offer only common ones.</li>
+          <li><strong>Pasting</strong> When you paste with a button, the browser may ask for permission. <kbd>⌘</kbd> + <kbd>V</kbd> works without it.</li>
+          <li><strong>Colors</strong> In private windows in Safari and Firefox, protection against tracking may slightly change the colors of images you open.</li>
+        </ul>
+        <p>The main features have been checked in Safari on a Mac. On an actual iPad, drawing, opening and saving files, layers, text, exporting and picking up where you left off have been checked. A keyboard connected to an iPad, and Firefox, have not been checked yet.</p>
+
+        <h3 id="mac-app">Make it an app with Chrome on a Mac</h3>
+        <p>With Chrome on a Mac, you can install IconParty as an app. It opens in a window of its own, without Chrome's tabs and address bar.</p>
+        <figure>
+          <img class="framed" src="../images/chrome-install.png" alt="The install window that appears after pressing the install button in Chrome's address bar" width="600">
+          <figcaption>Chrome in Japanese. The buttons are in the same places in English.</figcaption>
+        </figure>
+        <ol>
+          <li>Open IconParty in Chrome and press the install button toward the right of the address bar. If you cannot find it, choose the install item in “Cast, save, and share” in the ︙ menu at the upper right of Chrome.</li>
+          <li>Go to the next screen and press the install button there.</li>
+          <li>When Chrome says the installation is complete, open IconParty as an app from that message. From then on, you can open it from “IconParty” in the Chrome Apps folder in the Finder. If you open IconParty in Chrome, a button in the address bar also takes you to the app.</li>
+        </ol>
+        <figure>
+          <img class="framed" src="../images/chrome-install-confirm.png" alt="The next screen, with an arrow from the IconParty icon to the Chrome Apps folder" width="322">
+          <figcaption>The next screen (in Japanese)</figcaption>
+        </figure>
+        <p>Once it is an app, you can choose IconParty in the settings of your pen tablet, like any other app. You can then give the buttons on the pen and tablet their own functions for IconParty, so it is handy to put the keys you use often there. (This was checked with a Mac and an XP-Pen tablet.) The keys are listed in <a href="#keys">Keyboard Shortcuts</a>.</p>
+
+        <h3>Use it on a tablet</h3>
+        <ul>
+          <li>Draw with one finger or a pen. Once you have used a pen, one finger moves the view instead of drawing.</li>
+          <li>Use two fingers to zoom and to move the view.</li>
+          <li>To reorder layers, hold the three lines at the right end and move them up or down. At the edge of the list, more rows come into view.</li>
+          <li>Instead of keys, use the buttons on the left and in the menus at the top. Actions that need a key held down, such as drawing a straight line with <kbd>Shift</kbd>, require a keyboard.</li>
+        </ul>
+
+        <h3 id="ipad-home">Add it to the iPad Home Screen</h3>
+        <p>Add IconParty to the Home Screen to open it like an app, with more room for the screen.</p>
+        <div class="beside">
+          <figure>
+            <img class="framed" src="../images/ipad-add-to-home.jpg" alt="Safari on an iPad after pressing the share button. Add to Home Screen is at the bottom of the list" width="300">
+            <figcaption>An iPad in Japanese</figcaption>
+          </figure>
+          <ol>
+            <li>Open IconParty in Safari and press the share button at the upper right (a square with an arrow coming out).</li>
+            <li>Choose “Add to Home Screen” in the list. If you cannot find it, press the rightmost of the round buttons, in the row with “Copy”, to show more of the list.</li>
+            <li>Press “Add”. From then on, open “IconParty” on the Home Screen.</li>
+          </ol>
+        </div>
+
+        <h3 id="ipad">Differences between an iPad and a computer</h3>
+        <p>You can do almost the same things on both. They work differently in these ways.</p>
+        <div class="table">
+          <table class="compare">
+            <thead><tr><th>To do this</th><th>Computer</th><th>iPad</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Erase pixels you drew</th><td>Press the same color with the pencil, or use the eraser</td><td>Use the eraser</td></tr>
+              <tr><th scope="row">Pick up a color from the picture</th><td>Right-click</td><td>Use the <b>Dropper</b> on the left</td></tr>
+              <tr><th scope="row">Choose the background color</th><td>Right-click a color in the palettes</td><td>Press <b>Back</b>, then a color</td></tr>
+              <tr><th scope="row">Zoom</th><td>Wheel, or the zoom in the top bar</td><td>Two fingers, or the zoom in the <b>View</b> menu (in the top bar on a large iPad)</td></tr>
+              <tr><th scope="row">Erase the whole layer</th><td>Double-click the eraser button</td><td><b>Erase All</b> in <b>Edit</b> at the top</td></tr>
+              <tr><th scope="row">Save</th><td>Save over the file, or download (<a href="#browsers">depends on the browser</a>)</td><td>Save from the screen that appears or the share button (<a href="#ipad-save">steps</a>)</td></tr>
+              <tr><th scope="row">Read the manual</th><td>Opens in another tab. If you <a href="#mac-app">made it an app</a>, it opens over the picture</td><td>If opened from the Home Screen, it opens over the picture</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="ipad-save">Save on an iPad</h3>
+        <p>In a Safari tab, you are asked whether to download the file. Press “Download” and it goes to Downloads in the Files app.</p>
+        <p>If you opened IconParty from the Home Screen and use <b>Save</b> or <b>Export</b>, a screen with only the file name appears. The file is not saved yet at this point.</p>
+        <ol>
+          <li>Press the share button at the upper right (a square with an arrow coming out).</li>
+          <li>For a PNG, choose “Save Image” to put it in an album in the Photos app. For <code>.ora</code> and others, choose “Save to Files”, and pick a place such as iCloud Drive.</li>
+          <li>Press “×” at the upper left to go back to the picture.</li>
+        </ol>
+        <p>Small pictures look enlarged in the Photos app, but the saved image keeps its original size.</p>
+        <p>You can open saved files with <b>Open</b> at the top.</p>
+
+        <h3 id="resume">Pick up where you left off</h3>
+        <p>The picture you are drawing is kept in the browser automatically. Even if you close the page without saving, you can go on drawing the next time you open it. This is the same on a computer and an iPad.</p>
+        <ul>
+          <li>To draw something new, press <b>New</b> at the top.</li>
+          <li>In Chrome and Edge, a saved picture is already in a file, so you start with a new picture next time. In Safari and Firefox, you go on with the same picture even after saving.</li>
+          <li>If there is no unfinished picture, you start with a blank one, in the size and background you last used with <b>New</b>.</li>
+        </ul>
+        <p class="note">The picture is kept only in the browser you are using, and the undo history is not kept. It may disappear if you do not open IconParty for a while, or if you clear your browser's history or data. Save pictures you care about to a file. The browser asks before closing if you have not saved (except on an iPad).</p>
+
+        <h3>Settings kept in the browser</h3>
+        <p>Settings such as colors, tool sizes, the zoom, the positions of the panels and your favorites are also kept in the browser you are using, and come back the next time you open it.</p>
+
+        <h2 id="trouble">11. Troubleshooting</h2>
+
+        <h3>The pencil or bucket does not draw</h3>
+        <p>While an area is selected, you can draw only inside it. Press <kbd>Esc</kbd> to deselect. You cannot draw on a hidden layer either. Press the eye in the <b>Layers</b> panel to show it.</p>
+
+        <h3>The color I drew disappears</h3>
+        <p>With a mouse, the 1×1 pencil becomes an eraser if you start on a pixel that is already in the foreground color. Start drawing from somewhere else.</p>
+
+        <h3>Erased areas turn white</h3>
+        <p>The background color is white. To erase to transparent, right-click the checkered cell at the top right of <b>RGB &amp; Gray</b> (on screens where you switch to and from <b>Favorites</b>, there is also one to the left of <b>Delete</b>) to make the background color transparent. On a tablet, press <b>Back</b>, press the cell, and then press <b>Fore</b> to switch back. On layers above the bottom one, erased areas are always transparent, whatever the background color.</p>
+
+        <h3>I cannot draw with a finger</h3>
+        <p>After you use a pen, one finger moves the view. Reload the page to draw with a finger again. The picture you were drawing is kept, but the undo history is lost.</p>
+
+        <h3>I want to change one color to another everywhere</h3>
+        <p>Choose the new color, and with the bucket, press the color you want to change while holding <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows). Instead of the key, you can check <b>Unconnected too</b> on the left. If an area is selected, only the colors inside it change.</p>
+
+        <h3>I want to draw a circle or a diamond</h3>
+        <p>Select an area and use <b>Draw Figure…</b> in <b>Effects</b> at the top.</p>
+
+        <h3>I want to draw clean diagonal lines</h3>
+        <p>Click the starting point, then click the end point while holding <kbd>Shift</kbd> to draw a straight line. For lines with even steps, use the repeating lines in <b>Line Style</b> on the left.</p>
+
+        <h3>I closed the page without saving</h3>
+        <p>Open it again in the same browser and you can go on drawing. For details, see <a href="#resume">Pick up where you left off</a>.</p>
+
+        <h3>My picture is saved as .ora</h3>
+        <p>A picture with two or more layers is saved as <code>.ora</code>. In this format, the layers come back just as they were when you open it again.</p>
+        <p>To save a PNG, use <b>Whole Picture as PNG</b> in <b>Export</b> at the top. It makes a single image of what you see, and the picture you are editing keeps its layers.</p>
+        <p>If you do not need the layers, you can combine them into one. In the <b>Layers</b> panel, delete the layers you do not need, show all the rest, and press <b>Merge Visible</b>. However, a picture that you have saved as <code>.ora</code>, or that you opened from an <code>.ora</code> file, is still saved as <code>.ora</code> even with one layer. In that case too, use <b>Whole Picture as PNG</b> to make a PNG.</p>
+      </main>
+    </div>
+  </body>
+</html>
