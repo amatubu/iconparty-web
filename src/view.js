@@ -18,6 +18,16 @@ const PEN_ERASER_BUTTONS = 32;
 const IS_MAC = /^Mac/.test(navigator.platform);
 
 /**
+ * 鉛筆を同じ色の所から始めたとき、消しゴムにするか。
+ * 指と、iPad などの画面に直接描くペンでは、もう塗ってある所か見分けにくいので、誤って消さないようにする。
+ * パソコンにつないだペンタブレットは、マウスと同じにする。iPad は Mac と名乗るので、主な入力の細かさで見分ける。
+ */
+function erasesSame({ pointerType }) {
+  if (pointerType === 'pen') return matchMedia('(pointer: fine)').matches;
+  return pointerType === 'mouse';
+}
+
+/**
  * 画像の表示と、マウス、ペン、指の入力。
  * 倍率が変わると zoomchange、見えている範囲が変わると viewchange イベントを出す。
  */
@@ -392,8 +402,7 @@ export class CanvasView extends EventTarget {
       trim: command || undefined,
       duplicate: event.altKey,
       combine: event.shiftKey ? (event.altKey ? 'subtract' : 'add') : undefined,
-      // 指とペンでは、押す所がもう塗ってあるか見分けにくいので、誤って消さないようにする
-      erasesSame: event.pointerType === 'mouse',
+      erasesSame: erasesSame(event),
     });
     return {
       tool,
