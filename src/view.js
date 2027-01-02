@@ -392,6 +392,8 @@ export class CanvasView extends EventTarget {
       trim: command || undefined,
       duplicate: event.altKey,
       combine: event.shiftKey ? (event.altKey ? 'subtract' : 'add') : undefined,
+      // 指とペンでは、押す所がもう塗ってあるか見分けにくいので、誤って消さないようにする
+      erasesSame: event.pointerType === 'mouse',
     });
     return {
       tool,

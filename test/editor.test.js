@@ -63,6 +63,15 @@ test('1×1 の鉛筆は、同じ色から描き始めると背景色で消す', 
   assert.deepEqual(dump(editor), ['#..']);
 });
 
+test('erasesSame を外すと、1×1 の鉛筆は同じ色から始めても消さずに描く', () => {
+  const editor = new Editor(4, 1);
+  run(editor, [[0, 0], [1, 0]]);
+  run(editor, [[1, 0], [2, 0]], { erasesSame: false });
+  assert.deepEqual(dump(editor), ['###.']);
+  run(editor, [[1, 0]], { tool: 'eraser', erasesSame: false });
+  assert.deepEqual(dump(editor), ['..#.']);
+});
+
 test('消しゴムは背景色で塗り、背景色が透明なら透明にする', () => {
   const editor = new Editor(4, 2);
   run(editor, [[0, 0]], { tool: 'bucket' });
