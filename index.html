@@ -305,6 +305,11 @@
 
     <footer id="message" role="status"></footer>
 
+    <dialog id="manual-dialog" aria-label="使い方">
+      <div class="manual-bar"><button type="button">絵に戻る</button></div>
+      <iframe title="IconParty の使い方"></iframe>
+    </dialog>
+
     <dialog id="new-dialog" aria-labelledby="new-title">
       <form method="dialog">
         <h2 id="new-title">新規作成</h2>
@@ -483,7 +488,7 @@
     <dialog id="text-dialog" aria-labelledby="text-title">
       <form method="dialog">
         <h2 id="text-title">文字を入れる</h2>
-        <textarea name="text" rows="2" maxlength="200" aria-label="入れる文字" placeholder="入れる文字" autocomplete="off" spellcheck="false"></textarea>
+        <textarea name="text" rows="3" maxlength="200" aria-label="入れる文字" placeholder="入れる文字" autocomplete="off" spellcheck="false"></textarea>
         <div class="text-font">
           <label>フォント <select name="font"></select></label>
           <label>大きさ <input type="number" name="size" step="1" inputmode="numeric" required></label>
@@ -496,6 +501,11 @@
           <label><input type="checkbox" name="underline">下線</label>
           <label title="縁を前景色、中を背景色にする"><input type="checkbox" name="outline">袋文字</label>
           <label title="袋文字の右下に影を付ける"><input type="checkbox" name="shadow">影文字</label>
+          <div class="text-align" role="radiogroup" aria-label="2行以上のときの揃え方">
+            <label title="左揃え"><input type="radio" name="align" value="left" aria-label="左揃え"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h8M3 15h11"/></svg></label>
+            <label title="中央揃え"><input type="radio" name="align" value="center" aria-label="中央揃え"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M6 10h8M4.5 15h11"/></svg></label>
+            <label title="右揃え"><input type="radio" name="align" value="right" aria-label="右揃え"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M9 10h8M6 15h11"/></svg></label>
+          </div>
         </div>
         <div class="text-edges">
           <label title="字の線が途切れるときは太く、つぶれるときは細くします">線の太さ

@@ -9,6 +9,10 @@ export const MAX_TEXT_SIZE = 256;
 const THRESHOLDS = { thin: 128, normal: 88, thick: 56 };
 export const TEXT_WEIGHTS = Object.keys(THRESHOLDS);
 
+/** 行の揃え方と、いちばん長い行との幅の差のうち、左に空ける割合 */
+const ALIGNMENTS = { left: 0, center: 1 / 2, right: 1 };
+export const TEXT_ALIGNMENTS = Object.keys(ALIGNMENTS);
+
 /** フォントを選ぶ前から使える名前。CSS の総称 */
 export const GENERIC_FONTS = ['sans-serif', 'serif', 'monospace'];
 
@@ -18,15 +22,18 @@ const MARGIN = 4;
 /**
  * 文字の形と、その飾り。
  * @typedef {{font: string, size: number, bold: boolean, italic: boolean, underline: boolean, outline: boolean,
- *   shadow: boolean, smooth: boolean, weight: string, fills: boolean}} TextStyle
+ *   shadow: boolean, smooth: boolean, weight: string, fills: boolean, align: string}} TextStyle
  *   smooth は縁をなめらかにするかどうか、weight はなめらかにしないときの線の太さ (TEXT_WEIGHTS)、
- *   fills は背景色で四角く塗るかどうか
+ *   fills は背景色で四角く塗るかどうか、align は 2 行以上のときの揃え方 (TEXT_ALIGNMENTS)
  */
 
 const cssFont = ({ font, size, bold, italic }) => {
   const family = GENERIC_FONTS.includes(font) ? font : `${JSON.stringify(font)}, sans-serif`;
   return `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${family}`;
 };
+
+/** 行を揃えるために、左に空けるドット数。字の形が崩れないように、ドットの区切りに合わせる。 */
+export const indentFor = (align, width, widest) => Math.floor((widest - width) * ALIGNMENTS[align]);
 
 const graphemes = new Intl.Segmenter('ja');
 
@@ -37,7 +44,7 @@ const graphemes = new Intl.Segmenter('ja');
  * @returns {{width: number, height: number, coverage: Uint8Array}}
  */
 function rasterizeText(text, style) {
-  const { size, underline, smooth } = style;
+  const { size, underline, smooth, align } = style;
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { willReadFrequently: true });
   context.font = cssFont(style);
@@ -59,15 +66,17 @@ function rasterizeText(text, style) {
 
   // 斜体や飾りの多いフォントは、字の枠からはみ出す
   const pad = MARGIN + Math.ceil(size / 2);
-  canvas.width = Math.min(Math.max(...lines.map(({ width }) => width)) + pad * 2, MAX_IMAGE_SIDE);
+  const widest = Math.max(...lines.map(({ width }) => width));
+  canvas.width = Math.min(widest + pad * 2, MAX_IMAGE_SIDE);
   canvas.height = Math.min(lines.length * lineHeight + pad * 2, MAX_IMAGE_SIDE);
   // 大きさを変えると、設定も消える
   context.font = cssFont(style);
   const thickness = Math.max(Math.round(size / 16), 1);
   lines.forEach(({ placed, width }, row) => {
     const baseline = pad + row * lineHeight + ascent;
-    for (const { part, x } of placed) context.fillText(part, pad + x, baseline);
-    if (underline) context.fillRect(pad, baseline + thickness, width, thickness);
+    const left = pad + indentFor(align, width, widest);
+    for (const { part, x } of placed) context.fillText(part, left + x, baseline);
+    if (underline) context.fillRect(left, baseline + thickness, width, thickness);
   });
   const { width, height } = canvas;
   const { data } = context.getImageData(0, 0, width, height);

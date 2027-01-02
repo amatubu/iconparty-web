@@ -333,7 +333,8 @@ for (const [name, run] of Object.entries(samples)) {
 await open(96, 64, white);
 await pick('#cc0000');
 await page.click('#insert-text');
-await page.fill('#text-dialog textarea', 'ドット絵');
+await page.fill('#text-dialog textarea', 'ドット絵\nIconParty');
+await page.locator('#text-dialog [aria-label="中央揃え"]').check({ force: true });
 await page.waitForTimeout(300);
 await crop('text-dialog', [page.locator('#text-dialog')], 0);
 await page.locator('#text-dialog .cancel').click();

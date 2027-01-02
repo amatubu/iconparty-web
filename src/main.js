@@ -1,6 +1,8 @@
 import { isAnimated } from './animation.js';
+import { Autosave } from './autosave.js';
 import { Bitmap } from './bitmap.js';
 import { ChoiceDialog } from './choice-dialog.js';
+import { DraftStore } from './draft-store.js';
 import { Editor } from './editor.js';
 import {
   canOverwrite, download, pickFile, pickHandleToOpen, pickHandleToSave, requestWrite, writeFile,
@@ -11,6 +13,8 @@ import { FigureDialog } from './figure-dialog.js';
 import { hasPartialAlpha, readImageFile, resizePicture, toImageData } from './image-file.js';
 import { MAX_PIXELS, enlargementOf, isLarge } from './image-size.js';
 import { LayerPanel } from './layer-panel.js';
+import { createLayer } from './layers.js';
+import { isHomeScreenApp, setUpManual } from './manual-dialog.js';
 import { OraError, decodeOra, encodeOra, isZip } from './ora/index.js';
 import { decodeBlend, encodeBlend, isJson } from './palette/blend-file.js';
 import { ColorPalette } from './palette/color-palette.js';
@@ -227,6 +231,8 @@ let fileName = '';
 /** 上書きする先。まだないときと、上書きできないブラウザでは null */
 let fileHandle = null;
 let savedRevision = editor.revision;
+/** 何も描いていない、新しい絵の目印 */
+let blankRevision = editor.revision;
 
 const hasUnsavedChanges = () => editor.revision !== savedRevision;
 
@@ -332,13 +338,25 @@ const saveFormat = () => (editor.layers.length > 1 || isOra(fileName) ? 'ora' : 
 const encodeAs = (format) =>
   (format === 'ora' ? encodeOra(editor.layers, editor.activeLayer) : encodePng(editor.image));
 
+/**
+ * ダウンロードを頼んだあとに知らせる文。iPad の Safari などは、このあとで、ダウンロードするかどうかを尋ねる。
+ * iPad でホーム画面から開くと、ダウンロードにならず、渡す先を選ぶ画面が出る。
+ */
+function downloadNote(name) {
+  if (!isHomeScreenApp() || navigator.maxTouchPoints === 0) return `${name} のダウンロードを始めます。`;
+  return /\.png$/i.test(name)
+    ? `${name} は、出てきた画面の共有ボタンから「画像を保存」を選ぶと、写真アプリに入ります。`
+    : `${name} は、出てきた画面の共有ボタンから「"ファイル"に保存」を選ぶと残ります。`;
+}
+
 async function saveByDownload(format) {
   const { revision } = editor;
   const name = fileNameFor(fileName, format);
   download(await encodeAs(format), name, format);
   fileName = name;
   savedRevision = revision;
-  showMessage(`${fileName} をダウンロードしました。`);
+  autosave?.schedule();
+  showMessage(downloadNote(fileName));
 }
 
 /** 開いたファイルか、一度保存したファイルに上書きする。まだないか、形式が違えば保存先を選ぶ。 */
@@ -359,6 +377,7 @@ async function saveToFile(format, chooseFile) {
   fileHandle = handle;
   fileName = handle.name;
   savedRevision = revision;
+  autosave?.schedule();
   showMessage(`${fileName} に保存しました。`);
 }
 
@@ -366,7 +385,7 @@ async function saveToFile(format, chooseFile) {
 async function exportFile(encode, name, format) {
   if (!canOverwrite) {
     download(await encode(), name, format);
-    showMessage(`${name} をダウンロードしました。`);
+    showMessage(downloadNote(name));
     return;
   }
   const handle = await pickHandleToSave(name, format);
@@ -430,6 +449,7 @@ function createImage({ width, height, fill }) {
   fileHandle = null;
   editor.load(new Bitmap(width, height, fillColor(fill)));
   savedRevision = editor.revision;
+  blankRevision = editor.revision;
   remember({ newImage: { width, height, fill } });
   showMessage(`${width}×${height} の新しい絵を作りました。`);
   return true;
@@ -1086,7 +1106,7 @@ async function exportShapes() {
     const bytes = encodeShapes(settings.shapes);
     if (!canOverwrite) {
       download(bytes, name, 'shapes');
-      note = `${name} をダウンロードしました。`;
+      note = downloadNote(name);
       return;
     }
     const handle = await pickHandleToSave(name, 'shapes');
@@ -1459,6 +1479,86 @@ document.addEventListener('keydown', (event) => {
   if (event.altKey) return;
   (event.shiftKey && SHIFT_KEYS[key] ? SHIFT_KEYS : KEYS)[key]?.();
 });
+
+// 途中の絵の控え
+/** @type {Autosave | null} 前の控えを調べ終えるまでと、残せないブラウザでは null */
+let autosave = null;
+
+/**
+ * 控えを残す絵の状態。何も描いていない絵と、上書き保存でファイルに残っている絵には、控えは要らない。
+ * ダウンロードでは、本当にファイルに残ったかが分からないので、保存したあとも控えを残す。
+ */
+function draftState() {
+  const unsaved = hasUnsavedChanges();
+  const { revision } = editor;
+  const needed = unsaved || (!canOverwrite && revision !== blankRevision);
+  return needed ? { revision, unsaved } : null;
+}
+
+const createDraft = () => ({
+  fileName,
+  fileHandle,
+  unsaved: hasUnsavedChanges(),
+  active: editor.layers.indexOf(editor.activeLayer),
+  layers: editor.layers.map(({ name, visible, opacity, bitmap: { width, height, data } }) => (
+    { name, visible, opacity, width, height, data }
+  )),
+});
+
+function restoreDraft(draft) {
+  const layers = draft.layers.map(({ name, visible, opacity, width, height, data }) => {
+    const bitmap = new Bitmap(width, height);
+    bitmap.data.set(data);
+    return createLayer(name, bitmap, { visible, opacity });
+  });
+  ({ fileName, fileHandle } = draft);
+  editor.loadLayers(layers, layers[draft.active]);
+  savedRevision = draft.unsaved ? null : editor.revision;
+  showMessage(`${fileName ? `${fileName} の` : ''}続きから始めました。新しい絵を描くときは「新規」を押してください。`);
+}
+
+async function startAutosave() {
+  const store = await DraftStore.open();
+  let draft = await store.takeOver();
+  if (draft && (editor.revision !== blankRevision || view.busy)) {
+    // もう描き始めていたら邪魔をせず、前の絵は次に開いたときに出す
+    await store.startNew();
+    draft = undefined;
+  }
+  if (draft) restoreDraft(draft);
+  let failed = false;
+  autosave = new Autosave({
+    store,
+    getState: draftState,
+    getDraft: createDraft,
+    isBusy: () => view.busy,
+    written: draft ? draftState() : null,
+    onFail: () => {
+      if (!failed) showMessage('途中の絵をブラウザに残せませんでした。こまめに保存してください。');
+      failed = true;
+    },
+  });
+  editor.addEventListener('change', () => autosave.schedule());
+  autosave.schedule();
+  // タブレットでは、ほかのアプリに移ったまま閉じられることがある
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autosave.flush(); });
+  window.addEventListener('pagehide', () => {
+    autosave.flush();
+    store.release();
+  });
+  window.addEventListener('pageshow', async ({ persisted }) => {
+    if (!persisted || (await store.resume())) return;
+    autosave.forget();
+    autosave.schedule();
+  });
+}
+
+startAutosave().catch((error) => {
+  // ブラウザの設定で禁止されているときなど。控えがないだけで、ほかは使える
+  if (!(error instanceof DOMException)) throw error;
+});
+
+setUpManual($('.help'), $('#manual-dialog'));
 
 window.addEventListener('beforeunload', (event) => {
   if (hasUnsavedChanges()) event.preventDefault();
