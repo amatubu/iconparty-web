@@ -2,6 +2,7 @@
 
 import { FileError } from '../file-error.js';
 import { fromHex, toHex } from './colors.js';
+import { t } from '../i18n.js';
 
 const KIND = 'IconParty blend palette';
 
@@ -23,6 +24,6 @@ export function decodeBlend(bytes) {
     const color = (value) => (value === null ? null : fromHex(value));
     return { current: color(current), previous: color(previous) };
   } catch {
-    throw new FileError('IconParty のブレンドパレットのファイルではないか、壊れています。');
+    throw new FileError(t('IconParty のブレンドパレットのファイルではないか、壊れています。'));
   }
 }

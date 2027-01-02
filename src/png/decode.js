@@ -6,6 +6,7 @@
 import {
   CHANNELS, GRAY, GRAY_ALPHA, INDEXED, MAX_SIDE, PngError, RGB, RGBA, SIGNATURE, crc32, isPng, paeth,
 } from './format.js';
+import { t } from '../i18n.js';
 
 const ALLOWED_DEPTHS = {
   [GRAY]: [1, 2, 4, 8, 16],
@@ -67,12 +68,12 @@ export async function decodePng(source, { alpha = 'keep', maxPixels = 4096 * 409
 }
 
 function broken(detail) {
-  return new PngError('broken', `PNG ファイルが壊れています(${detail})。`);
+  return new PngError('broken', t`PNG ファイルが壊れています(${detail})。`);
 }
 
 function parseChunks(bytes, maxPixels) {
   if (!isPng(bytes)) {
-    throw new PngError('not-png', 'PNG ファイルではありません。');
+    throw new PngError('not-png', t('PNG ファイルではありません。'));
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const file = { palette: null, trns: null, idat: [], animated: false };
@@ -84,22 +85,22 @@ function parseChunks(bytes, maxPixels) {
     const length = view.getUint32(pos);
     const type = String.fromCharCode(...bytes.subarray(pos + 4, pos + 8));
     const end = pos + 8 + length;
-    if (end + 4 > bytes.length) throw broken('途中で切れています');
+    if (end + 4 > bytes.length) throw broken(t('途中で切れています'));
     const body = bytes.subarray(pos + 8, end);
 
     const affectsPixels = type === 'tRNS' || type[0] < 'a';
     if (affectsPixels && crc32(bytes.subarray(pos + 4, end)) !== view.getUint32(end)) {
-      throw broken(`${type} の検査値が合いません`);
+      throw broken(t`${type} の検査値が合いません`);
     }
-    if (pos === 8 && type !== 'IHDR') throw broken('IHDR がありません');
+    if (pos === 8 && type !== 'IHDR') throw broken(t('IHDR がありません'));
 
     switch (type) {
       case 'IHDR':
-        if (pos !== 8 || length !== 13) throw broken('IHDR が不正です');
+        if (pos !== 8 || length !== 13) throw broken(t('IHDR が不正です'));
         Object.assign(file, readHeader(body, maxPixels));
         break;
       case 'PLTE':
-        if (length === 0 || length % 3 !== 0 || length > 768) throw broken('パレットが不正です');
+        if (length === 0 || length % 3 !== 0 || length > 768) throw broken(t('パレットが不正です'));
         file.palette = body;
         break;
       case 'tRNS':
@@ -116,14 +117,14 @@ function parseChunks(bytes, maxPixels) {
         break;
       default:
         // 先頭が大文字のチャンクは、知らなければ正しく表示できない
-        if (type[0] < 'a') throw new PngError('unsupported', `対応していない PNG です(${type})。`);
+        if (type[0] < 'a') throw new PngError('unsupported', t`対応していない PNG です(${type})。`);
     }
     pos = end + 4;
   }
 
-  if (file.width === undefined) throw broken('IHDR がありません');
-  if (file.idat.length === 0) throw broken('画像データがありません');
-  if (file.type === INDEXED && !file.palette) throw broken('パレットがありません');
+  if (file.width === undefined) throw broken(t('IHDR がありません'));
+  if (file.idat.length === 0) throw broken(t('画像データがありません'));
+  if (file.type === INDEXED && !file.palette) throw broken(t('パレットがありません'));
   if (file.trns && file.type !== INDEXED && file.trns.length < CHANNELS[file.type] * 2) file.trns = null;
   return file;
 }
@@ -133,12 +134,12 @@ function readHeader(body, maxPixels) {
   const width = view.getUint32(0);
   const height = view.getUint32(4);
   const [depth, type, compression, filter, interlace] = body.subarray(8);
-  if (width === 0 || height === 0) throw broken('大きさが 0 です');
+  if (width === 0 || height === 0) throw broken(t('大きさが 0 です'));
   if (!ALLOWED_DEPTHS[type]?.includes(depth) || compression !== 0 || filter !== 0 || interlace > 1) {
-    throw broken('IHDR の値が不正です');
+    throw broken(t('IHDR の値が不正です'));
   }
   if (width > MAX_SIDE || height > MAX_SIDE || width * height > maxPixels) {
-    throw new PngError('too-large', `画像が大きすぎます(${width}×${height})。`);
+    throw new PngError('too-large', t`画像が大きすぎます(${width}×${height})。`);
   }
   return { width, height, depth, type, interlaced: interlace === 1 };
 }
@@ -173,10 +174,10 @@ async function inflate(parts, size) {
       filled += Math.min(value.length, size - filled);
     }
   } catch {
-    throw broken('画像データを展開できません');
+    throw broken(t('画像データを展開できません'));
   }
   reader.cancel().catch(() => {});
-  if (filled < size) throw broken('画像データが足りません');
+  if (filled < size) throw broken(t('画像データが足りません'));
   return out;
 }
 
@@ -191,7 +192,7 @@ function unfilter(filter, row, prev, bpp) {
       case 2: row[i] += b; break;
       case 3: row[i] += (a + b) >> 1; break;
       case 4: row[i] += paeth(a, b, prev && i >= bpp ? prev[i - bpp] : 0); break;
-      default: throw broken('フィルターが不正です');
+      default: throw broken(t('フィルターが不正です'));
     }
   }
 }
