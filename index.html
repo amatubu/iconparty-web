@@ -20,6 +20,8 @@
         await Promise.allSettled([location.href, ...files].map((url) => fetch(url, { cache: 'reload' })));
         location.reload();
       });
+      // 開くたびに全部のファイルを確かめて、混ざらないようにする。https か localhost でだけ使える
+      navigator.serviceWorker?.register('sw.js').catch(() => {});
     </script>
     <script type="module" src="src/main.js"></script>
   </head>
