@@ -3,6 +3,10 @@
  * 足りない文と使わなくなった文は、test/i18n.test.js が知らせる。
  */
 export const ENGLISH = {
+  'パソコンかタブレットでどうぞ': 'Best on a Computer or Tablet',
+  'IconParty は、広い画面に合わせて作ってあります。スマートフォンでは画面が狭く、うまく描けないかもしれません。': 'IconParty is designed for larger screens. On a phone, there may not be enough room to draw comfortably.',
+  '使い方を見る': 'View Manual',
+  'このまま使う': 'Use Anyway',
   '前景色@ボタン': 'Fore',
   '背景色@ボタン': 'Back',
   '大きさを決めて、新しい絵を作る': 'Create a new picture of any size',

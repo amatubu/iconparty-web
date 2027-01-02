@@ -111,6 +111,8 @@ export function loadSettings(storage) {
     layersPosition: position(saved?.layersPosition),
     // まだたたむか広げるかを選んでいなければ null
     layersCollapsed: flag(saved?.layersCollapsed, null),
+    // スマートフォンへの案内を、もう読んで閉じたかどうか
+    phoneNoticeClosed: flag(saved?.phoneNoticeClosed, false),
     masksToSelection: flag(saved?.masksToSelection, true),
     alpha: alpha(saved?.alpha, 255),
     blends: flag(saved?.blends, false),
