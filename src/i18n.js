@@ -51,6 +51,7 @@ export function translatePage(root = document) {
   for (const image of root.querySelectorAll('img[src*="/tools/ja/"]')) {
     image.src = image.getAttribute('src').replace('/ja/', `/${LANGUAGE}/`);
   }
+  root.querySelector('.help').href = `manual/${LANGUAGE}/`;
   root.documentElement.dataset.translated = '';
 }
 

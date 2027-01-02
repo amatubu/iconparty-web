@@ -91,7 +91,7 @@ export const ENGLISH = {
   '16色カラー': '16 Colors',
   'プレビュー': 'Preview',
   'レイヤー': 'Layers',
-  '使い方 (新しいタブで開く)': 'Manual (in Japanese, opens in a new tab)',
+  '使い方 (新しいタブで開く)': 'Manual (opens in a new tab)',
   '使い方': 'Manual',
   '言語 (Language)': 'Language',
   '破棄して、言語を変えますか?': 'Discard it and change the language?',

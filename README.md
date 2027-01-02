@@ -16,8 +16,8 @@ npm start        # python3 -m http.server 8000 と同じ
 
 ## マニュアル
 
-使い方は [manual/](manual/index.html)、オリジナルとの違いは [manual/differences.html](manual/differences.html)、30年の歩みは [manual/history.html](manual/history.html) にあり、画面の「?」から開けます。
-機能を足したり変えたりしたら、マニュアルも直します。画面を変えたら、`npm start` で動かしたまま `node tools/make_manual_images.mjs` で絵を撮り直します (Playwright が要ります)。
+使い方は [manual/](manual/index.html)、オリジナルとの違いは [manual/differences.html](manual/differences.html)、30年の歩みは [manual/history.html](manual/history.html) にあり、画面の「?」から開けます。英語版は [manual/en/](manual/en/index.html) にあり、英語の画面の「?」ではこちらが開きます。
+機能を足したり変えたりしたら、日本語と英語の両方のマニュアルを直します。画面を変えたら、`npm start` で動かしたまま `node tools/make_manual_images.mjs` (英語の画面は、後ろに `en` を付ける) で絵を撮り直します (Playwright が要ります)。
 
 ## 日本語と英語
 
