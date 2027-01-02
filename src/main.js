@@ -1478,3 +1478,6 @@ showRuler(settings.ruler);
 showMarks();
 showPreview(settings.preview);
 showLayers(settings.layers);
+
+// index.html が、最後まで動いたかをこの印で確かめる。必ずいちばん下に置く
+document.documentElement.dataset.started = 'true';

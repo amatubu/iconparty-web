@@ -7,6 +7,19 @@
     <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
     <link rel="stylesheet" href="css/palette.css">
     <link rel="stylesheet" href="css/app.css">
+    <script>
+      // 更新の直後は、ブラウザに残った古いファイルと新しいファイルが混ざり、始められないことがある。
+      // main.js が最後まで動かなければ、読んだファイルを全部取り直して、1 度だけ開き直す
+      addEventListener('load', async () => {
+        const key = 'iconparty-refetched';
+        if (document.documentElement.dataset.started) return sessionStorage.removeItem(key);
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        const files = performance.getEntriesByType('resource').map(({ name }) => name);
+        await Promise.allSettled([location.href, ...files].map((url) => fetch(url, { cache: 'reload' })));
+        location.reload();
+      });
+    </script>
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
